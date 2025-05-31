@@ -47,9 +47,9 @@
             align-items: center; 
             width: 100%;
             max-width: 800px; 
-            padding: 0.5rem 0; /* Reduced padding a bit */
+            padding: 0.5rem 0; 
             font-family: 'Press Start 2P', cursive;
-            font-size: 1.1rem; /* Slightly smaller for more screen space */
+            font-size: 1.1rem; 
             color: #A5F3FC; 
         }
         .game-ui div {
@@ -58,8 +58,17 @@
             border-radius: 0.375rem; 
             border: 1px solid #374151; 
         }
+        .score-container { /* For score and multiplier */
+            display: flex;
+            align-items: baseline;
+        }
+        .multiplier-text {
+            font-size: 0.8em; /* Smaller than score */
+            color: #FCD34D; /* Tailwind yellow-400 */
+            margin-left: 0.5rem;
+        }
         .power-up-status {
-            font-size: 0.7rem; /* Smaller */
+            font-size: 0.7rem; 
             color: #F472B6; 
             text-align: center;
             min-height: 18px; 
@@ -108,7 +117,7 @@
         }
         .message-overlay button {
             font-family: 'Press Start 2P', cursive;
-            padding: 0.6rem 1.2rem; /* Slightly smaller buttons */
+            padding: 0.6rem 1.2rem; 
             font-size: 0.9rem;
             color: #111827; 
             background-color: #A5F3FC; 
@@ -183,7 +192,8 @@
 </head>
 <body>
     <div class="game-ui">
-        <div id="score">Score: 0</div>
+        <div id="scoreContainer" class="score-container"> <div id="score">Score: 0</div>
+            <div id="multiplier" class="multiplier-text"></div> </div>
         <div id="powerUpStatus" class="power-up-status"></div>
         <div id="health">Health: ❤️❤️❤️</div>
     </div>
@@ -213,12 +223,13 @@
 
     <script>
         // --- Game Setup ---
-        const gameCanvas = document.getElementById('gameCanvas'); // Renamed for clarity
-        const ctxGame = gameCanvas.getContext('2d'); // Renamed for clarity
+        const gameCanvas = document.getElementById('gameCanvas'); 
+        const ctxGame = gameCanvas.getContext('2d'); 
         const touchControlsCanvas = document.getElementById('touchControlsCanvas');
         const ctxTouch = touchControlsCanvas.getContext('2d');
 
         const scoreDisplay = document.getElementById('score');
+        const multiplierDisplay = document.getElementById('multiplier'); // Get multiplier display element
         const healthDisplay = document.getElementById('health');
         const powerUpStatusDisplay = document.getElementById('powerUpStatus');
         const messageOverlay = document.getElementById('messageOverlay');
@@ -230,14 +241,14 @@
         const titleScreenButton = document.getElementById('titleScreenButton'); 
         const toggleTouchButton = document.getElementById('toggleTouchButton'); 
 
-        let gameCanvasWidth = 800; // For game logic
-        let gameCanvasHeight = 600; // For game logic
+        let gameCanvasWidth = 800; 
+        let gameCanvasHeight = 600; 
         gameCanvas.width = gameCanvasWidth;
         gameCanvas.height = gameCanvasHeight;
 
-        const touchControlsHeight = 150; // Fixed height for touch controls area
+        const touchControlsHeight = 150; 
         touchControlsCanvas.height = touchControlsHeight;
-        // Width will be set in resizeCanvas to match gameCanvas
+        
 
         // --- Game State ---
         let player;
@@ -249,6 +260,8 @@
         let stars = []; 
         let planets = []; 
         let score = 0;
+        let consecutiveKills = 0; // New: for score multiplier
+        let currentScoreMultiplier = 1; // New: current multiplier value
         let gameOver = false;
         let gameRunning = false;
         let keys = {}; 
@@ -275,15 +288,25 @@
         const screenFlashDuration = 10; 
         const heavyEnemySpawnChance = 0.25; 
         const enemyShapes = ['square', 'triangle', 'oblongRectangle'];
+        const enemyHitFlashDuration = 5; 
+
+        const MULTIPLIER_THRESHOLDS = [ // Defines kills needed for each multiplier level
+            { kills: 20, multiplier: 5 },
+            { kills: 15, multiplier: 4 },
+            { kills: 10, multiplier: 3 },
+            { kills: 5,  multiplier: 2 },
+            { kills: 0,  multiplier: 1 } 
+        ];
+        const MAX_MULTIPLIER = 5; // Cap for the multiplier
 
         // --- Touch Controls State ---
         let isMobile = /Mobi|Android|iPhone|iPad|iPod/i.test(navigator.userAgent);
         let showTouchControls = isMobile; 
-        const touchControlRadius = 50; // Slightly smaller for the dedicated area
-        const touchNubRadius = 20;   // Slightly smaller
+        const touchControlRadius = 50; 
+        const touchNubRadius = 20;   
         let movementTouch = { id: null, x: 0, y: 0, active: false, baseX: 0, baseY: 0 };
         let shootingTouch = { id: null, x: 0, y: 0, active: false, baseX: 0, baseY: 0 };
-        let touchControlAlpha = 0.6; // Slightly more opaque
+        let touchControlAlpha = 0.6; 
 
 
         // Pansexual Flag Colors (RGB)
@@ -415,6 +438,12 @@
                 updateHealthDisplay();
                 createHitParticles(this.x + this.width / 2, this.y + this.height / 2, this.color);
                 screenFlashTimer = screenFlashDuration; 
+                
+                // Reset score multiplier on hit
+                consecutiveKills = 0;
+                currentScoreMultiplier = calculateScoreMultiplier(); // Will reset to 1
+                updateScoreDisplay(); // Update UI to show reset multiplier
+
                 if (this.health <= 0) {
                     this.explode();
                 }
@@ -551,6 +580,8 @@
                 
                 this.type = type;
                 this.shape = determinedShape;
+                this.originalColor = color; 
+                this.hitFlashTimer = 0;     
                 
                 let enemyHealth, shootInterval, projectileType, projectileSize, projectileColor, projectileShapeProp, projectileSpeed;
 
@@ -597,10 +628,18 @@
                 }
                 this.y += this.speedY;
                 if (this.y > gameCanvasHeight || this.x < -this.width || this.x > gameCanvasWidth) this.active = false;
+                
                 this.shootTimer--;
                 if (this.shootTimer <= 0 && player.active) { 
                     this.shoot();
                     this.shootTimer = this.shootInterval;
+                }
+
+                if (this.hitFlashTimer > 0) {
+                    this.hitFlashTimer--;
+                    if (this.hitFlashTimer === 0) {
+                        this.color = this.originalColor; 
+                    }
                 }
             }
             shoot() {
@@ -637,10 +676,14 @@
             }
             takeDamage(amount) {
                 this.health -= amount;
-                createHitParticles(this.x + this.width / 2, this.y + this.height / 2, this.color, 5);
+                this.color = 'white'; 
+                this.hitFlashTimer = enemyHitFlashDuration;
+
                 if (this.health <= 0) {
                     this.active = false;
-                    score += (this.type === 'heavy' ? 300 : 100) + Math.floor(difficultyTimer / 600) * 10; 
+                    consecutiveKills++; // Increment consecutive kills
+                    currentScoreMultiplier = calculateScoreMultiplier(); // Update multiplier
+                    score += ((this.type === 'heavy' ? 300 : 100) + Math.floor(difficultyTimer / 600) * 10) * currentScoreMultiplier; 
                     updateScoreDisplay();
                     if (Math.random() < powerUpSpawnChance) {
                         const powerUpType = Math.random() < 0.6 ? 'curtainShot' : 'healthBoost'; 
@@ -650,14 +693,15 @@
                         particles.push(new Particle(this.x + this.width / 2, this.y + this.height / 2, 
                                                     (Math.random() - 0.5) * (this.type === 'heavy' ? 7 : 5), 
                                                     (Math.random() - 0.5) * (this.type === 'heavy' ? 7 : 5), 
-                                                    this.color, Math.random() * (this.type === 'heavy' ? 3 : 2) + 1, 
+                                                    this.originalColor, 
+                                                     Math.random() * (this.type === 'heavy' ? 3 : 2) + 1, 
                                                     (this.type === 'heavy' ? 30 : 20) + Math.random() * 20));
                     }
                 }
             }
             draw(context) {
                 if (!this.active) return;
-                context.fillStyle = this.color;
+                context.fillStyle = this.color; 
 
                 if (this.shape === 'triangle') {
                     context.beginPath();
@@ -670,34 +714,36 @@
                     context.fillRect(this.x, this.y, this.width, this.height);
                 }
                 
-                const detailOffsetX = this.width * 0.25;
-                const detailOffsetY = this.height * 0.25;
-                const detailWidth = this.width * 0.5;
-                const detailHeight = this.height * 0.5;
+                if (this.hitFlashTimer === 0) {
+                    const detailOffsetX = this.width * 0.25;
+                    const detailOffsetY = this.height * 0.25;
+                    const detailWidth = this.width * 0.5;
+                    const detailHeight = this.height * 0.5;
 
-                if (this.type === 'heavy') {
-                    context.fillStyle = '#7E22CE'; 
-                     if (this.shape === 'triangle') {
-                        context.beginPath();
-                        context.moveTo(this.x + this.width / 2, this.y + detailOffsetY * 0.5); 
-                        context.lineTo(this.x + this.width - detailOffsetX * 0.5, this.y + this.height - detailOffsetY * 0.5); 
-                        context.lineTo(this.x + detailOffsetX * 0.5, this.y + this.height - detailOffsetY * 0.5);
-                        context.closePath();
-                        context.fill();
+                    if (this.type === 'heavy') {
+                        context.fillStyle = '#7E22CE'; 
+                        if (this.shape === 'triangle') {
+                            context.beginPath();
+                            context.moveTo(this.x + this.width / 2, this.y + detailOffsetY * 0.5); 
+                            context.lineTo(this.x + this.width - detailOffsetX * 0.5, this.y + this.height - detailOffsetY * 0.5); 
+                            context.lineTo(this.x + detailOffsetX * 0.5, this.y + this.height - detailOffsetY * 0.5);
+                            context.closePath();
+                            context.fill();
+                        } else {
+                            context.fillRect(this.x + detailOffsetX, this.y + detailOffsetY, detailWidth, detailHeight);
+                        }
                     } else {
-                        context.fillRect(this.x + detailOffsetX, this.y + detailOffsetY, detailWidth, detailHeight);
-                    }
-                } else {
-                    context.fillStyle = '#EC4899'; 
-                    if (this.shape === 'triangle') {
-                         context.beginPath();
-                        context.moveTo(this.x + this.width / 2, this.y + detailOffsetY*0.8); 
-                        context.lineTo(this.x + this.width - detailOffsetX*0.8, this.y + this.height - detailOffsetY*0.8); 
-                        context.lineTo(this.x + detailOffsetX*0.8, this.y + this.height - detailOffsetY*0.8);
-                        context.closePath();
-                        context.fill();
-                    } else {
-                        context.fillRect(this.x + detailOffsetX, this.y + detailOffsetY, detailWidth, detailHeight);
+                        context.fillStyle = '#EC4899'; 
+                        if (this.shape === 'triangle') {
+                            context.beginPath();
+                            context.moveTo(this.x + this.width / 2, this.y + detailOffsetY*0.8); 
+                            context.lineTo(this.x + this.width - detailOffsetX*0.8, this.y + this.height - detailOffsetY*0.8); 
+                            context.lineTo(this.x + detailOffsetX*0.8, this.y + this.height - detailOffsetY*0.8);
+                            context.closePath();
+                            context.fill();
+                        } else {
+                            context.fillRect(this.x + detailOffsetX, this.y + detailOffsetY, detailWidth, detailHeight);
+                        }
                     }
                 }
             }
@@ -871,10 +917,21 @@
         }
 
         // --- Game Logic ---
+        function calculateScoreMultiplier() {
+            for (const threshold of MULTIPLIER_THRESHOLDS) {
+                if (consecutiveKills >= threshold.kills) {
+                    return Math.min(threshold.multiplier, MAX_MULTIPLIER);
+                }
+            }
+            return 1; // Default if no threshold met (shouldn't happen with { kills: 0, multiplier: 1 })
+        }
+
         function initGame() {
             gameOver = false;
             gameRunning = true;
             score = 0;
+            consecutiveKills = 0; // Reset consecutive kills
+            currentScoreMultiplier = 1; // Reset multiplier
             playerMaxHealth = 3; 
             player = new Player(gameCanvasWidth / 2 - 15, gameCanvasHeight - 50);
             enemies = [];
@@ -907,6 +964,11 @@
 
         function updateScoreDisplay() {
             scoreDisplay.textContent = `Score: ${score}`;
+            if (currentScoreMultiplier > 1) {
+                multiplierDisplay.textContent = `x${currentScoreMultiplier}`;
+            } else {
+                multiplierDisplay.textContent = ''; // Hide if multiplier is 1
+            }
         }
 
         function updateHealthDisplay() {
@@ -938,7 +1000,7 @@
             messageOverlay.style.display = 'flex';
             gameCanvas.classList.remove('rainbow-border-active'); 
             updateToggleTouchButtonText();
-            geminiAdviceOutput.textContent("Time bends for no one, but *you* can bend it. Now, shoot for the stars! (And maybe dodge a few more enemies.)");
+            geminiAdviceOutput.textContent = "Time bends for no one, but *you* can bend it. Now, shoot for the stars! (And maybe dodge a few more enemies.)";
             
             // const prompt = `I just played a bullet hell game and scored ${score} points. The difficulty timer reached ${difficultyTimer}. Give me a short, quirky, encouraging, or philosophical game over message or a playful tip. Keep it under 30 words. Style: like a wise, slightly eccentric space sage.`;
             // callGeminiAPI(prompt, geminiAdviceOutput);
@@ -958,8 +1020,11 @@
             geminiAdviceOutput.innerHTML = ''; 
             geminiAdviceOutput.textContent = "Click '✨ Whispers from the Void' for a glimpse into the lore!";
             
+            consecutiveKills = 0; // Reset for title screen display
+            currentScoreMultiplier = 1; // Reset for title screen display
             playerMaxHealth = 3; 
             if (player) player.health = playerMaxHealth; 
+            updateScoreDisplay(); // Update to show reset multiplier
             updateHealthDisplay(); 
             updatePowerUpStatusDisplay(); 
             gameCanvas.classList.remove('rainbow-border-active'); 
@@ -974,7 +1039,7 @@
             planets = [];
             if (player) player.active = false; 
             drawGameElements(); 
-            if (showTouchControls) drawTouchControlsOnTheirCanvas(); // Explicitly draw touch controls if needed
+            if (showTouchControls) drawTouchControlsOnTheirCanvas(); 
         }
 
         function spawnEnemy() {
@@ -1062,7 +1127,6 @@
             processTouchInput();
         }
         
-        // Renamed from drawGameObjects to be more specific
         function drawGameElements() {
             ctxGame.fillStyle = '#080E1B'; 
             ctxGame.fillRect(0,0,gameCanvasWidth, gameCanvasHeight);
@@ -1123,8 +1187,8 @@
             }
             
             increaseDifficulty();
-            drawGameElements(); // Draw game elements on game canvas
-            if (showTouchControls) { // Draw touch controls on their own canvas
+            drawGameElements(); 
+            if (showTouchControls) { 
                 drawTouchControlsOnTheirCanvas();
             }
             
@@ -1132,15 +1196,15 @@
         }
 
         // --- Touch Control Functions ---
-        function getTouchControlPositions() { // Positions relative to touchControlsCanvas
+        function getTouchControlPositions() { 
             return {
                 move: { x: touchControlRadius + 30, y: touchControlsCanvas.height / 2 },
                 shoot: { x: touchControlsCanvas.width - touchControlRadius - 30, y: touchControlsCanvas.height / 2 }
             };
         }
 
-        function drawTouchControlsOnTheirCanvas() { // New function to draw on ctxTouch
-            ctxTouch.clearRect(0, 0, touchControlsCanvas.width, touchControlsCanvas.height); // Clear touch canvas
+        function drawTouchControlsOnTheirCanvas() { 
+            ctxTouch.clearRect(0, 0, touchControlsCanvas.width, touchControlsCanvas.height); 
             const positions = getTouchControlPositions();
             ctxTouch.save();
             ctxTouch.globalAlpha = touchControlAlpha;
@@ -1177,24 +1241,24 @@
             const positions = getTouchControlPositions();
             for (let i = 0; i < event.changedTouches.length; i++) {
                 const touch = event.changedTouches[i];
-                const rect = touchControlsCanvas.getBoundingClientRect(); // Use touchControlsCanvas
+                const rect = touchControlsCanvas.getBoundingClientRect(); 
                 const touchX = touch.clientX - rect.left;
                 const touchY = touch.clientY - rect.top;
 
                 let dxMove = touchX - positions.move.x;
                 let dyMove = touchY - positions.move.y;
-                if (Math.sqrt(dxMove*dxMove + dyMove*dyMove) <= touchControlRadius + 20 && movementTouch.id === null) { // Increased tap area slightly
+                if (Math.sqrt(dxMove*dxMove + dyMove*dyMove) <= touchControlRadius + 20 && movementTouch.id === null) { 
                     movementTouch.id = touch.identifier;
                     movementTouch.active = true;
                     movementTouch.baseX = positions.move.x;
                     movementTouch.baseY = positions.move.y;
-                    movementTouch.x = touchX; // Snap nub to touch start initially
+                    movementTouch.x = touchX; 
                     movementTouch.y = touchY;
                 }
 
                 let dxShoot = touchX - positions.shoot.x;
                 let dyShoot = touchY - positions.shoot.y;
-                if (Math.sqrt(dxShoot*dxShoot + dyShoot*dyShoot) <= touchControlRadius + 20 && shootingTouch.id === null) { // Increased tap area
+                if (Math.sqrt(dxShoot*dxShoot + dyShoot*dyShoot) <= touchControlRadius + 20 && shootingTouch.id === null) { 
                     shootingTouch.id = touch.identifier;
                     shootingTouch.active = true;
                     shootingTouch.baseX = positions.shoot.x;
@@ -1209,7 +1273,7 @@
             event.preventDefault();
             for (let i = 0; i < event.changedTouches.length; i++) {
                 const touch = event.changedTouches[i];
-                const rect = touchControlsCanvas.getBoundingClientRect(); // Use touchControlsCanvas
+                const rect = touchControlsCanvas.getBoundingClientRect(); 
                 const touchX = touch.clientX - rect.left;
                 const touchY = touch.clientY - rect.top;
 
@@ -1254,7 +1318,6 @@
                     shootingTouch.active = false;
                 }
             }
-            // Reset keys immediately on touchend to stop movement/shooting
             keys['w'] = keys['W'] = false;
             keys['s'] = keys['S'] = false;
             keys['a'] = keys['A'] = false;
@@ -1303,7 +1366,7 @@
         function updateToggleTouchButtonText() {
             toggleTouchButton.textContent = showTouchControls ? "Hide Touch Control" : "Show Touch Control";
             touchControlsCanvas.style.display = showTouchControls ? 'block' : 'none';
-            resizeCanvas(); // Adjust layout when toggling
+            resizeCanvas(); 
         }
 
 
@@ -1341,9 +1404,9 @@
             const viewportWidth = window.innerWidth;
             const viewportHeight = window.innerHeight;
             
-            let availableHeight = viewportHeight - 100; // Space for UI and instructions
+            let availableHeight = viewportHeight - 100; 
             if (showTouchControls) {
-                availableHeight -= touchControlsHeight; // Subtract touch controls area height
+                availableHeight -= touchControlsHeight; 
             }
 
             const aspectRatio = 4 / 3;
@@ -1357,27 +1420,26 @@
             
             gameCanvas.width = newGameCanvasWidth;
             gameCanvas.height = newGameCanvasHeight;
-            gameCanvasWidth = newGameCanvasWidth; // Update global var for game logic
+            gameCanvasWidth = newGameCanvasWidth; 
             gameCanvasHeight = newGameCanvasHeight;
 
-            touchControlsCanvas.width = newGameCanvasWidth; // Match game canvas width
-            // touchControlsCanvas.height is fixed
+            touchControlsCanvas.width = newGameCanvasWidth; 
+            
 
             if (player) {
                 player.x = Math.max(0, Math.min(player.x, gameCanvasWidth - player.width));
                 player.y = Math.max(0, Math.min(player.y, gameCanvasHeight - player.height));
             }
             
-            if (showTouchControls && !gameRunning) { // Redraw touch controls if on title/game over
+            if (showTouchControls && !gameRunning) { 
                  drawTouchControlsOnTheirCanvas();
             }
-            if (!gameRunning) { // Redraw static game screen (like title)
+            if (!gameRunning) { 
                 drawGameElements();
             }
         }
         window.addEventListener('resize', resizeCanvas);
 
-        // Add touch event listeners to the touchControlsCanvas
         touchControlsCanvas.addEventListener('touchstart', handleTouchStart, { passive: false });
         touchControlsCanvas.addEventListener('touchmove', handleTouchMove, { passive: false });
         touchControlsCanvas.addEventListener('touchend', handleTouchEnd, { passive: false });
@@ -1386,7 +1448,7 @@
 
         // --- Start Game ---
         showStartScreen(); 
-        resizeCanvas(); // Initial sizing and layout
+        resizeCanvas(); 
 
     </script>
 </body>
