@@ -18,36 +18,51 @@
             min-height: 100vh;
             margin: 0;
             overflow: hidden; /* Prevent scrollbars from canvas resizing issues */
+            overscroll-behavior: none; /* Prevent pull-to-refresh on mobile */
+        }
+        #gameContainer { /* New container for game canvas and touch controls */
+            display: flex;
+            flex-direction: column;
+            align-items: center;
         }
         canvas {
             background-color: #000;
             border: 2px solid #4B5563; /* Tailwind gray-600 */
             border-radius: 0.5rem;
-            display: block; /* Prevents extra space below canvas */
-            transition: border-color 0.3s ease-out; /* Smooth transition for default border */
+            display: block; 
+            transition: border-color 0.3s ease-out; 
+            touch-action: none; 
+        }
+        #touchControlsCanvas {
+            background-color: #1f2937; /* Slightly lighter than game bg for distinction */
+            border: 2px solid #4B5563;
+            border-top: none; /* Avoid double border with game canvas */
+            border-bottom-left-radius: 0.5rem;
+            border-bottom-right-radius: 0.5rem;
+            display: none; /* Initially hidden, shown by JS */
         }
         .game-ui {
             display: flex;
             justify-content: space-between;
-            align-items: center; /* Align items vertically */
+            align-items: center; 
             width: 100%;
-            max-width: 800px; /* Match canvas width */
-            padding: 1rem 0;
+            max-width: 800px; 
+            padding: 0.5rem 0; /* Reduced padding a bit */
             font-family: 'Press Start 2P', cursive;
-            font-size: 1.25rem; /* text-xl */
-            color: #A5F3FC; /* Tailwind cyan-200 */
+            font-size: 1.1rem; /* Slightly smaller for more screen space */
+            color: #A5F3FC; 
         }
         .game-ui div {
             padding: 0.5rem 1rem;
-            background-color: #1F2937; /* Tailwind gray-800 */
-            border-radius: 0.375rem; /* rounded-md */
-            border: 1px solid #374151; /* Tailwind gray-700 */
+            background-color: #1F2937; 
+            border-radius: 0.375rem; 
+            border: 1px solid #374151; 
         }
         .power-up-status {
-            font-size: 0.8rem;
-            color: #F472B6; /* Tailwind pink-400 */
+            font-size: 0.7rem; /* Smaller */
+            color: #F472B6; 
             text-align: center;
-            min-height: 20px; /* Ensure space even when no power-up */
+            min-height: 18px; 
         }
         .message-overlay {
             position: absolute;
@@ -59,7 +74,7 @@
             flex-direction: column;
             align-items: center;
             justify-content: center;
-            background-color: rgba(0, 0, 0, 0.85); /* Slightly more opaque */
+            background-color: rgba(0, 0, 0, 0.85); 
             color: white;
             text-align: center;
             font-family: 'Press Start 2P', cursive;
@@ -68,61 +83,61 @@
             box-sizing: border-box;
         }
         .message-overlay h2 {
-            font-size: 2.2rem; /* Adjusted for potentially longer titles */
-            margin-bottom: 1rem;
-            color: #F87171; /* Tailwind red-400 */
+            font-size: 2rem; 
+            margin-bottom: 0.75rem;
+            color: #F87171; 
         }
         .message-overlay p {
-            font-size: 1.1rem; /* Adjusted for more text */
-            margin-bottom: 1rem;
+            font-size: 1rem; 
+            margin-bottom: 0.75rem;
             max-width: 90%;
         }
         .message-overlay .gemini-output {
-            font-size: 0.9rem;
-            color: #E0E7FF; /* Tailwind indigo-100 */
-            margin-top: 0.5rem;
-            margin-bottom: 1.5rem;
+            font-size: 0.8rem;
+            color: #E0E7FF; 
+            margin-top: 0.25rem;
+            margin-bottom: 1rem;
             font-style: italic;
-            border: 1px dashed #4B5563; /* Tailwind gray-600 */
-            padding: 0.75rem;
-            border-radius: 0.375rem; /* rounded-md */
-            background-color: rgba(31, 41, 55, 0.5); /* Tailwind gray-800 with alpha */
-            min-height: 40px; /* To avoid collapsing while loading */
-            max-height: 150px; /* Prevent it from taking too much space */
-            overflow-y: auto; /* Add scroll if content is too long */
+            border: 1px dashed #4B5563; 
+            padding: 0.5rem;
+            border-radius: 0.375rem; 
+            background-color: rgba(31, 41, 55, 0.5); 
+            min-height: 30px; 
+            max-height: 100px; 
+            overflow-y: auto; 
         }
         .message-overlay button {
             font-family: 'Press Start 2P', cursive;
-            padding: 0.75rem 1.5rem;
-            font-size: 1rem;
-            color: #111827; /* Tailwind gray-900 */
-            background-color: #A5F3FC; /* Tailwind cyan-200 */
+            padding: 0.6rem 1.2rem; /* Slightly smaller buttons */
+            font-size: 0.9rem;
+            color: #111827; 
+            background-color: #A5F3FC; 
             border: none;
-            border-radius: 0.375rem; /* rounded-md */
+            border-radius: 0.375rem; 
             cursor: pointer;
             transition: background-color 0.3s ease;
-            margin-top: 0.5rem; /* Spacing for multiple buttons */
+            margin-top: 0.4rem; 
         }
         .message-overlay button:hover {
-            background-color: #67E8F9; /* Tailwind cyan-300 */
+            background-color: #67E8F9; 
         }
         .message-overlay button.gemini-button {
-            background-color: #F472B6; /* Tailwind pink-400 */
-            color: #FCE7F3; /* Tailwind pink-100 */
+            background-color: #F472B6; 
+            color: #FCE7F3; 
         }
         .message-overlay button.gemini-button:hover {
-            background-color: #EC4899; /* Tailwind pink-500 */
+            background-color: #EC4899; 
         }
-        .message-overlay button.secondary-button { /* Style for the new button */
-            background-color: #6B7280; /* Tailwind gray-500 */
-            color: #F3F4F6; /* Tailwind gray-100 */
+        .message-overlay button.secondary-button { 
+            background-color: #6B7280; 
+            color: #F3F4F6; 
         }
         .message-overlay button.secondary-button:hover {
-            background-color: #4B5563; /* Tailwind gray-600 */
+            background-color: #4B5563; 
         }
         .loading-spinner {
-            border: 4px solid #f3f3f333; /* Light grey */
-            border-top: 4px solid #A5F3FC; /* Cyan */
+            border: 4px solid #f3f3f333; 
+            border-top: 4px solid #A5F3FC; 
             border-radius: 50%;
             width: 24px;
             height: 24px;
@@ -136,34 +151,33 @@
         .instructions {
             margin-top: 1rem;
             padding: 1rem;
-            background-color: #1F2937; /* Tailwind gray-800 */
+            background-color: #1F2937; 
             border-radius: 0.5rem;
-            font-size: 0.875rem; /* text-sm */
+            font-size: 0.875rem; 
             max-width: 800px;
             text-align: center;
-            color: #D1D5DB; /* Tailwind gray-300 */
+            color: #D1D5DB; 
         }
         .instructions p {
             margin-bottom: 0.5rem;
         }
         .instructions strong {
-            color: #A5F3FC; /* Tailwind cyan-200 */
+            color: #A5F3FC; 
         }
 
-        /* Pulsing rainbow border animation for canvas */
         @keyframes rainbowBorderPulse {
-            0%   { border-color: #FF0000; box-shadow: 0 0 8px #FF0000; } /* Red */
-            14%  { border-color: #FF7F00; box-shadow: 0 0 10px #FF7F00; } /* Orange */
-            28%  { border-color: #FFFF00; box-shadow: 0 0 12px #FFFF00; } /* Yellow */
-            42%  { border-color: #00FF00; box-shadow: 0 0 10px #00FF00; } /* Green */
-            57%  { border-color: #0000FF; box-shadow: 0 0 12px #0000FF; } /* Blue */
-            71%  { border-color: #4B0082; box-shadow: 0 0 10px #4B0082; } /* Indigo */
-            85%  { border-color: #9400D3; box-shadow: 0 0 8px #9400D3; } /* Violet */
-            100% { border-color: #FF0000; box-shadow: 0 0 8px #FF0000; } /* Back to Red */
+            0%   { border-color: #FF0000; box-shadow: 0 0 8px #FF0000; } 
+            14%  { border-color: #FF7F00; box-shadow: 0 0 10px #FF7F00; } 
+            28%  { border-color: #FFFF00; box-shadow: 0 0 12px #FFFF00; } 
+            42%  { border-color: #00FF00; box-shadow: 0 0 10px #00FF00; } 
+            57%  { border-color: #0000FF; box-shadow: 0 0 12px #0000FF; } 
+            71%  { border-color: #4B0082; box-shadow: 0 0 10px #4B0082; } 
+            85%  { border-color: #9400D3; box-shadow: 0 0 8px #9400D3; } 
+            100% { border-color: #FF0000; box-shadow: 0 0 8px #FF0000; } 
         }
         .rainbow-border-active {
             animation: rainbowBorderPulse 2s linear infinite;
-            border-width: 3px; /* Slightly thicker border when active */
+            border-width: 3px; 
         }
     </style>
 </head>
@@ -174,7 +188,10 @@
         <div id="health">Health: ❤️❤️❤️</div>
     </div>
 
-    <canvas id="gameCanvas"></canvas>
+    <div id="gameContainer">
+        <canvas id="gameCanvas"></canvas>
+        <canvas id="touchControlsCanvas"></canvas> 
+    </div>
 
     <div id="messageOverlay" class="message-overlay" style="display: none;">
         <h2 id="messageTitle">Game Over</h2>
@@ -183,20 +200,24 @@
         <button id="restartButton">Restart Game</button>
         <button id="titleScreenButton" class="secondary-button" style="display:none;">Return to Title</button>
         <button id="loreButton" class="gemini-button" style="display:none;">✨ Whispers from the Void</button>
+        <button id="toggleTouchButton" class="secondary-button" style="display:none;">Toggle Touch Controls</button> 
     </div>
 
     <div class="instructions">
         <p><strong>Controls:</strong></p>
-        <p><strong>WASD</strong> to Move</p>
-        <p><strong>Arrow Keys</strong> to Shoot</p>
+        <p><strong>WASD / Left Touch Circle</strong> to Move</p>
+        <p><strong>Arrow Keys / Right Touch Circle</strong> to Shoot</p>
         <p>Collect ✨Rainbow✨ for Pan Curtain Shot!</p>
         <p>Collect 💚Green Cross💚 for Max Health Up!</p> 
     </div>
 
     <script>
         // --- Game Setup ---
-        const canvas = document.getElementById('gameCanvas');
-        const ctx = canvas.getContext('2d');
+        const gameCanvas = document.getElementById('gameCanvas'); // Renamed for clarity
+        const ctxGame = gameCanvas.getContext('2d'); // Renamed for clarity
+        const touchControlsCanvas = document.getElementById('touchControlsCanvas');
+        const ctxTouch = touchControlsCanvas.getContext('2d');
+
         const scoreDisplay = document.getElementById('score');
         const healthDisplay = document.getElementById('health');
         const powerUpStatusDisplay = document.getElementById('powerUpStatus');
@@ -207,11 +228,16 @@
         const geminiAdviceOutput = document.getElementById('geminiAdviceOutput');
         const loreButton = document.getElementById('loreButton');
         const titleScreenButton = document.getElementById('titleScreenButton'); 
+        const toggleTouchButton = document.getElementById('toggleTouchButton'); 
 
-        let canvasWidth = 800;
-        let canvasHeight = 600;
-        canvas.width = canvasWidth;
-        canvas.height = canvasHeight;
+        let gameCanvasWidth = 800; // For game logic
+        let gameCanvasHeight = 600; // For game logic
+        gameCanvas.width = gameCanvasWidth;
+        gameCanvas.height = gameCanvasHeight;
+
+        const touchControlsHeight = 150; // Fixed height for touch controls area
+        touchControlsCanvas.height = touchControlsHeight;
+        // Width will be set in resizeCanvas to match gameCanvas
 
         // --- Game State ---
         let player;
@@ -233,8 +259,8 @@
         let minEnemySpawnInterval = 60; 
         let baseEnemyBulletSpeed = 2;
         let maxEnemyBulletSpeed = 5;
-        let baseEnemyHealth = 1; // Default enemy health
-        let maxEnemyHealth = 5;  // Max health for default enemy scaling
+        let baseEnemyHealth = 1; 
+        let maxEnemyHealth = 5;  
         let playerMaxHealth = 3; 
         let playerBulletCooldown = 15; 
         let playerShotTimer = 0;
@@ -249,6 +275,15 @@
         const screenFlashDuration = 10; 
         const heavyEnemySpawnChance = 0.25; 
         const enemyShapes = ['square', 'triangle', 'oblongRectangle'];
+
+        // --- Touch Controls State ---
+        let isMobile = /Mobi|Android|iPhone|iPad|iPod/i.test(navigator.userAgent);
+        let showTouchControls = isMobile; 
+        const touchControlRadius = 50; // Slightly smaller for the dedicated area
+        const touchNubRadius = 20;   // Slightly smaller
+        let movementTouch = { id: null, x: 0, y: 0, active: false, baseX: 0, baseY: 0 };
+        let shootingTouch = { id: null, x: 0, y: 0, active: false, baseX: 0, baseY: 0 };
+        let touchControlAlpha = 0.6; // Slightly more opaque
 
 
         // Pansexual Flag Colors (RGB)
@@ -278,7 +313,7 @@
                 this.color = color;
                 this.active = true; 
             }
-            draw(context) { // Base draw method, can be overridden
+            draw(context) { 
                 if (!this.active) return;
                 context.fillStyle = this.color;
                 context.fillRect(this.x, this.y, this.width, this.height);
@@ -314,8 +349,8 @@
                 if (keys['s'] || keys['S']) this.y += this.speed;
                 if (keys['a'] || keys['A']) this.x -= this.speed;
                 if (keys['d'] || keys['D']) this.x += this.speed;
-                this.x = Math.max(0, Math.min(this.x, canvasWidth - this.width));
-                this.y = Math.max(0, Math.min(this.y, canvasHeight - this.height));
+                this.x = Math.max(0, Math.min(this.x, gameCanvasWidth - this.width));
+                this.y = Math.max(0, Math.min(this.y, gameCanvasHeight - this.height));
             }
 
             shoot() {
@@ -358,7 +393,7 @@
                 this.hasCurtainPowerUp = true;
                 this.powerUpTimer = this.powerUpDuration;
                 updatePowerUpStatusDisplay();
-                canvas.classList.add('rainbow-border-active'); 
+                gameCanvas.classList.add('rainbow-border-active'); 
             }
 
             collectHealthPowerUp() {
@@ -388,7 +423,7 @@
             explode() {
                 this.isExploding = true;
                 this.explosionTimer = this.explosionDuration;
-                canvas.classList.remove('rainbow-border-active'); 
+                gameCanvas.classList.remove('rainbow-border-active'); 
                 this.hasCurtainPowerUp = false; 
                 updatePowerUpStatusDisplay();
                 for (let i = 0; i < 50; i++) {
@@ -400,8 +435,8 @@
 
             update() {
                 if (!this.isExploding) {
-                    this.move();
-                    this.shoot();
+                    this.move(); 
+                    this.shoot(); 
                     this.initialX = this.x; 
                     this.initialY = this.y;
 
@@ -409,7 +444,7 @@
                         this.powerUpTimer--;
                         if (this.powerUpTimer <= 0) {
                             this.hasCurtainPowerUp = false;
-                            canvas.classList.remove('rainbow-border-active'); 
+                            gameCanvas.classList.remove('rainbow-border-active'); 
                         }
                         updatePowerUpStatusDisplay();
                     }
@@ -468,8 +503,8 @@
                 this.y += this.dy * this.speed;
                 const checkX = this.shape === 'circle' ? this.x - this.radius : this.x;
                 const checkY = this.shape === 'circle' ? this.y - this.radius : this.y;
-                if (checkX > canvasWidth || checkX + this.width < 0 || 
-                    checkY > canvasHeight || checkY + this.height < 0) {
+                if (checkX > gameCanvasWidth || checkX + this.width < 0 || 
+                    checkY > gameCanvasHeight || checkY + this.height < 0) {
                     this.active = false;
                 }
             }
@@ -525,7 +560,7 @@
                     projectileType = 'heavySpecial'; 
                     projectileSize = 16; 
                     projectileColor = '#F87171'; 
-                    projectileShapeProp = 'circle'; // Renamed to avoid conflict with this.shape
+                    projectileShapeProp = 'circle'; 
                     projectileSpeed = baseEnemyBulletSpeed * 0.8 + (difficultyTimer / 4000) * (maxEnemyBulletSpeed - baseEnemyBulletSpeed); 
                     this.speedX = (Math.random() - 0.5) * 1; 
                     this.speedY = 0.3 + Math.random() * 0.5; 
@@ -535,7 +570,7 @@
                     projectileType = 'defaultCurtain';
                     projectileSize = 10;
                     projectileColor = '#FCA5A5'; 
-                    projectileShapeProp = 'rect'; // Default enemies still shoot rects
+                    projectileShapeProp = 'rect'; 
                     projectileSpeed = baseEnemyBulletSpeed + (difficultyTimer / 3600) * (maxEnemyBulletSpeed - baseEnemyBulletSpeed);
                     this.speedX = (Math.random() - 0.5) * 2; 
                     this.speedY = 0.5 + Math.random() * 0.5; 
@@ -550,7 +585,7 @@
                 this.projectileType = projectileType;
                 this.projectileSize = projectileSize;
                 this.projectileColor = projectileColor;
-                this.projectileShape = projectileShapeProp; // Use the renamed variable
+                this.projectileShape = projectileShapeProp; 
                 this.projectileSpeed = projectileSpeed;
             }
             update() {
@@ -561,7 +596,7 @@
                     this.x += this.speedX;
                 }
                 this.y += this.speedY;
-                if (this.y > canvasHeight || this.x < -this.width || this.x > canvasWidth) this.active = false;
+                if (this.y > gameCanvasHeight || this.x < -this.width || this.x > gameCanvasWidth) this.active = false;
                 this.shootTimer--;
                 if (this.shootTimer <= 0 && player.active) { 
                     this.shoot();
@@ -626,16 +661,15 @@
 
                 if (this.shape === 'triangle') {
                     context.beginPath();
-                    context.moveTo(this.x + this.width / 2, this.y); // Top point
-                    context.lineTo(this.x + this.width, this.y + this.height); // Bottom right
-                    context.lineTo(this.x, this.y + this.height); // Bottom left
+                    context.moveTo(this.x + this.width / 2, this.y); 
+                    context.lineTo(this.x + this.width, this.y + this.height); 
+                    context.lineTo(this.x, this.y + this.height); 
                     context.closePath();
                     context.fill();
-                } else { // 'square' or 'oblongRectangle'
+                } else { 
                     context.fillRect(this.x, this.y, this.width, this.height);
                 }
                 
-                // Inner detail (optional, can be adjusted for shapes)
                 const detailOffsetX = this.width * 0.25;
                 const detailOffsetY = this.height * 0.25;
                 const detailWidth = this.width * 0.5;
@@ -714,7 +748,7 @@
                     this.color = this.healthColor; 
                 }
 
-                if (this.y > canvasHeight + this.height) { 
+                if (this.y > gameCanvasHeight + this.height) { 
                     this.active = false;
                 }
             }
@@ -746,7 +780,7 @@
             }
             update() {
                 this.y += this.speedY;
-                if (this.y > canvasHeight) {
+                if (this.y > gameCanvasHeight) {
                     this.active = false; 
                 }
             }
@@ -764,7 +798,7 @@
 
             update() {
                 this.y += this.speedY;
-                if (this.y > canvasHeight + this.radius * 2) { 
+                if (this.y > gameCanvasHeight + this.radius * 2) { 
                     this.active = false;
                 }
             }
@@ -842,7 +876,7 @@
             gameRunning = true;
             score = 0;
             playerMaxHealth = 3; 
-            player = new Player(canvasWidth / 2 - 15, canvasHeight - 50);
+            player = new Player(gameCanvasWidth / 2 - 15, gameCanvasHeight - 50);
             enemies = [];
             playerBullets = [];
             enemyBullets = [];
@@ -858,13 +892,14 @@
             starSpawnTimer = 0;
             planetSpawnTimer = 0;
             screenFlashTimer = 0; 
-            canvas.classList.remove('rainbow-border-active'); 
+            gameCanvas.classList.remove('rainbow-border-active'); 
             
             updateScoreDisplay();
             updateHealthDisplay();
             updatePowerUpStatusDisplay(); 
             messageOverlay.style.display = 'none';
             titleScreenButton.style.display = 'none'; 
+            toggleTouchButton.style.display = 'none'; 
             loreButton.style.display = 'none'; 
             geminiAdviceOutput.innerHTML = ''; 
             gameLoop();
@@ -898,9 +933,11 @@
             restartButton.textContent = 'Restart Game';
             restartButton.style.display = 'inline-block'; 
             titleScreenButton.style.display = 'inline-block'; 
+            toggleTouchButton.style.display = 'inline-block'; 
             loreButton.style.display = 'inline-block'; 
             messageOverlay.style.display = 'flex';
-            canvas.classList.remove('rainbow-border-active'); 
+            gameCanvas.classList.remove('rainbow-border-active'); 
+            updateToggleTouchButtonText();
             
             const prompt = `I just played a bullet hell game and scored ${score} points. The difficulty timer reached ${difficultyTimer}. Give me a short, quirky, encouraging, or philosophical game over message or a playful tip. Keep it under 30 words. Style: like a wise, slightly eccentric space sage.`;
             callGeminiAPI(prompt, geminiAdviceOutput);
@@ -914,6 +951,7 @@
             restartButton.textContent = 'Start Game';
             restartButton.style.display = 'inline-block'; 
             titleScreenButton.style.display = 'none'; 
+            toggleTouchButton.style.display = 'inline-block'; 
             loreButton.style.display = 'inline-block'; 
             messageOverlay.style.display = 'flex';
             geminiAdviceOutput.innerHTML = ''; 
@@ -923,7 +961,8 @@
             if (player) player.health = playerMaxHealth; 
             updateHealthDisplay(); 
             updatePowerUpStatusDisplay(); 
-            canvas.classList.remove('rainbow-border-active'); 
+            gameCanvas.classList.remove('rainbow-border-active'); 
+            updateToggleTouchButtonText();
             
             enemies = [];
             playerBullets = [];
@@ -933,19 +972,19 @@
             stars = [];
             planets = [];
             if (player) player.active = false; 
-            drawGameObjects(); 
+            drawGameElements(); // Changed from drawGameObjects to avoid drawing touch controls here
+            if (showTouchControls) drawTouchControlsOnTheirCanvas(); // Explicitly draw touch controls if needed
         }
 
         function spawnEnemy() {
-            const x = Math.random() * (canvasWidth - 40);
+            const x = Math.random() * (gameCanvasWidth - 40);
             const y = -40;
             const enemyType = Math.random() < heavyEnemySpawnChance ? 'heavy' : 'default';
-            // Shape is now determined inside the Enemy constructor if not specified
             enemies.push(new Enemy(x, y, enemyType)); 
         }
 
         function spawnStar() {
-            const x = Math.random() * canvasWidth;
+            const x = Math.random() * gameCanvasWidth;
             const y = -10; 
             const size = Math.random() * 2 + 0.5; 
             const speed = Math.random() * 1 + 0.5; 
@@ -955,7 +994,7 @@
 
         function spawnPlanet() {
             const radius = Math.random() * 40 + 20; 
-            const x = Math.random() * (canvasWidth - radius * 2) + radius; 
+            const x = Math.random() * (gameCanvasWidth - radius * 2) + radius; 
             const y = -radius * 2; 
             const speed = Math.random() * 0.5 + 0.2; 
             const color = FUN_PLANET_COLORS[Math.floor(Math.random() * FUN_PLANET_COLORS.length)];
@@ -1019,26 +1058,28 @@
             if (screenFlashTimer > 0) {
                 screenFlashTimer--;
             }
+            processTouchInput();
         }
+        
+        // Renamed from drawGameObjects to be more specific
+        function drawGameElements() {
+            ctxGame.fillStyle = '#080E1B'; 
+            ctxGame.fillRect(0,0,gameCanvasWidth, gameCanvasHeight);
 
-        function drawGameObjects() {
-            ctx.fillStyle = '#080E1B'; 
-            ctx.fillRect(0,0,canvasWidth, canvasHeight);
+            stars.forEach(star => star.draw(ctxGame));
+            planets.forEach(planet => planet.draw(ctxGame));
 
-            stars.forEach(star => star.draw(ctx));
-            planets.forEach(planet => planet.draw(ctx));
-
-            if (player && (player.active || player.isExploding)) player.draw(ctx); 
-            enemies.forEach(enemy => enemy.draw(ctx));
-            playerBullets.forEach(bullet => bullet.draw(ctx));
-            enemyBullets.forEach(bullet => bullet.draw(ctx));
-            particles.forEach(particle => particle.draw(ctx));
-            powerUps.forEach(powerUp => powerUp.draw(ctx));
+            if (player && (player.active || player.isExploding)) player.draw(ctxGame); 
+            enemies.forEach(enemy => enemy.draw(ctxGame));
+            playerBullets.forEach(bullet => bullet.draw(ctxGame));
+            enemyBullets.forEach(bullet => bullet.draw(ctxGame));
+            particles.forEach(particle => particle.draw(ctxGame));
+            powerUps.forEach(powerUp => powerUp.draw(ctxGame));
 
             if (screenFlashTimer > 0) {
                 const alpha = (screenFlashTimer / screenFlashDuration) * 0.5; 
-                ctx.fillStyle = `rgba(255, 0, 0, ${alpha})`; 
-                ctx.fillRect(0, 0, canvasWidth, canvasHeight);
+                ctxGame.fillStyle = `rgba(255, 0, 0, ${alpha})`; 
+                ctxGame.fillRect(0, 0, gameCanvasWidth, gameCanvasHeight);
             }
         }
         
@@ -1071,7 +1112,7 @@
                 planetSpawnTimer = 0;
             }
 
-            updateGameObjects();
+            updateGameObjects(); 
             handleCollisions();
             
             enemySpawnTimer++;
@@ -1081,10 +1122,189 @@
             }
             
             increaseDifficulty();
-            drawGameObjects();
+            drawGameElements(); // Draw game elements on game canvas
+            if (showTouchControls) { // Draw touch controls on their own canvas
+                drawTouchControlsOnTheirCanvas();
+            }
             
             requestAnimationFrame(gameLoop);
         }
+
+        // --- Touch Control Functions ---
+        function getTouchControlPositions() { // Positions relative to touchControlsCanvas
+            return {
+                move: { x: touchControlRadius + 30, y: touchControlsCanvas.height / 2 },
+                shoot: { x: touchControlsCanvas.width - touchControlRadius - 30, y: touchControlsCanvas.height / 2 }
+            };
+        }
+
+        function drawTouchControlsOnTheirCanvas() { // New function to draw on ctxTouch
+            ctxTouch.clearRect(0, 0, touchControlsCanvas.width, touchControlsCanvas.height); // Clear touch canvas
+            const positions = getTouchControlPositions();
+            ctxTouch.save();
+            ctxTouch.globalAlpha = touchControlAlpha;
+
+            // Movement Control
+            ctxTouch.beginPath();
+            ctxTouch.arc(positions.move.x, positions.move.y, touchControlRadius, 0, Math.PI * 2);
+            ctxTouch.fillStyle = 'rgba(100, 100, 100, 0.5)';
+            ctxTouch.fill();
+            ctxTouch.beginPath();
+            ctxTouch.arc(movementTouch.active ? movementTouch.x : positions.move.x, 
+                         movementTouch.active ? movementTouch.y : positions.move.y, 
+                         touchNubRadius, 0, Math.PI * 2);
+            ctxTouch.fillStyle = 'rgba(200, 200, 200, 0.7)';
+            ctxTouch.fill();
+
+            // Shooting Control
+            ctxTouch.beginPath();
+            ctxTouch.arc(positions.shoot.x, positions.shoot.y, touchControlRadius, 0, Math.PI * 2);
+            ctxTouch.fillStyle = 'rgba(100, 100, 100, 0.5)';
+            ctxTouch.fill();
+            ctxTouch.beginPath();
+            ctxTouch.arc(shootingTouch.active ? shootingTouch.x : positions.shoot.x, 
+                         shootingTouch.active ? shootingTouch.y : positions.shoot.y, 
+                         touchNubRadius, 0, Math.PI * 2);
+            ctxTouch.fillStyle = 'rgba(200, 200, 200, 0.7)';
+            ctxTouch.fill();
+            
+            ctxTouch.restore();
+        }
+
+        function handleTouchStart(event) {
+            event.preventDefault();
+            const positions = getTouchControlPositions();
+            for (let i = 0; i < event.changedTouches.length; i++) {
+                const touch = event.changedTouches[i];
+                const rect = touchControlsCanvas.getBoundingClientRect(); // Use touchControlsCanvas
+                const touchX = touch.clientX - rect.left;
+                const touchY = touch.clientY - rect.top;
+
+                let dxMove = touchX - positions.move.x;
+                let dyMove = touchY - positions.move.y;
+                if (Math.sqrt(dxMove*dxMove + dyMove*dyMove) <= touchControlRadius + 20 && movementTouch.id === null) { // Increased tap area slightly
+                    movementTouch.id = touch.identifier;
+                    movementTouch.active = true;
+                    movementTouch.baseX = positions.move.x;
+                    movementTouch.baseY = positions.move.y;
+                    movementTouch.x = touchX; // Snap nub to touch start initially
+                    movementTouch.y = touchY;
+                }
+
+                let dxShoot = touchX - positions.shoot.x;
+                let dyShoot = touchY - positions.shoot.y;
+                if (Math.sqrt(dxShoot*dxShoot + dyShoot*dyShoot) <= touchControlRadius + 20 && shootingTouch.id === null) { // Increased tap area
+                    shootingTouch.id = touch.identifier;
+                    shootingTouch.active = true;
+                    shootingTouch.baseX = positions.shoot.x;
+                    shootingTouch.baseY = positions.shoot.y;
+                    shootingTouch.x = touchX;
+                    shootingTouch.y = touchY;
+                }
+            }
+        }
+
+        function handleTouchMove(event) {
+            event.preventDefault();
+            for (let i = 0; i < event.changedTouches.length; i++) {
+                const touch = event.changedTouches[i];
+                const rect = touchControlsCanvas.getBoundingClientRect(); // Use touchControlsCanvas
+                const touchX = touch.clientX - rect.left;
+                const touchY = touch.clientY - rect.top;
+
+                if (touch.identifier === movementTouch.id) {
+                    let dx = touchX - movementTouch.baseX;
+                    let dy = touchY - movementTouch.baseY;
+                    let dist = Math.sqrt(dx*dx + dy*dy);
+                    
+                    if (dist > touchControlRadius - touchNubRadius) {
+                        dx = (dx / dist) * (touchControlRadius - touchNubRadius);
+                        dy = (dy / dist) * (touchControlRadius - touchNubRadius);
+                    }
+                    movementTouch.x = movementTouch.baseX + dx;
+                    movementTouch.y = movementTouch.baseY + dy;
+                }
+
+                if (touch.identifier === shootingTouch.id) {
+                    let dx = touchX - shootingTouch.baseX;
+                    let dy = touchY - shootingTouch.baseY;
+                    let dist = Math.sqrt(dx*dx + dy*dy);
+
+                    if (dist > touchControlRadius - touchNubRadius) {
+                        dx = (dx / dist) * (touchControlRadius - touchNubRadius);
+                        dy = (dy / dist) * (touchControlRadius - touchNubRadius);
+                    }
+                    shootingTouch.x = shootingTouch.baseX + dx;
+                    shootingTouch.y = shootingTouch.baseY + dy;
+                }
+            }
+        }
+
+        function handleTouchEnd(event) {
+            event.preventDefault();
+            for (let i = 0; i < event.changedTouches.length; i++) {
+                const touch = event.changedTouches[i];
+                if (touch.identifier === movementTouch.id) {
+                    movementTouch.id = null;
+                    movementTouch.active = false;
+                }
+                if (touch.identifier === shootingTouch.id) {
+                    shootingTouch.id = null;
+                    shootingTouch.active = false;
+                }
+            }
+            // Reset keys immediately on touchend to stop movement/shooting
+            keys['w'] = keys['W'] = false;
+            keys['s'] = keys['S'] = false;
+            keys['a'] = keys['A'] = false;
+            keys['d'] = keys['D'] = false;
+            keys['ArrowUp'] = false;
+            keys['ArrowDown'] = false;
+            keys['ArrowLeft'] = false;
+            keys['ArrowRight'] = false;
+        }
+        
+        function processTouchInput() {
+            if (!showTouchControls) return;
+
+            keys['w'] = keys['W'] = false;
+            keys['s'] = keys['S'] = false;
+            keys['a'] = keys['A'] = false;
+            keys['d'] = keys['D'] = false;
+            keys['ArrowUp'] = false;
+            keys['ArrowDown'] = false;
+            keys['ArrowLeft'] = false;
+            keys['ArrowRight'] = false;
+
+            if (movementTouch.active) {
+                const dx = movementTouch.x - movementTouch.baseX;
+                const dy = movementTouch.y - movementTouch.baseY;
+                const deadZone = 10; 
+
+                if (dy < -deadZone) keys['w'] = keys['W'] = true;
+                if (dy > deadZone) keys['s'] = keys['S'] = true;
+                if (dx < -deadZone) keys['a'] = keys['A'] = true;
+                if (dx > deadZone) keys['d'] = keys['D'] = true;
+            }
+
+            if (shootingTouch.active) {
+                const dx = shootingTouch.x - shootingTouch.baseX;
+                const dy = shootingTouch.y - shootingTouch.baseY;
+                const deadZone = 10;
+
+                if (dy < -deadZone) keys['ArrowUp'] = true;
+                if (dy > deadZone) keys['ArrowDown'] = true;
+                if (dx < -deadZone) keys['ArrowLeft'] = true;
+                if (dx > deadZone) keys['ArrowRight'] = true;
+            }
+        }
+
+        function updateToggleTouchButtonText() {
+            toggleTouchButton.textContent = showTouchControls ? "Hide Touch" : "Show Touch";
+            touchControlsCanvas.style.display = showTouchControls ? 'block' : 'none';
+            resizeCanvas(); // Adjust layout when toggling
+        }
+
 
         // --- Event Listeners ---
         window.addEventListener('keydown', (e) => {
@@ -1105,6 +1325,11 @@
             showStartScreen();
         });
 
+        toggleTouchButton.addEventListener('click', () => {
+            showTouchControls = !showTouchControls;
+            updateToggleTouchButtonText();
+        });
+
 
         loreButton.addEventListener('click', () => {
             const prompt = "Generate a short, mysterious piece of lore (2-3 sentences) for a bullet hell space game called 'Voidfall'. The lore should be about the relentless 'bullet curtains', the strange alien enemies, or the nature of the 'Void'. Style: cryptic, ancient text fragment or a log entry from a lost pilot.";
@@ -1114,30 +1339,53 @@
         function resizeCanvas() {
             const viewportWidth = window.innerWidth;
             const viewportHeight = window.innerHeight;
-            const aspectRatio = 4 / 3;
-            let newWidth = Math.min(800, viewportWidth - 40); 
-            let newHeight = newWidth / aspectRatio;
+            
+            let availableHeight = viewportHeight - 100; // Space for UI and instructions
+            if (showTouchControls) {
+                availableHeight -= touchControlsHeight; // Subtract touch controls area height
+            }
 
-            if (newHeight > viewportHeight - 200) { 
-                newHeight = viewportHeight - 200;
-                newWidth = newHeight * aspectRatio;
+            const aspectRatio = 4 / 3;
+            let newGameCanvasWidth = Math.min(800, viewportWidth - 40); 
+            let newGameCanvasHeight = newGameCanvasWidth / aspectRatio;
+
+            if (newGameCanvasHeight > availableHeight) { 
+                newGameCanvasHeight = availableHeight;
+                newGameCanvasWidth = newGameCanvasHeight * aspectRatio;
             }
             
-            canvas.width = newWidth;
-            canvas.height = newHeight;
-            canvasWidth = newWidth; 
-            canvasHeight = newHeight;
+            gameCanvas.width = newGameCanvasWidth;
+            gameCanvas.height = newGameCanvasHeight;
+            gameCanvasWidth = newGameCanvasWidth; // Update global var for game logic
+            gameCanvasHeight = newGameCanvasHeight;
+
+            touchControlsCanvas.width = newGameCanvasWidth; // Match game canvas width
+            // touchControlsCanvas.height is fixed
 
             if (player) {
-                player.x = Math.max(0, Math.min(player.x, canvasWidth - player.width));
-                player.y = Math.max(0, Math.min(player.y, canvasHeight - player.height));
+                player.x = Math.max(0, Math.min(player.x, gameCanvasWidth - player.width));
+                player.y = Math.max(0, Math.min(player.y, gameCanvasHeight - player.height));
+            }
+            
+            if (showTouchControls && !gameRunning) { // Redraw touch controls if on title/game over
+                 drawTouchControlsOnTheirCanvas();
+            }
+            if (!gameRunning) { // Redraw static game screen (like title)
+                drawGameElements();
             }
         }
         window.addEventListener('resize', resizeCanvas);
 
+        // Add touch event listeners to the touchControlsCanvas
+        touchControlsCanvas.addEventListener('touchstart', handleTouchStart, { passive: false });
+        touchControlsCanvas.addEventListener('touchmove', handleTouchMove, { passive: false });
+        touchControlsCanvas.addEventListener('touchend', handleTouchEnd, { passive: false });
+        touchControlsCanvas.addEventListener('touchcancel', handleTouchEnd, { passive: false }); 
+
+
         // --- Start Game ---
         showStartScreen(); 
-        resizeCanvas();
+        resizeCanvas(); // Initial sizing and layout
 
     </script>
 </body>
