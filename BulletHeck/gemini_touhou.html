@@ -233,8 +233,8 @@
         let minEnemySpawnInterval = 60; 
         let baseEnemyBulletSpeed = 2;
         let maxEnemyBulletSpeed = 5;
-        let baseEnemyHealth = 1;
-        let maxEnemyHealth = 5;
+        let baseEnemyHealth = 1; // Default enemy health
+        let maxEnemyHealth = 5;  // Max health for default enemy scaling
         let playerMaxHealth = 3; 
         let playerBulletCooldown = 15; 
         let playerShotTimer = 0;
@@ -247,6 +247,7 @@
         const planetSpawnInterval = 900; 
         let screenFlashTimer = 0; 
         const screenFlashDuration = 10; 
+        const heavyEnemySpawnChance = 0.25; // 25% chance for a heavy enemy to spawn instead of default
 
 
         // Pansexual Flag Colors (RGB)
@@ -340,14 +341,14 @@
                         let dy = Math.sin(angle);
                         const bulletColor = PAN_COLORS_RGB[nextPanBulletColorIndex];
                         nextPanBulletColorIndex = (nextPanBulletColorIndex + 1) % PAN_COLORS_RGB.length;
-                        playerBullets.push(new Bullet(this.x + this.width / 2 - 3, this.y + this.height / 2 - 3, dx, dy, true, bulletColor, 6, 8));
+                        playerBullets.push(new Bullet(this.x + this.width / 2 - 3, this.y + this.height / 2 - 3, dx, dy, true, bulletColor, 6, 8, 'rect'));
                     }
                      playerShotTimer = playerBulletCooldown * 1.5; 
                 } else {
                     const magnitude = Math.sqrt(shootDirectionDx * shootDirectionDx + shootDirectionDy * shootDirectionDy);
                     const normDx = magnitude > 0 ? shootDirectionDx / magnitude : 0;
                     const normDy = magnitude > 0 ? shootDirectionDy / magnitude : 0;
-                    playerBullets.push(new Bullet(this.x + this.width / 2 - 4, this.y + this.height / 2 - 4, normDx, normDy, true, '#A7F3D0', 8, 7));
+                    playerBullets.push(new Bullet(this.x + this.width / 2 - 4, this.y + this.height / 2 - 4, normDx, normDy, true, '#A7F3D0', 8, 7, 'rect'));
                      playerShotTimer = playerBulletCooldown;
                 }
             }
@@ -356,7 +357,7 @@
                 this.hasCurtainPowerUp = true;
                 this.powerUpTimer = this.powerUpDuration;
                 updatePowerUpStatusDisplay();
-                canvas.classList.add('rainbow-border-active'); // Add class for border animation
+                canvas.classList.add('rainbow-border-active'); 
             }
 
             collectHealthPowerUp() {
@@ -386,8 +387,8 @@
             explode() {
                 this.isExploding = true;
                 this.explosionTimer = this.explosionDuration;
-                canvas.classList.remove('rainbow-border-active'); // Remove border on death
-                this.hasCurtainPowerUp = false; // Ensure power-up is off
+                canvas.classList.remove('rainbow-border-active'); 
+                this.hasCurtainPowerUp = false; 
                 updatePowerUpStatusDisplay();
                 for (let i = 0; i < 50; i++) {
                     particles.push(new Particle(this.x + this.width / 2, this.y + this.height / 2, 
@@ -407,7 +408,7 @@
                         this.powerUpTimer--;
                         if (this.powerUpTimer <= 0) {
                             this.hasCurtainPowerUp = false;
-                            canvas.classList.remove('rainbow-border-active'); // Remove class when power-up expires
+                            canvas.classList.remove('rainbow-border-active'); 
                         }
                         updatePowerUpStatusDisplay();
                     }
@@ -445,45 +446,102 @@
         }
 
         class Bullet extends GameObject {
-            constructor(x, y, dx, dy, isPlayerBullet = false, color = null, size = null, speed = null) {
+            constructor(x, y, dx, dy, isPlayerBullet = false, color = null, size = null, speed = null, shape = 'rect') { // Added shape
                 const defaultSize = isPlayerBullet ? 8 : 10;
                 const defaultColor = isPlayerBullet ? '#A7F3D0' : '#FCA5A5'; 
-                const finalSize = size !== null ? size : defaultSize;
+                const finalSize = size !== null ? size : defaultSize; // This is width/height for rect, radius for circle
                 const finalColor = color !== null ? color : defaultColor;
                 
-                super(x, y, finalSize, finalSize, finalColor);
+                // For rect, width/height are finalSize. For circle, x,y is center, width/height are diameter.
+                super(x, y, finalSize, finalSize, finalColor); 
+                this.radius = finalSize / 2; // Used if shape is circle
+                this.shape = shape;
 
                 this.speed = speed !== null ? speed : (isPlayerBullet ? 7 : (baseEnemyBulletSpeed + (difficultyTimer / 3600) * (maxEnemyBulletSpeed - baseEnemyBulletSpeed)));
                 this.dx = dx;
                 this.dy = dy;
                 this.isPlayerBullet = isPlayerBullet;
-                this.damage = 1;
+                this.damage = (this.shape === 'circle' && !this.isPlayerBullet) ? 2 : 1; // Heavy bullets do more damage
             }
             update() {
                 this.x += this.dx * this.speed;
                 this.y += this.dy * this.speed;
-                if (this.x < -this.width || this.x > canvasWidth || this.y < -this.height || this.y > canvasHeight) {
+                // Adjust out-of-bounds check for circles if x,y is center
+                const checkX = this.shape === 'circle' ? this.x - this.radius : this.x;
+                const checkY = this.shape === 'circle' ? this.y - this.radius : this.y;
+                if (checkX > canvasWidth || checkX + this.width < 0 || 
+                    checkY > canvasHeight || checkY + this.height < 0) {
                     this.active = false;
+                }
+            }
+            draw(context) {
+                if (!this.active) return;
+                context.fillStyle = this.color;
+                if (this.shape === 'circle') {
+                    context.beginPath();
+                    context.arc(this.x + this.radius, this.y + this.radius, this.radius, 0, Math.PI * 2); // x,y is top-left, so add radius
+                    context.fill();
+                } else { // 'rect'
+                    context.fillRect(this.x, this.y, this.width, this.height);
                 }
             }
         }
         
         class Enemy extends GameObject {
-            constructor(x, y) {
-                const size = 35 + Math.random() * 15;
-                super(x, y, size, size, '#F472B6');
-                this.health = Math.min(maxEnemyHealth, Math.floor(baseEnemyHealth + difficultyTimer / 1800));
-                this.shootTimer = Math.random() * 60 + 30;
-                this.shootInterval = 90 - Math.min(60, difficultyTimer / 600);
+            constructor(x, y, type = 'default') {
+                let size, color; // Define these before using them in super()
+                // Determine size and color based on type first
+                if (type === 'heavy') {
+                    size = 45 + Math.random() * 10;
+                    color = '#A78BFA'; // Tailwind violet-400
+                } else { // Default
+                    size = 35 + Math.random() * 15;
+                    color = '#F472B6'; // Tailwind pink-400
+                }
+
+                super(x, y, size, size, color); // Call super() immediately after defining base properties
+                
+                this.type = type; // Now it's safe to use 'this'
+                let enemyHealth, shootInterval, projectileType, projectileSize, projectileColor, projectileShape, projectileSpeed;
+
+                if (type === 'heavy') {
+                    enemyHealth = Math.min(maxEnemyHealth * 2, Math.floor(baseEnemyHealth * 2.5 + difficultyTimer / 900)); 
+                    shootInterval = 150 - Math.min(90, difficultyTimer / 700); 
+                    projectileType = 'heavySpecial'; 
+                    projectileSize = 16; 
+                    projectileColor = '#F87171'; 
+                    projectileShape = 'circle';
+                    projectileSpeed = baseEnemyBulletSpeed * 0.8 + (difficultyTimer / 4000) * (maxEnemyBulletSpeed - baseEnemyBulletSpeed); 
+                    this.speedX = (Math.random() - 0.5) * 1; 
+                    this.speedY = 0.3 + Math.random() * 0.5; 
+                } else { // Default
+                    enemyHealth = Math.min(maxEnemyHealth, Math.floor(baseEnemyHealth + difficultyTimer / 1800));
+                    shootInterval = 90 - Math.min(60, difficultyTimer / 600);
+                    projectileType = 'defaultCurtain';
+                    projectileSize = 10;
+                    projectileColor = '#FCA5A5'; 
+                    projectileShape = 'rect';
+                    projectileSpeed = baseEnemyBulletSpeed + (difficultyTimer / 3600) * (maxEnemyBulletSpeed - baseEnemyBulletSpeed);
+                    this.speedX = (Math.random() - 0.5) * 2; 
+                    this.speedY = 0.5 + Math.random() * 0.5; 
+                }
+                
+                this.health = enemyHealth;
+                this.shootTimer = Math.random() * shootInterval + shootInterval / 2; 
+                this.shootInterval = shootInterval;
                 this.movementPattern = Math.random() < 0.5 ? 'sine' : 'linear';
                 this.age = 0;
-                this.speedX = (Math.random() - 0.5) * 2;
-                this.speedY = 0.5 + Math.random() * 0.5;
+                
+                this.projectileType = projectileType;
+                this.projectileSize = projectileSize;
+                this.projectileColor = projectileColor;
+                this.projectileShape = projectileShape;
+                this.projectileSpeed = projectileSpeed;
             }
             update() {
                 this.age++;
                 if (this.movementPattern === 'sine') {
-                    this.x += Math.sin(this.age * (Math.random() * 0.05 + 0.01)) * 2 + this.speedX;
+                    this.x += Math.sin(this.age * (Math.random() * 0.05 + 0.01)) * (this.type === 'heavy' ? 1.5 : 2) + this.speedX;
                 } else {
                     this.x += this.speedX;
                 }
@@ -496,18 +554,35 @@
                 }
             }
             shoot() {
-                const bulletsInCurtain = 3 + Math.floor(difficultyTimer / 1200);
-                const angleSpread = Math.PI / (6 + bulletsInCurtain * 0.5);
-                let targetX = player.x + player.width / 2;
-                let targetY = player.y + player.height / 2;
-                let angleToPlayer = Math.atan2(targetY - (this.y + this.height / 2), targetX - (this.x + this.width / 2));
-                for (let i = 0; i < bulletsInCurtain; i++) {
-                    let angle = angleToPlayer - (angleSpread * (bulletsInCurtain -1) / 2) + (i * angleSpread) ;
-                    if (bulletsInCurtain === 1 && player.active) angle = angleToPlayer; 
-                    else if (bulletsInCurtain === 1) angle = Math.PI / 2; 
-                    let dx = Math.cos(angle);
-                    let dy = Math.sin(angle);
-                    enemyBullets.push(new Bullet(this.x + this.width / 2 - 5, this.y + this.height - 5, dx, dy, false));
+                if (this.type === 'heavy') {
+                    let targetX = player.x + player.width / 2;
+                    let targetY = player.y + player.height / 2;
+                    let angleToPlayer = Math.atan2(targetY - (this.y + this.height / 2), targetX - (this.x + this.width / 2));
+                    let dx = Math.cos(angleToPlayer);
+                    let dy = Math.sin(angleToPlayer);
+                    enemyBullets.push(new Bullet(
+                        this.x + this.width / 2 - this.projectileSize / 2, 
+                        this.y + this.height / 2 - this.projectileSize / 2, 
+                        dx, dy, false, this.projectileColor, this.projectileSize, this.projectileSpeed, this.projectileShape
+                    ));
+                } else { 
+                    const bulletsInCurtain = 3 + Math.floor(difficultyTimer / 1200);
+                    const angleSpread = Math.PI / (6 + bulletsInCurtain * 0.5);
+                    let targetX = player.x + player.width / 2;
+                    let targetY = player.y + player.height / 2;
+                    let angleToPlayer = Math.atan2(targetY - (this.y + this.height / 2), targetX - (this.x + this.width / 2));
+                    for (let i = 0; i < bulletsInCurtain; i++) {
+                        let angle = angleToPlayer - (angleSpread * (bulletsInCurtain -1) / 2) + (i * angleSpread) ;
+                        if (bulletsInCurtain === 1 && player.active) angle = angleToPlayer; 
+                        else if (bulletsInCurtain === 1) angle = Math.PI / 2; 
+                        let dx = Math.cos(angle);
+                        let dy = Math.sin(angle);
+                        enemyBullets.push(new Bullet(
+                            this.x + this.width / 2 - this.projectileSize / 2, 
+                            this.y + this.height - this.projectileSize / 2, 
+                            dx, dy, false, this.projectileColor, this.projectileSize, this.projectileSpeed, this.projectileShape
+                        ));
+                    }
                 }
             }
             takeDamage(amount) {
@@ -515,23 +590,30 @@
                 createHitParticles(this.x + this.width / 2, this.y + this.height / 2, this.color, 5);
                 if (this.health <= 0) {
                     this.active = false;
-                    score += 100 + Math.floor(difficultyTimer / 600) * 10;
+                    score += (this.type === 'heavy' ? 300 : 100) + Math.floor(difficultyTimer / 600) * 10; 
                     updateScoreDisplay();
                     if (Math.random() < powerUpSpawnChance) {
                         const powerUpType = Math.random() < 0.6 ? 'curtainShot' : 'healthBoost'; 
                         powerUps.push(new PowerUp(this.x + this.width / 2, this.y + this.height / 2, powerUpType));
                     }
-                    for (let i = 0; i < 20; i++) {
+                    for (let i = 0; i < (this.type === 'heavy' ? 30 : 20) ; i++) { 
                         particles.push(new Particle(this.x + this.width / 2, this.y + this.height / 2, 
-                                                    (Math.random() - 0.5) * 5, (Math.random() - 0.5) * 5, 
-                                                    this.color, Math.random() * 2 + 1, 20 + Math.random() * 20));
+                                                    (Math.random() - 0.5) * (this.type === 'heavy' ? 7 : 5), 
+                                                    (Math.random() - 0.5) * (this.type === 'heavy' ? 7 : 5), 
+                                                    this.color, Math.random() * (this.type === 'heavy' ? 3 : 2) + 1, 
+                                                    (this.type === 'heavy' ? 30 : 20) + Math.random() * 20));
                     }
                 }
             }
             draw(context) {
-                super.draw(context);
-                context.fillStyle = '#EC4899';
-                context.fillRect(this.x + this.width * 0.25, this.y + this.height * 0.25, this.width * 0.5, this.height * 0.5);
+                super.draw(context); 
+                if (this.type === 'heavy') {
+                    context.fillStyle = '#7E22CE'; 
+                    context.fillRect(this.x + this.width * 0.2, this.y + this.height * 0.2, this.width * 0.6, this.height * 0.6);
+                } else {
+                    context.fillStyle = '#EC4899'; 
+                    context.fillRect(this.x + this.width * 0.25, this.y + this.height * 0.25, this.width * 0.5, this.height * 0.5);
+                }
             }
         }
 
@@ -724,7 +806,7 @@
             starSpawnTimer = 0;
             planetSpawnTimer = 0;
             screenFlashTimer = 0; 
-            canvas.classList.remove('rainbow-border-active'); // Ensure border is off at game start
+            canvas.classList.remove('rainbow-border-active'); 
             
             updateScoreDisplay();
             updateHealthDisplay();
@@ -766,7 +848,7 @@
             titleScreenButton.style.display = 'inline-block'; 
             loreButton.style.display = 'inline-block'; 
             messageOverlay.style.display = 'flex';
-            canvas.classList.remove('rainbow-border-active'); // Ensure border is off on game over screen
+            canvas.classList.remove('rainbow-border-active'); 
             
             const prompt = `I just played a bullet hell game and scored ${score} points. The difficulty timer reached ${difficultyTimer}. Give me a short, quirky, encouraging, or philosophical game over message or a playful tip. Keep it under 30 words. Style: like a wise, slightly eccentric space sage.`;
             callGeminiAPI(prompt, geminiAdviceOutput);
@@ -789,7 +871,7 @@
             if (player) player.health = playerMaxHealth; 
             updateHealthDisplay(); 
             updatePowerUpStatusDisplay(); 
-            canvas.classList.remove('rainbow-border-active'); // Ensure border is off on title screen
+            canvas.classList.remove('rainbow-border-active'); 
             
             enemies = [];
             playerBullets = [];
@@ -805,7 +887,8 @@
         function spawnEnemy() {
             const x = Math.random() * (canvasWidth - 40);
             const y = -40;
-            enemies.push(new Enemy(x, y));
+            const enemyType = Math.random() < heavyEnemySpawnChance ? 'heavy' : 'default';
+            enemies.push(new Enemy(x, y, enemyType));
         }
 
         function spawnStar() {
@@ -849,7 +932,8 @@
                 enemyBullets.forEach(bullet => {
                     if (bullet.isCollidingWith(player)) {
                         bullet.active = false;
-                        player.takeDamage(bullet.damage);
+                        // Heavy bullets do more damage, handled in Bullet constructor
+                        player.takeDamage(bullet.damage); 
                     }
                 });
             }
@@ -940,7 +1024,7 @@
             
             enemySpawnTimer++;
             if (enemySpawnTimer >= enemySpawnInterval) {
-                spawnEnemy();
+                spawnEnemy(); // This now has a chance to spawn a heavy enemy
                 enemySpawnTimer = 0;
             }
             
