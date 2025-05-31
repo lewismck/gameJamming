@@ -1,0 +1,1008 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Bullet Heck Game - Gemini Edition</title>
+    <script src="https://cdn.tailwindcss.com"></script>
+    <link href="https://fonts.googleapis.com/css2?family=Press+Start+2P&family=Inter:wght@400;600;700&display=swap" rel="stylesheet">
+    <style>
+        body {
+            font-family: 'Inter', sans-serif;
+            background-color: #111827; /* Tailwind gray-900 */
+            color: #F3F4F6; /* Tailwind gray-100 */
+            display: flex;
+            flex-direction: column;
+            align-items: center;
+            justify-content: center;
+            min-height: 100vh;
+            margin: 0;
+            overflow: hidden; /* Prevent scrollbars from canvas resizing issues */
+        }
+        canvas {
+            background-color: #000;
+            border: 2px solid #4B5563; /* Tailwind gray-600 */
+            border-radius: 0.5rem;
+            display: block; /* Prevents extra space below canvas */
+            transition: border-color 0.3s ease-out; /* Smooth transition for default border */
+        }
+        .game-ui {
+            display: flex;
+            justify-content: space-between;
+            align-items: center; /* Align items vertically */
+            width: 100%;
+            max-width: 800px; /* Match canvas width */
+            padding: 1rem 0;
+            font-family: 'Press Start 2P', cursive;
+            font-size: 1.25rem; /* text-xl */
+            color: #A5F3FC; /* Tailwind cyan-200 */
+        }
+        .game-ui div {
+            padding: 0.5rem 1rem;
+            background-color: #1F2937; /* Tailwind gray-800 */
+            border-radius: 0.375rem; /* rounded-md */
+            border: 1px solid #374151; /* Tailwind gray-700 */
+        }
+        .power-up-status {
+            font-size: 0.8rem;
+            color: #F472B6; /* Tailwind pink-400 */
+            text-align: center;
+            min-height: 20px; /* Ensure space even when no power-up */
+        }
+        .message-overlay {
+            position: absolute;
+            top: 0;
+            left: 0;
+            width: 100%;
+            height: 100%;
+            display: flex;
+            flex-direction: column;
+            align-items: center;
+            justify-content: center;
+            background-color: rgba(0, 0, 0, 0.85); /* Slightly more opaque */
+            color: white;
+            text-align: center;
+            font-family: 'Press Start 2P', cursive;
+            z-index: 10;
+            padding: 20px;
+            box-sizing: border-box;
+        }
+        .message-overlay h2 {
+            font-size: 2.2rem; /* Adjusted for potentially longer titles */
+            margin-bottom: 1rem;
+            color: #F87171; /* Tailwind red-400 */
+        }
+        .message-overlay p {
+            font-size: 1.1rem; /* Adjusted for more text */
+            margin-bottom: 1rem;
+            max-width: 90%;
+        }
+        .message-overlay .gemini-output {
+            font-size: 0.9rem;
+            color: #E0E7FF; /* Tailwind indigo-100 */
+            margin-top: 0.5rem;
+            margin-bottom: 1.5rem;
+            font-style: italic;
+            border: 1px dashed #4B5563; /* Tailwind gray-600 */
+            padding: 0.75rem;
+            border-radius: 0.375rem; /* rounded-md */
+            background-color: rgba(31, 41, 55, 0.5); /* Tailwind gray-800 with alpha */
+            min-height: 40px; /* To avoid collapsing while loading */
+            max-height: 150px; /* Prevent it from taking too much space */
+            overflow-y: auto; /* Add scroll if content is too long */
+        }
+        .message-overlay button {
+            font-family: 'Press Start 2P', cursive;
+            padding: 0.75rem 1.5rem;
+            font-size: 1rem;
+            color: #111827; /* Tailwind gray-900 */
+            background-color: #A5F3FC; /* Tailwind cyan-200 */
+            border: none;
+            border-radius: 0.375rem; /* rounded-md */
+            cursor: pointer;
+            transition: background-color 0.3s ease;
+            margin-top: 0.5rem; /* Spacing for multiple buttons */
+        }
+        .message-overlay button:hover {
+            background-color: #67E8F9; /* Tailwind cyan-300 */
+        }
+        .message-overlay button.gemini-button {
+            background-color: #F472B6; /* Tailwind pink-400 */
+            color: #FCE7F3; /* Tailwind pink-100 */
+        }
+        .message-overlay button.gemini-button:hover {
+            background-color: #EC4899; /* Tailwind pink-500 */
+        }
+        .message-overlay button.secondary-button { /* Style for the new button */
+            background-color: #6B7280; /* Tailwind gray-500 */
+            color: #F3F4F6; /* Tailwind gray-100 */
+        }
+        .message-overlay button.secondary-button:hover {
+            background-color: #4B5563; /* Tailwind gray-600 */
+        }
+        .loading-spinner {
+            border: 4px solid #f3f3f333; /* Light grey */
+            border-top: 4px solid #A5F3FC; /* Cyan */
+            border-radius: 50%;
+            width: 24px;
+            height: 24px;
+            animation: spin 1s linear infinite;
+            margin: 0.5rem auto;
+        }
+        @keyframes spin {
+            0% { transform: rotate(0deg); }
+            100% { transform: rotate(360deg); }
+        }
+        .instructions {
+            margin-top: 1rem;
+            padding: 1rem;
+            background-color: #1F2937; /* Tailwind gray-800 */
+            border-radius: 0.5rem;
+            font-size: 0.875rem; /* text-sm */
+            max-width: 800px;
+            text-align: center;
+            color: #D1D5DB; /* Tailwind gray-300 */
+        }
+        .instructions p {
+            margin-bottom: 0.5rem;
+        }
+        .instructions strong {
+            color: #A5F3FC; /* Tailwind cyan-200 */
+        }
+
+        /* Pulsing rainbow border animation for canvas */
+        @keyframes rainbowBorderPulse {
+            0%   { border-color: #FF0000; box-shadow: 0 0 8px #FF0000; } /* Red */
+            14%  { border-color: #FF7F00; box-shadow: 0 0 10px #FF7F00; } /* Orange */
+            28%  { border-color: #FFFF00; box-shadow: 0 0 12px #FFFF00; } /* Yellow */
+            42%  { border-color: #00FF00; box-shadow: 0 0 10px #00FF00; } /* Green */
+            57%  { border-color: #0000FF; box-shadow: 0 0 12px #0000FF; } /* Blue */
+            71%  { border-color: #4B0082; box-shadow: 0 0 10px #4B0082; } /* Indigo */
+            85%  { border-color: #9400D3; box-shadow: 0 0 8px #9400D3; } /* Violet */
+            100% { border-color: #FF0000; box-shadow: 0 0 8px #FF0000; } /* Back to Red */
+        }
+        .rainbow-border-active {
+            animation: rainbowBorderPulse 2s linear infinite;
+            border-width: 3px; /* Slightly thicker border when active */
+        }
+    </style>
+</head>
+<body>
+    <div class="game-ui">
+        <div id="score">Score: 0</div>
+        <div id="powerUpStatus" class="power-up-status"></div>
+        <div id="health">Health: ❤️❤️❤️</div>
+    </div>
+
+    <canvas id="gameCanvas"></canvas>
+
+    <div id="messageOverlay" class="message-overlay" style="display: none;">
+        <h2 id="messageTitle">Game Over</h2>
+        <p id="messageText">Your final score: 0</p>
+        <div id="geminiAdviceOutput" class="gemini-output"></div>
+        <button id="restartButton">Restart Game</button>
+        <button id="titleScreenButton" class="secondary-button" style="display:none;">Return to Title</button>
+        <button id="loreButton" class="gemini-button" style="display:none;">✨ Whispers from the Void</button>
+    </div>
+
+    <div class="instructions">
+        <p><strong>Controls:</strong></p>
+        <p><strong>WASD</strong> to Move</p>
+        <p><strong>Arrow Keys</strong> to Shoot</p>
+        <p>Collect ✨Rainbow✨ for Pan Curtain Shot!</p>
+        <p>Collect 💚Green Cross💚 for Max Health Up!</p> 
+    </div>
+
+    <script>
+        // --- Game Setup ---
+        const canvas = document.getElementById('gameCanvas');
+        const ctx = canvas.getContext('2d');
+        const scoreDisplay = document.getElementById('score');
+        const healthDisplay = document.getElementById('health');
+        const powerUpStatusDisplay = document.getElementById('powerUpStatus');
+        const messageOverlay = document.getElementById('messageOverlay');
+        const messageTitle = document.getElementById('messageTitle');
+        const messageText = document.getElementById('messageText');
+        const restartButton = document.getElementById('restartButton');
+        const geminiAdviceOutput = document.getElementById('geminiAdviceOutput');
+        const loreButton = document.getElementById('loreButton');
+        const titleScreenButton = document.getElementById('titleScreenButton'); 
+
+        let canvasWidth = 800;
+        let canvasHeight = 600;
+        canvas.width = canvasWidth;
+        canvas.height = canvasHeight;
+
+        // --- Game State ---
+        let player;
+        let enemies = [];
+        let playerBullets = [];
+        let enemyBullets = [];
+        let powerUps = []; 
+        let particles = [];
+        let stars = []; 
+        let planets = []; 
+        let score = 0;
+        let gameOver = false;
+        let gameRunning = false;
+        let keys = {}; 
+        let enemySpawnTimer = 0;
+        let enemySpawnInterval = 180; 
+        let difficultyTimer = 0;
+        let baseEnemySpawnInterval = 180;
+        let minEnemySpawnInterval = 60; 
+        let baseEnemyBulletSpeed = 2;
+        let maxEnemyBulletSpeed = 5;
+        let baseEnemyHealth = 1;
+        let maxEnemyHealth = 5;
+        let playerMaxHealth = 3; 
+        let playerBulletCooldown = 15; 
+        let playerShotTimer = 0;
+        let isFetchingGemini = false; 
+        let powerUpSpawnChance = 0.20; 
+        let nextPanBulletColorIndex = 0; 
+        let starSpawnTimer = 0;
+        const starSpawnInterval = 5; 
+        let planetSpawnTimer = 0;
+        const planetSpawnInterval = 900; 
+        let screenFlashTimer = 0; 
+        const screenFlashDuration = 10; 
+
+
+        // Pansexual Flag Colors (RGB)
+        const PAN_COLORS_RGB = [
+            'rgb(255, 33, 140)', 
+            'rgb(255, 216, 0)',  
+            'rgb(33, 177, 255)'  
+        ];
+        const FUN_PLANET_COLORS = [
+            '#FF69B4', '#DA70D6', '#BA55D3', '#9370DB', '#8A2BE2', 
+            '#00FA9A', '#00FF7F', '#7CFC00', '#32CD32', '#228B22', 
+            '#1E90FF', '#4169E1', '#0000CD', '#FF8C00', '#FFA500'  
+        ];
+
+
+        // --- Gemini API Configuration ---
+        const GEMINI_API_KEY = ""; 
+        const GEMINI_API_URL_FLASH = `https://generativelanguage.googleapis.com/v1beta/models/gemini-2.0-flash:generateContent?key=${GEMINI_API_KEY}`;
+
+        // --- Game Objects ---
+        class GameObject {
+            constructor(x, y, width, height, color) {
+                this.x = x;
+                this.y = y;
+                this.width = width;
+                this.height = height;
+                this.color = color;
+                this.active = true; 
+            }
+            draw(context) {
+                if (!this.active) return;
+                context.fillStyle = this.color;
+                context.fillRect(this.x, this.y, this.width, this.height);
+            }
+            update() { /* To be implemented by subclasses */ }
+            isCollidingWith(other) {
+                if (!this.active || !other.active) return false;
+                return this.x < other.x + other.width &&
+                       this.x + this.width > other.x &&
+                       this.y < other.y + other.height &&
+                       this.y + this.height > other.y;
+            }
+        }
+
+        class Player extends GameObject {
+            constructor(x, y) {
+                super(x, y, 30, 30, '#34D399'); 
+                this.speed = 5;
+                this.health = playerMaxHealth; 
+                this.isExploding = false;
+                this.explosionTimer = 0;
+                this.explosionDuration = 60; 
+                this.initialX = x; 
+                this.initialY = y;
+                this.hasCurtainPowerUp = false;
+                this.powerUpTimer = 0;
+                this.powerUpDuration = 600; 
+            }
+
+            move() {
+                if (this.isExploding) return;
+                if (keys['w'] || keys['W']) this.y -= this.speed;
+                if (keys['s'] || keys['S']) this.y += this.speed;
+                if (keys['a'] || keys['A']) this.x -= this.speed;
+                if (keys['d'] || keys['D']) this.x += this.speed;
+                this.x = Math.max(0, Math.min(this.x, canvasWidth - this.width));
+                this.y = Math.max(0, Math.min(this.y, canvasHeight - this.height));
+            }
+
+            shoot() {
+                if (this.isExploding || playerShotTimer > 0) return;
+
+                let shootDirectionDx = 0, shootDirectionDy = 0;
+                if (keys['ArrowUp']) shootDirectionDy = -1;
+                if (keys['ArrowDown']) shootDirectionDy = 1;
+                if (keys['ArrowLeft']) shootDirectionDx = -1;
+                if (keys['ArrowRight']) shootDirectionDx = 1;
+
+                if (shootDirectionDx === 0 && shootDirectionDy === 0) return; 
+
+                if (this.hasCurtainPowerUp) {
+                    const bulletsInCurtain = 5; 
+                    const angleSpread = Math.PI / 6; 
+                    let baseAngle = Math.atan2(shootDirectionDy, shootDirectionDx);
+                    if (shootDirectionDx === 0 && shootDirectionDy === 0) { 
+                        baseAngle = -Math.PI / 2; 
+                    }
+                    for (let i = 0; i < bulletsInCurtain; i++) {
+                        let angle = baseAngle - (angleSpread * (bulletsInCurtain - 1) / 2) + (i * angleSpread);
+                        let dx = Math.cos(angle);
+                        let dy = Math.sin(angle);
+                        const bulletColor = PAN_COLORS_RGB[nextPanBulletColorIndex];
+                        nextPanBulletColorIndex = (nextPanBulletColorIndex + 1) % PAN_COLORS_RGB.length;
+                        playerBullets.push(new Bullet(this.x + this.width / 2 - 3, this.y + this.height / 2 - 3, dx, dy, true, bulletColor, 6, 8));
+                    }
+                     playerShotTimer = playerBulletCooldown * 1.5; 
+                } else {
+                    const magnitude = Math.sqrt(shootDirectionDx * shootDirectionDx + shootDirectionDy * shootDirectionDy);
+                    const normDx = magnitude > 0 ? shootDirectionDx / magnitude : 0;
+                    const normDy = magnitude > 0 ? shootDirectionDy / magnitude : 0;
+                    playerBullets.push(new Bullet(this.x + this.width / 2 - 4, this.y + this.height / 2 - 4, normDx, normDy, true, '#A7F3D0', 8, 7));
+                     playerShotTimer = playerBulletCooldown;
+                }
+            }
+            
+            activateCurtainPowerUp() {
+                this.hasCurtainPowerUp = true;
+                this.powerUpTimer = this.powerUpDuration;
+                updatePowerUpStatusDisplay();
+                canvas.classList.add('rainbow-border-active'); // Add class for border animation
+            }
+
+            collectHealthPowerUp() {
+                playerMaxHealth++; 
+                this.health = playerMaxHealth; 
+                updateHealthDisplay(); 
+                for (let i = 0; i < 15; i++) {
+                    particles.push(new Particle(this.x + this.width / 2, this.y + this.height / 2, 
+                                                (Math.random() - 0.5) * 3, (Math.random() - 0.5) * 3, 
+                                                '#4ADE80', 
+                                                    Math.random() * 2 + 1, 20 + Math.random() * 10));
+                }
+            }
+
+
+            takeDamage(amount) {
+                if (this.isExploding) return;
+                this.health -= amount;
+                updateHealthDisplay();
+                createHitParticles(this.x + this.width / 2, this.y + this.height / 2, this.color);
+                screenFlashTimer = screenFlashDuration; 
+                if (this.health <= 0) {
+                    this.explode();
+                }
+            }
+            
+            explode() {
+                this.isExploding = true;
+                this.explosionTimer = this.explosionDuration;
+                canvas.classList.remove('rainbow-border-active'); // Remove border on death
+                this.hasCurtainPowerUp = false; // Ensure power-up is off
+                updatePowerUpStatusDisplay();
+                for (let i = 0; i < 50; i++) {
+                    particles.push(new Particle(this.x + this.width / 2, this.y + this.height / 2, 
+                                                (Math.random() - 0.5) * 8, (Math.random() - 0.5) * 8, 
+                                                '#F87171', Math.random() * 3 + 1, 30 + Math.random() * 30));
+                }
+            }
+
+            update() {
+                if (!this.isExploding) {
+                    this.move();
+                    this.shoot();
+                    this.initialX = this.x; 
+                    this.initialY = this.y;
+
+                    if (this.hasCurtainPowerUp) {
+                        this.powerUpTimer--;
+                        if (this.powerUpTimer <= 0) {
+                            this.hasCurtainPowerUp = false;
+                            canvas.classList.remove('rainbow-border-active'); // Remove class when power-up expires
+                        }
+                        updatePowerUpStatusDisplay();
+                    }
+                }
+                if (playerShotTimer > 0) playerShotTimer--;
+
+                if (this.isExploding) {
+                    this.explosionTimer--;
+                    const scale = 1 + Math.sin((this.explosionDuration - this.explosionTimer) * Math.PI / this.explosionDuration) * 0.5;
+                    const newWidth = 30 * scale;
+                    const newHeight = 30 * scale;
+                    this.x = this.initialX + (30 / 2) - (newWidth / 2);
+                    this.y = this.initialY + (30 / 2) - (newHeight / 2);
+                    this.width = newWidth;
+                    this.height = newHeight;
+
+                    if (this.explosionTimer <= 0) {
+                        this.active = false;
+                        gameOver = true;
+                        gameRunning = false;
+                        showGameOverScreen();
+                    }
+                }
+            }
+
+            draw(context) {
+                if (!this.active && !this.isExploding) return; 
+                context.fillStyle = this.isExploding ? `rgba(248, 113, 113, ${Math.max(0,this.explosionTimer / this.explosionDuration)})` : this.color;
+                context.fillRect(this.x, this.y, this.width, this.height);
+                if (!this.isExploding) {
+                    context.fillStyle = '#A5F3FC';
+                    context.fillRect(this.x + this.width * 0.3, this.y + this.height * 0.1, this.width * 0.4, this.height * 0.3);
+                }
+            }
+        }
+
+        class Bullet extends GameObject {
+            constructor(x, y, dx, dy, isPlayerBullet = false, color = null, size = null, speed = null) {
+                const defaultSize = isPlayerBullet ? 8 : 10;
+                const defaultColor = isPlayerBullet ? '#A7F3D0' : '#FCA5A5'; 
+                const finalSize = size !== null ? size : defaultSize;
+                const finalColor = color !== null ? color : defaultColor;
+                
+                super(x, y, finalSize, finalSize, finalColor);
+
+                this.speed = speed !== null ? speed : (isPlayerBullet ? 7 : (baseEnemyBulletSpeed + (difficultyTimer / 3600) * (maxEnemyBulletSpeed - baseEnemyBulletSpeed)));
+                this.dx = dx;
+                this.dy = dy;
+                this.isPlayerBullet = isPlayerBullet;
+                this.damage = 1;
+            }
+            update() {
+                this.x += this.dx * this.speed;
+                this.y += this.dy * this.speed;
+                if (this.x < -this.width || this.x > canvasWidth || this.y < -this.height || this.y > canvasHeight) {
+                    this.active = false;
+                }
+            }
+        }
+        
+        class Enemy extends GameObject {
+            constructor(x, y) {
+                const size = 35 + Math.random() * 15;
+                super(x, y, size, size, '#F472B6');
+                this.health = Math.min(maxEnemyHealth, Math.floor(baseEnemyHealth + difficultyTimer / 1800));
+                this.shootTimer = Math.random() * 60 + 30;
+                this.shootInterval = 90 - Math.min(60, difficultyTimer / 600);
+                this.movementPattern = Math.random() < 0.5 ? 'sine' : 'linear';
+                this.age = 0;
+                this.speedX = (Math.random() - 0.5) * 2;
+                this.speedY = 0.5 + Math.random() * 0.5;
+            }
+            update() {
+                this.age++;
+                if (this.movementPattern === 'sine') {
+                    this.x += Math.sin(this.age * (Math.random() * 0.05 + 0.01)) * 2 + this.speedX;
+                } else {
+                    this.x += this.speedX;
+                }
+                this.y += this.speedY;
+                if (this.y > canvasHeight || this.x < -this.width || this.x > canvasWidth) this.active = false;
+                this.shootTimer--;
+                if (this.shootTimer <= 0 && player.active) { 
+                    this.shoot();
+                    this.shootTimer = this.shootInterval;
+                }
+            }
+            shoot() {
+                const bulletsInCurtain = 3 + Math.floor(difficultyTimer / 1200);
+                const angleSpread = Math.PI / (6 + bulletsInCurtain * 0.5);
+                let targetX = player.x + player.width / 2;
+                let targetY = player.y + player.height / 2;
+                let angleToPlayer = Math.atan2(targetY - (this.y + this.height / 2), targetX - (this.x + this.width / 2));
+                for (let i = 0; i < bulletsInCurtain; i++) {
+                    let angle = angleToPlayer - (angleSpread * (bulletsInCurtain -1) / 2) + (i * angleSpread) ;
+                    if (bulletsInCurtain === 1 && player.active) angle = angleToPlayer; 
+                    else if (bulletsInCurtain === 1) angle = Math.PI / 2; 
+                    let dx = Math.cos(angle);
+                    let dy = Math.sin(angle);
+                    enemyBullets.push(new Bullet(this.x + this.width / 2 - 5, this.y + this.height - 5, dx, dy, false));
+                }
+            }
+            takeDamage(amount) {
+                this.health -= amount;
+                createHitParticles(this.x + this.width / 2, this.y + this.height / 2, this.color, 5);
+                if (this.health <= 0) {
+                    this.active = false;
+                    score += 100 + Math.floor(difficultyTimer / 600) * 10;
+                    updateScoreDisplay();
+                    if (Math.random() < powerUpSpawnChance) {
+                        const powerUpType = Math.random() < 0.6 ? 'curtainShot' : 'healthBoost'; 
+                        powerUps.push(new PowerUp(this.x + this.width / 2, this.y + this.height / 2, powerUpType));
+                    }
+                    for (let i = 0; i < 20; i++) {
+                        particles.push(new Particle(this.x + this.width / 2, this.y + this.height / 2, 
+                                                    (Math.random() - 0.5) * 5, (Math.random() - 0.5) * 5, 
+                                                    this.color, Math.random() * 2 + 1, 20 + Math.random() * 20));
+                    }
+                }
+            }
+            draw(context) {
+                super.draw(context);
+                context.fillStyle = '#EC4899';
+                context.fillRect(this.x + this.width * 0.25, this.y + this.height * 0.25, this.width * 0.5, this.height * 0.5);
+            }
+        }
+
+        class Particle extends GameObject {
+            constructor(x, y, dx, dy, color, size, lifespan) {
+                super(x, y, size, size, color);
+                this.dx = dx;
+                this.dy = dy;
+                this.lifespan = lifespan;
+                this.initialLifespan = lifespan; 
+                this.alpha = 1;
+            }
+            update() {
+                this.x += this.dx;
+                this.y += this.dy;
+                this.lifespan--;
+                this.alpha = this.lifespan / Math.max(1, this.initialLifespan);
+                if (this.lifespan <= 0) this.active = false;
+            }
+            draw(context) {
+                if (!this.active) return;
+                context.save();
+                context.globalAlpha = Math.max(0, this.alpha);
+                super.draw(context);
+                context.restore();
+            }
+        }
+
+        class PowerUp extends GameObject {
+            constructor(x, y, type = 'curtainShot') { 
+                const size = 20;
+                super(x - size/2, y - size/2, size, size, 'white'); 
+                this.type = type;
+                this.animationTimer = 0;
+                this.rainbowColors = ['#FF0000', '#FF7F00', '#FFFF00', '#00FF00', '#0000FF', '#4B0082', '#9400D3'];
+                this.healthColor = '#4ADE80'; 
+                this.speedY = 1; 
+            }
+
+            update() {
+                this.y += this.speedY;
+                if (this.type === 'curtainShot') {
+                    this.animationTimer = (this.animationTimer + 1) % (this.rainbowColors.length * 10); 
+                    this.color = this.rainbowColors[Math.floor(this.animationTimer / 10)];
+                } else if (this.type === 'healthBoost') {
+                    this.color = this.healthColor; 
+                }
+
+                if (this.y > canvasHeight + this.height) { 
+                    this.active = false;
+                }
+            }
+
+            draw(context) {
+                if (!this.active) return;
+                context.fillStyle = this.color;
+                context.fillRect(this.x, this.y, this.width, this.height);
+
+                if (this.type === 'curtainShot') {
+                    context.strokeStyle = 'rgba(255, 255, 255, 0.7)';
+                    context.lineWidth = 2;
+                    const pulseFactor = Math.abs(Math.sin(Date.now() / 200)); 
+                    context.strokeRect(this.x - pulseFactor, this.y - pulseFactor, this.width + pulseFactor*2, this.height + pulseFactor*2);
+                } else if (this.type === 'healthBoost') {
+                    context.fillStyle = 'white';
+                    const barWidth = this.width / 5;
+                    const barHeight = this.height * 0.6;
+                    context.fillRect(this.x + this.width/2 - barWidth/2, this.y + this.height/2 - barHeight/2, barWidth, barHeight);
+                    context.fillRect(this.x + this.width/2 - barHeight/2, this.y + this.height/2 - barWidth/2, barHeight, barWidth);
+                }
+            }
+        }
+
+        class Star extends GameObject {
+            constructor(x, y, size, speed, color) {
+                super(x, y, size, size, color);
+                this.speedY = speed;
+            }
+            update() {
+                this.y += this.speedY;
+                if (this.y > canvasHeight) {
+                    this.active = false; 
+                }
+            }
+        }
+
+        class Planet extends GameObject {
+            constructor(x, y, radius, speed, color, hasRings, ringColor) {
+                super(x, y - radius, radius * 2, radius * 2, color); 
+                this.radius = radius;
+                this.speedY = speed;
+                this.hasRings = hasRings;
+                this.ringColor = ringColor;
+                this.angle = Math.random() * Math.PI * 2; 
+            }
+
+            update() {
+                this.y += this.speedY;
+                if (this.y > canvasHeight + this.radius * 2) { 
+                    this.active = false;
+                }
+            }
+
+            draw(context) {
+                if (!this.active) return;
+                context.fillStyle = this.color;
+                context.beginPath();
+                context.arc(this.x + this.radius, this.y + this.radius, this.radius, 0, Math.PI * 2);
+                context.fill();
+
+                if (this.hasRings) {
+                    context.strokeStyle = this.ringColor;
+                    context.lineWidth = Math.max(2, this.radius / 10); 
+                    context.beginPath();
+                    context.ellipse(this.x + this.radius, this.y + this.radius, 
+                                    this.radius * 1.8, this.radius * 0.6, 
+                                    this.angle, 0, Math.PI * 2);
+                    context.stroke();
+                }
+            }
+        }
+        
+        function createHitParticles(x, y, color, count = 5) {
+            for (let i = 0; i < count; i++) {
+                const p = new Particle(x, y, (Math.random() - 0.5) * 4, (Math.random() - 0.5) * 4, 
+                                     color, Math.random() * 2 + 1, 15 + Math.random() * 15);
+                particles.push(p);
+            }
+        }
+
+        async function callGeminiAPI(promptText, outputElement) {
+            if (isFetchingGemini) return; 
+            isFetchingGemini = true;
+            outputElement.innerHTML = '<div class="loading-spinner"></div>'; 
+
+            const payload = {
+                contents: [{ role: "user", parts: [{ text: promptText }] }]
+            };
+
+            try {
+                const response = await fetch(GEMINI_API_URL_FLASH, {
+                    method: 'POST',
+                    headers: { 'Content-Type': 'application/json' },
+                    body: JSON.stringify(payload)
+                });
+                if (!response.ok) {
+                    const errorData = await response.json();
+                    console.error("Gemini API Error:", errorData);
+                    outputElement.textContent = "Oops! The stars aren't aligned for wisdom right now. Try again later.";
+                    isFetchingGemini = false;
+                    return;
+                }
+                const result = await response.json();
+                if (result.candidates && result.candidates.length > 0 &&
+                    result.candidates[0].content && result.candidates[0].content.parts &&
+                    result.candidates[0].content.parts.length > 0) {
+                    const text = result.candidates[0].content.parts[0].text;
+                    outputElement.textContent = text;
+                } else {
+                    outputElement.textContent = "The void echoes... but offers no words. (No content received)";
+                    console.warn("Gemini API response structure unexpected:", result);
+                }
+            } catch (error) {
+                console.error("Error calling Gemini API:", error);
+                outputElement.textContent = "A cosmic interference disrupted the message! Please check your connection.";
+            } finally {
+                isFetchingGemini = false;
+            }
+        }
+
+        // --- Game Logic ---
+        function initGame() {
+            gameOver = false;
+            gameRunning = true;
+            score = 0;
+            playerMaxHealth = 3; 
+            player = new Player(canvasWidth / 2 - 15, canvasHeight - 50);
+            enemies = [];
+            playerBullets = [];
+            enemyBullets = [];
+            powerUps = []; 
+            particles = [];
+            stars = []; 
+            planets = []; 
+            keys = {};
+            enemySpawnTimer = 0;
+            difficultyTimer = 0;
+            enemySpawnInterval = baseEnemySpawnInterval;
+            nextPanBulletColorIndex = 0;
+            starSpawnTimer = 0;
+            planetSpawnTimer = 0;
+            screenFlashTimer = 0; 
+            canvas.classList.remove('rainbow-border-active'); // Ensure border is off at game start
+            
+            updateScoreDisplay();
+            updateHealthDisplay();
+            updatePowerUpStatusDisplay(); 
+            messageOverlay.style.display = 'none';
+            titleScreenButton.style.display = 'none'; 
+            loreButton.style.display = 'none'; 
+            geminiAdviceOutput.innerHTML = ''; 
+            gameLoop();
+        }
+
+        function updateScoreDisplay() {
+            scoreDisplay.textContent = `Score: ${score}`;
+        }
+
+        function updateHealthDisplay() {
+            let hearts = '';
+            for (let i = 0; i < playerMaxHealth; i++) { 
+                hearts += (player && i < player.health) ? '❤️' : '🖤'; 
+            }
+            healthDisplay.textContent = `Health: ${hearts}`;
+        }
+
+        function updatePowerUpStatusDisplay() {
+            if (player && player.hasCurtainPowerUp) {
+                const timeLeft = Math.ceil(player.powerUpTimer / 60); 
+                powerUpStatusDisplay.textContent = `PAN CURTAIN: ${timeLeft}s`;
+                powerUpStatusDisplay.style.color = PAN_COLORS_RGB[difficultyTimer % PAN_COLORS_RGB.length]; 
+            } else {
+                powerUpStatusDisplay.textContent = '';
+            }
+        }
+        
+        function showGameOverScreen() {
+            messageTitle.textContent = 'Game Over!';
+            messageText.textContent = `Your final score: ${score}. A difficulty of ${difficultyTimer} reached. The void claims another...`;
+            restartButton.textContent = 'Restart Game';
+            restartButton.style.display = 'inline-block'; 
+            titleScreenButton.style.display = 'inline-block'; 
+            loreButton.style.display = 'inline-block'; 
+            messageOverlay.style.display = 'flex';
+            canvas.classList.remove('rainbow-border-active'); // Ensure border is off on game over screen
+            
+            const prompt = `I just played a bullet hell game and scored ${score} points. The difficulty timer reached ${difficultyTimer}. Give me a short, quirky, encouraging, or philosophical game over message or a playful tip. Keep it under 30 words. Style: like a wise, slightly eccentric space sage.`;
+            callGeminiAPI(prompt, geminiAdviceOutput);
+        }
+        
+        function showStartScreen() {
+            gameRunning = false;
+            gameOver = false; 
+            messageTitle.textContent = 'Bullet Heck: Voidfall';
+            messageText.innerHTML = `WASD to Move, Arrows to Shoot.<br>Survive the onslaught!`;
+            restartButton.textContent = 'Start Game';
+            restartButton.style.display = 'inline-block'; 
+            titleScreenButton.style.display = 'none'; 
+            loreButton.style.display = 'inline-block'; 
+            messageOverlay.style.display = 'flex';
+            geminiAdviceOutput.innerHTML = ''; 
+            geminiAdviceOutput.textContent = "Click '✨ Whispers from the Void' for a glimpse into the lore!";
+            
+            playerMaxHealth = 3; 
+            if (player) player.health = playerMaxHealth; 
+            updateHealthDisplay(); 
+            updatePowerUpStatusDisplay(); 
+            canvas.classList.remove('rainbow-border-active'); // Ensure border is off on title screen
+            
+            enemies = [];
+            playerBullets = [];
+            enemyBullets = [];
+            powerUps = [];
+            particles = [];
+            stars = [];
+            planets = [];
+            if (player) player.active = false; 
+            drawGameObjects(); 
+        }
+
+        function spawnEnemy() {
+            const x = Math.random() * (canvasWidth - 40);
+            const y = -40;
+            enemies.push(new Enemy(x, y));
+        }
+
+        function spawnStar() {
+            const x = Math.random() * canvasWidth;
+            const y = -10; 
+            const size = Math.random() * 2 + 0.5; 
+            const speed = Math.random() * 1 + 0.5; 
+            const color = Math.random() < 0.7 ? 'white' : '#FFD700'; 
+            stars.push(new Star(x, y, size, speed, color));
+        }
+
+        function spawnPlanet() {
+            const radius = Math.random() * 40 + 20; 
+            const x = Math.random() * (canvasWidth - radius * 2) + radius; 
+            const y = -radius * 2; 
+            const speed = Math.random() * 0.5 + 0.2; 
+            const color = FUN_PLANET_COLORS[Math.floor(Math.random() * FUN_PLANET_COLORS.length)];
+            const hasRings = Math.random() < 0.4; 
+            const ringColor = FUN_PLANET_COLORS[Math.floor(Math.random() * FUN_PLANET_COLORS.length)];
+            
+            let finalRingColor = ringColor;
+            while (finalRingColor === color && FUN_PLANET_COLORS.length > 1) {
+                 finalRingColor = FUN_PLANET_COLORS[Math.floor(Math.random() * FUN_PLANET_COLORS.length)];
+            }
+
+            planets.push(new Planet(x - radius, y, radius, speed, color, hasRings, finalRingColor));
+        }
+
+
+        function handleCollisions() {
+            playerBullets.forEach(bullet => {
+                enemies.forEach(enemy => {
+                    if (bullet.isCollidingWith(enemy)) {
+                        bullet.active = false;
+                        enemy.takeDamage(bullet.damage);
+                    }
+                });
+            });
+
+            if (player.active && !player.isExploding) { 
+                enemyBullets.forEach(bullet => {
+                    if (bullet.isCollidingWith(player)) {
+                        bullet.active = false;
+                        player.takeDamage(bullet.damage);
+                    }
+                });
+            }
+
+            if (player.active && !player.isExploding) {
+                powerUps.forEach(powerUp => {
+                    if (player.isCollidingWith(powerUp)) {
+                        powerUp.active = false;
+                        if (powerUp.type === 'curtainShot') {
+                            player.activateCurtainPowerUp();
+                        } else if (powerUp.type === 'healthBoost') {
+                            player.collectHealthPowerUp();
+                        }
+                    }
+                });
+            }
+        }
+        
+        function updateGameObjects() {
+            if (player && (player.active || player.isExploding)) player.update(); 
+
+            [stars, planets, playerBullets, enemyBullets, enemies, particles, powerUps].forEach(arr => {
+                arr.forEach(obj => obj.update());
+                for (let i = arr.length - 1; i >= 0; i--) {
+                    if (!arr[i].active) {
+                        arr.splice(i, 1);
+                    }
+                }
+            });
+
+            if (screenFlashTimer > 0) {
+                screenFlashTimer--;
+            }
+        }
+
+        function drawGameObjects() {
+            ctx.fillStyle = '#080E1B'; 
+            ctx.fillRect(0,0,canvasWidth, canvasHeight);
+
+            stars.forEach(star => star.draw(ctx));
+            planets.forEach(planet => planet.draw(ctx));
+
+            if (player && (player.active || player.isExploding)) player.draw(ctx); 
+            enemies.forEach(enemy => enemy.draw(ctx));
+            playerBullets.forEach(bullet => bullet.draw(ctx));
+            enemyBullets.forEach(bullet => bullet.draw(ctx));
+            particles.forEach(particle => particle.draw(ctx));
+            powerUps.forEach(powerUp => powerUp.draw(ctx));
+
+            if (screenFlashTimer > 0) {
+                const alpha = (screenFlashTimer / screenFlashDuration) * 0.5; 
+                ctx.fillStyle = `rgba(255, 0, 0, ${alpha})`; 
+                ctx.fillRect(0, 0, canvasWidth, canvasHeight);
+            }
+        }
+        
+        function increaseDifficulty() {
+            difficultyTimer++;
+            enemySpawnInterval = Math.max(minEnemySpawnInterval, baseEnemySpawnInterval - (difficultyTimer / 300));
+        }
+
+        function gameLoop() {
+            if (!gameRunning) {
+                 if (gameOver) { /* Handled by showGameOverScreen */ }
+                return;
+            }
+            if (gameOver) { 
+                if (!messageOverlay.style.display || messageOverlay.style.display === 'none') {
+                    showGameOverScreen(); 
+                }
+                gameRunning = false; 
+                return;
+            }
+
+            starSpawnTimer++;
+            if (starSpawnTimer >= starSpawnInterval) {
+                spawnStar();
+                starSpawnTimer = 0;
+            }
+            planetSpawnTimer++;
+            if (planetSpawnTimer >= planetSpawnInterval) {
+                spawnPlanet();
+                planetSpawnTimer = 0;
+            }
+
+            updateGameObjects();
+            handleCollisions();
+            
+            enemySpawnTimer++;
+            if (enemySpawnTimer >= enemySpawnInterval) {
+                spawnEnemy();
+                enemySpawnTimer = 0;
+            }
+            
+            increaseDifficulty();
+            drawGameObjects();
+            
+            requestAnimationFrame(gameLoop);
+        }
+
+        // --- Event Listeners ---
+        window.addEventListener('keydown', (e) => {
+            keys[e.key] = true;
+        });
+
+        window.addEventListener('keyup', (e) => {
+            keys[e.key] = false;
+        });
+
+        restartButton.addEventListener('click', () => {
+            if (!gameRunning || gameOver) { 
+                 initGame();
+            }
+        });
+
+        titleScreenButton.addEventListener('click', () => {
+            showStartScreen();
+        });
+
+
+        loreButton.addEventListener('click', () => {
+            const prompt = "Generate a short, mysterious piece of lore (2-3 sentences) for a bullet hell space game called 'Voidfall'. The lore should be about the relentless 'bullet curtains', the strange alien enemies, or the nature of the 'Void'. Style: cryptic, ancient text fragment or a log entry from a lost pilot.";
+            callGeminiAPI(prompt, geminiAdviceOutput); 
+        });
+        
+        function resizeCanvas() {
+            const viewportWidth = window.innerWidth;
+            const viewportHeight = window.innerHeight;
+            const aspectRatio = 4 / 3;
+            let newWidth = Math.min(800, viewportWidth - 40); 
+            let newHeight = newWidth / aspectRatio;
+
+            if (newHeight > viewportHeight - 200) { 
+                newHeight = viewportHeight - 200;
+                newWidth = newHeight * aspectRatio;
+            }
+            
+            canvas.width = newWidth;
+            canvas.height = newHeight;
+            canvasWidth = newWidth; 
+            canvasHeight = newHeight;
+
+            if (player) {
+                player.x = Math.max(0, Math.min(player.x, canvasWidth - player.width));
+                player.y = Math.max(0, Math.min(player.y, canvasHeight - player.height));
+            }
+        }
+        window.addEventListener('resize', resizeCanvas);
+
+        // --- Start Game ---
+        showStartScreen(); 
+        resizeCanvas();
+
+    </script>
+</body>
+</html>
