@@ -1,0 +1,223 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Games and Stuff</title>
+    <script src="https://cdn.tailwindcss.com"></script>
+    <style>
+        body {
+            font-family: 'VT323', monospace, 'Courier New', Courier; 
+            background-color: #000000; /* Black background */
+            color: #00FF00; /* Bright green text */
+            overflow: hidden; /* Hide scrollbars */
+            display: flex;
+            align-items: center;
+            justify-content: center;
+            min-height: 100vh;
+            margin: 0;
+            padding: 1rem; /* Padding for smaller screens */
+        }
+
+        /* Import VT323 font from Google Fonts */
+        @import url('https://fonts.googleapis.com/css2?family=VT323&display=swap');
+
+        .terminal-window {
+            width: 100%;
+            max-width: 800px; /* Max width of the terminal */
+            height: auto;
+            max-height: 90vh; /* Max height to prevent overflow on tall screens */
+            border: 2px solid #00FF00; /* Green border */
+            padding: 20px;
+            overflow-y: auto; /* Allow scrolling if content exceeds height */
+            box-shadow: 0 0 15px #00FF0030; /* Subtle glow effect */
+            border-radius: 8px; /* Rounded corners as per guidelines */
+        }
+
+        .prompt {
+            display: flex;
+            align-items: center;
+        }
+
+        .prompt-text {
+            margin-right: 8px;
+        }
+
+        .cursor {
+            width: 10px;
+            height: 20px;
+            background-color: #00FF00;
+            animation: blink 1s step-end infinite;
+            display: inline-block;
+            vertical-align: middle;
+        }
+
+        @keyframes blink {
+            0%, 100% { opacity: 1; }
+            50% { opacity: 0; }
+        }
+
+        .project-list {
+            list-style: none;
+            padding-left: 0;
+            margin-top: 1rem;
+        }
+
+        .project-list li {
+            padding: 5px 10px;
+            margin-bottom: 5px;
+            border-radius: 4px; /* Slightly rounded corners for list items */
+            cursor: pointer; /* Indicate items are clickable */
+            display: flex; /* For aligning text and potential selection indicator */
+            align-items: center;
+            transition: background-color 0.1s ease-in-out, color 0.1s ease-in-out; /* Smooth transition for hover */
+        }
+
+        /* Hover effect for non-selected items */
+        .project-list li:not(.selected):hover {
+            background-color: #009900; /* Darker green for hover */
+            color: #000000; /* Black text on hover */
+        }
+
+        .project-list li.selected {
+            background-color: #00FF00; /* Bright green background for selected item */
+            color: #000000; /* Black text for selected item */
+        }
+        
+        .project-list li.selected .item-cursor {
+            width: 10px;
+            height: 1.2em; /* Match text height */
+            background-color: #000000; /* Cursor color on selected item */
+            margin-left: 8px;
+            animation: blink 1s step-end infinite;
+        }
+
+        .project-list a {
+            color: inherit; /* Inherit color from li (changes on selection/hover) */
+            text-decoration: none;
+            display: block; /* Make the whole area clickable */
+            width: 100%;
+        }
+        
+        .project-list a:focus {
+            outline: none; /* Remove default focus outline as we have custom selection */
+        }
+
+        /* Footer for instructions */
+        .footer-instructions {
+            margin-top: 20px;
+            font-size: 0.9em;
+            color: #00AA00; /* Slightly dimmer green */
+            text-align: center;
+        }
+
+    </style>
+</head>
+<body class="bg-black text-green-400 font-mono flex items-center justify-center min-h-screen p-4">
+
+    <div class="terminal-window w-full max-w-3xl border-2 border-green-400 p-5 rounded-lg shadow-lg">
+        <div class="prompt text-2xl mb-4">
+            <span class="prompt-text">lmckeown/games_and_stuff&gt;</span>
+            <span class="cursor"></span>
+        </div>
+
+        <p class="mb-4 text-lg">Noodling around with game programming (mostly with the help of AI)!</p>
+        <p class="mb-1 text-base">Select a project using UP/DOWN arrow keys. Press ENTER to open.</p>
+        <p class="mb-4 text-base">Clicking also works.</p>
+
+        <ul id="projectList" class="project-list text-lg">
+            <li><a href="/assets/Games/BulletHeck/gemini_touhou.html">Bullet Heck</a></li>
+            <li><a href="https://www.lewismckeown.com/">Back to My Site</a></li>
+        </ul>
+
+        <div class="footer-instructions mt-6 text-sm text-green-300">
+            Use [↑] [↓] to navigate, [ENTER] to select.
+        </div>
+    </div>
+
+    <script>
+        document.addEventListener('DOMContentLoaded', () => {
+            const projectList = document.getElementById('projectList');
+            const items = projectList.getElementsByTagName('li');
+            let currentIndex = -1; // No item selected initially
+
+            // Function to update selection
+            function updateSelection(newIndex) {
+                // Remove selection from the previously selected item
+                if (currentIndex >= 0 && currentIndex < items.length) {
+                    items[currentIndex].classList.remove('selected');
+                    const existingCursor = items[currentIndex].querySelector('.item-cursor');
+                    if (existingCursor) {
+                        existingCursor.remove();
+                    }
+                }
+
+                // Update current index
+                currentIndex = newIndex;
+
+                // Add selection to the new item
+                if (currentIndex >= 0 && currentIndex < items.length) {
+                    items[currentIndex].classList.add('selected');
+                    // Add a blinking cursor to the selected item
+                    const cursorSpan = document.createElement('span');
+                    cursorSpan.classList.add('item-cursor');
+                    items[currentIndex].appendChild(cursorSpan);
+                    
+                    // Ensure the selected item is in view
+                    items[currentIndex].scrollIntoView({ behavior: 'smooth', block: 'nearest' });
+                }
+            }
+
+            // Initial selection of the first item if list is not empty
+            if (items.length > 0) {
+                updateSelection(0);
+            }
+
+            // Event listener for keyboard navigation
+            document.addEventListener('keydown', (event) => {
+                if (items.length === 0) return; // Do nothing if no items
+
+                switch (event.key) {
+                    case 'ArrowUp':
+                        event.preventDefault(); // Prevent page scrolling
+                        if (currentIndex > 0) {
+                            updateSelection(currentIndex - 1);
+                        } else {
+                            updateSelection(items.length - 1); // Wrap to last item
+                        }
+                        break;
+                    case 'ArrowDown':
+                        event.preventDefault(); // Prevent page scrolling
+                        if (currentIndex < items.length - 1) {
+                            updateSelection(currentIndex + 1);
+                        } else {
+                            updateSelection(0); // Wrap to first item
+                        }
+                        break;
+                    case 'Enter':
+                        event.preventDefault(); // Prevent default form submission if any
+                        if (currentIndex >= 0 && currentIndex < items.length) {
+                            const link = items[currentIndex].querySelector('a');
+                            if (link && link.href) {
+                                window.open(link.href, link.target || '_self'); // Open link
+                            }
+                        }
+                        break;
+                }
+            });
+
+            // Add click event listeners to list items for mouse navigation
+            for (let i = 0; i < items.length; i++) {
+                items[i].addEventListener('click', () => {
+                    updateSelection(i); // Select the clicked item
+                    const link = items[i].querySelector('a');
+                    if (link && link.href) {
+                        window.open(link.href, link.target || '_self'); // Open link on click
+                    }
+                });
+            }
+        });
+    </script>
+
+</body>
+</html>

@@ -848,7 +848,7 @@
                 if (!response.ok) {
                     const errorData = await response.json();
                     console.error("Gemini API Error:", errorData);
-                    outputElement.textContent = "Oops! The stars aren't aligned for wisdom right now. Try again later.";
+                    outputElement.textContent = "Oops! The stars (or API keys) aren't aligned for wisdom right now. Try again later.";
                     isFetchingGemini = false;
                     return;
                 }
@@ -938,9 +938,10 @@
             messageOverlay.style.display = 'flex';
             gameCanvas.classList.remove('rainbow-border-active'); 
             updateToggleTouchButtonText();
+            geminiAdviceOutput.textContent("Time bends for no one, but *you* can bend it. Now, shoot for the stars! (And maybe dodge a few more enemies.)");
             
-            const prompt = `I just played a bullet hell game and scored ${score} points. The difficulty timer reached ${difficultyTimer}. Give me a short, quirky, encouraging, or philosophical game over message or a playful tip. Keep it under 30 words. Style: like a wise, slightly eccentric space sage.`;
-            callGeminiAPI(prompt, geminiAdviceOutput);
+            // const prompt = `I just played a bullet hell game and scored ${score} points. The difficulty timer reached ${difficultyTimer}. Give me a short, quirky, encouraging, or philosophical game over message or a playful tip. Keep it under 30 words. Style: like a wise, slightly eccentric space sage.`;
+            // callGeminiAPI(prompt, geminiAdviceOutput);
         }
         
         function showStartScreen() {
@@ -972,7 +973,7 @@
             stars = [];
             planets = [];
             if (player) player.active = false; 
-            drawGameElements(); // Changed from drawGameObjects to avoid drawing touch controls here
+            drawGameElements(); 
             if (showTouchControls) drawTouchControlsOnTheirCanvas(); // Explicitly draw touch controls if needed
         }
 
@@ -1300,7 +1301,7 @@
         }
 
         function updateToggleTouchButtonText() {
-            toggleTouchButton.textContent = showTouchControls ? "Hide Touch" : "Show Touch";
+            toggleTouchButton.textContent = showTouchControls ? "Hide Touch Control" : "Show Touch Control";
             touchControlsCanvas.style.display = showTouchControls ? 'block' : 'none';
             resizeCanvas(); // Adjust layout when toggling
         }
