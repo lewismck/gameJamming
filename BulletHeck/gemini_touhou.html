@@ -240,15 +240,14 @@
             border-width: 3px; 
         }
 
-        /* New Pan Flag Border Pulse Animation */
         @keyframes panFlagBorderPulse {
-            0%   { border-color: #FF218C; box-shadow: 0 0 8px #FF218C; } /* Pink */
-            33%  { border-color: #FFD800; box-shadow: 0 0 10px #FFD800; } /* Yellow */
-            66%  { border-color: #21B1FF; box-shadow: 0 0 12px #21B1FF; } /* Blue */
-            100% { border-color: #FF218C; box-shadow: 0 0 8px #FF218C; } /* Back to Pink */
+            0%   { border-color: #FF218C; box-shadow: 0 0 8px #FF218C; } 
+            33%  { border-color: #FFD800; box-shadow: 0 0 10px #FFD800; } 
+            66%  { border-color: #21B1FF; box-shadow: 0 0 12px #21B1FF; } 
+            100% { border-color: #FF218C; box-shadow: 0 0 8px #FF218C; } 
         }
         .pan-shield-border-active {
-            animation: panFlagBorderPulse 1.5s linear infinite; /* Slightly faster pulse */
+            animation: panFlagBorderPulse 1.5s linear infinite; 
             border-width: 3px; 
         }
 
@@ -347,6 +346,7 @@
         let keys = {}; 
         let enemySpawnTimer = 0;
         let enemySpawnInterval = 180; 
+        let originalEnemySpawnInterval = 180; // To restore after boss
         let difficultyTimer = 0;
         let baseEnemySpawnInterval = 180;
         let minEnemySpawnInterval = 60; 
@@ -360,7 +360,7 @@
         let isFetchingGemini = false; 
         let powerUpSpawnChance = 0.25; 
         let nextPanBulletColorIndex = 0; 
-        let nextThrusterColorIndex = 0; // New: for cycling thruster particle colors
+        let nextThrusterColorIndex = 0; 
         let starSpawnTimer = 0;
         const starSpawnInterval = 5; 
         let planetSpawnTimer = 0;
@@ -374,6 +374,14 @@
         let shieldPulseAngle = 0; 
         let randomShieldSpawnTimer = 0; 
         const randomShieldSpawnInterval = 1800; 
+
+        // Boss State
+        let bossActive = false;
+        let canSpawnBoss = true;
+        let bossSpawnDifficultyThreshold = 3600; // e.g., 60 seconds at 60fps
+        const bossHealthMultiplier = 10; // Boss has X times base health of a heavy enemy
+        const bossBaseScore = 2000;
+
 
         const MULTIPLIER_THRESHOLDS = [ 
             { kills: 20, multiplier: 5 },
@@ -727,17 +735,23 @@
         class Enemy extends GameObject {
             constructor(x, y, type = 'default', shape = null) {
                 let size, color, enemyWidth, enemyHeight;
-                let determinedShape = shape || enemyShapes[Math.floor(Math.random() * enemyShapes.length)];
-
-                if (type === 'heavy') {
+                let determinedShape = shape;
+                
+                if (type === 'boss') {
+                    determinedShape = 'circle'; // Bosses are always circular
+                    size = 80; // Boss size
+                    color = '#B91C1C'; // Dark red for boss
+                } else if (type === 'heavy') {
+                    determinedShape = determinedShape || enemyShapes[Math.floor(Math.random() * enemyShapes.length)];
                     size = 45 + Math.random() * 10;
                     color = '#A78BFA'; 
-                } else { 
+                } else { // Default
+                    determinedShape = determinedShape || enemyShapes[Math.floor(Math.random() * enemyShapes.length)];
                     size = 35 + Math.random() * 15;
                     color = '#F472B6'; 
                 }
 
-                if (determinedShape === 'oblongRectangle') {
+                if (determinedShape === 'oblongRectangle' && type !== 'boss') {
                     if (Math.random() < 0.5) { 
                         enemyWidth = size * (1.5 + Math.random() * 0.5); 
                         enemyHeight = size / (1.5 + Math.random() * 0.5); 
@@ -745,7 +759,7 @@
                         enemyWidth = size / (1.5 + Math.random() * 0.5);
                         enemyHeight = size * (1.5 + Math.random() * 0.5);
                     }
-                } else { 
+                } else { // square, triangle, or boss (circle)
                     enemyWidth = size;
                     enemyHeight = size;
                 }
@@ -756,10 +770,22 @@
                 this.shape = determinedShape;
                 this.originalColor = color; 
                 this.hitFlashTimer = 0;     
+                this.rotationAngle = 0; // For boss visual flare
                 
                 let enemyHealth, shootInterval, projectileType, projectileSize, projectileColor, projectileShapeProp, projectileSpeed;
 
-                if (type === 'heavy') {
+                if (type === 'boss') {
+                    enemyHealth = (baseEnemyHealth + difficultyTimer / 900) * bossHealthMultiplier;
+                    shootInterval = 100 - Math.min(40, difficultyTimer / 800); // Boss shoots fairly often
+                    projectileType = 'bossSpread';
+                    projectileSize = 20; 
+                    projectileColor = '#FACC15'; // Yellow-ish boss projectile
+                    projectileShapeProp = 'circle';
+                    projectileSpeed = baseEnemyBulletSpeed * 1.2;
+                    this.speedX = 0.5 + Math.random() * 0.5; // Boss specific movement
+                    this.speedY = 0.2 + Math.random() * 0.2;
+                    this.movementPattern = 'bossPatrol'; // Specific pattern for boss
+                } else if (type === 'heavy') {
                     enemyHealth = Math.min(maxEnemyHealth * 2, Math.floor(baseEnemyHealth * 2.5 + difficultyTimer / 900)); 
                     shootInterval = 150 - Math.min(90, difficultyTimer / 700); 
                     projectileType = 'heavySpecial'; 
@@ -769,6 +795,7 @@
                     projectileSpeed = baseEnemyBulletSpeed * 0.8 + (difficultyTimer / 4000) * (maxEnemyBulletSpeed - baseEnemyBulletSpeed); 
                     this.speedX = (Math.random() - 0.5) * 1; 
                     this.speedY = 0.3 + Math.random() * 0.5; 
+                    this.movementPattern = Math.random() < 0.5 ? 'sine' : 'linear';
                 } else { // Default
                     enemyHealth = Math.min(maxEnemyHealth, Math.floor(baseEnemyHealth + difficultyTimer / 1800));
                     shootInterval = 90 - Math.min(60, difficultyTimer / 600);
@@ -779,12 +806,12 @@
                     projectileSpeed = baseEnemyBulletSpeed + (difficultyTimer / 3600) * (maxEnemyBulletSpeed - baseEnemyBulletSpeed);
                     this.speedX = (Math.random() - 0.5) * 2; 
                     this.speedY = 0.5 + Math.random() * 0.5; 
+                    this.movementPattern = Math.random() < 0.5 ? 'sine' : 'linear';
                 }
                 
                 this.health = enemyHealth;
                 this.shootTimer = Math.random() * shootInterval + shootInterval / 2; 
                 this.shootInterval = shootInterval;
-                this.movementPattern = Math.random() < 0.5 ? 'sine' : 'linear';
                 this.age = 0;
                 
                 this.projectileType = projectileType;
@@ -795,12 +822,26 @@
             }
             update() {
                 this.age++;
-                if (this.movementPattern === 'sine') {
+                if (this.type === 'boss') {
+                    this.rotationAngle += 0.01; // For visual flare
+                    // Boss specific movement: patrol horizontally, slowly descend
+                    this.x += this.speedX;
+                    if (this.x < 0 || this.x + this.width > gameCanvasWidth) {
+                        this.speedX *= -1; // Reverse horizontal direction
+                        this.x = Math.max(0, Math.min(this.x, gameCanvasWidth - this.width)); // Clamp to bounds
+                    }
+                    if (this.y < gameCanvasHeight / 6) { // Only descend until it's somewhat on screen
+                        this.y += this.speedY;
+                    }
+                } else if (this.movementPattern === 'sine') {
                     this.x += Math.sin(this.age * (Math.random() * 0.05 + 0.01)) * (this.type === 'heavy' ? 1.5 : 2) + this.speedX;
                 } else {
                     this.x += this.speedX;
                 }
-                this.y += this.speedY;
+                if (this.type !== 'boss') { // Regular enemies continue to descend
+                    this.y += this.speedY;
+                }
+
                 if (this.y > gameCanvasHeight || this.x < -this.width || this.x > gameCanvasWidth) this.active = false;
                 
                 this.shootTimer--;
@@ -817,15 +858,31 @@
                 }
             }
             shoot() {
-                if (this.type === 'heavy') {
+                const centerX = this.x + this.width / 2;
+                const centerY = this.y + this.height / 2;
+
+                if (this.type === 'boss') {
+                    const bulletsInSpread = 8; // Boss fires a wider spread
+                    const angleIncrement = (Math.PI * 2) / bulletsInSpread;
+                    for (let i = 0; i < bulletsInSpread; i++) {
+                        const angle = i * angleIncrement + this.rotationAngle / 2; // Add rotation for a swirling effect
+                        const dx = Math.cos(angle);
+                        const dy = Math.sin(angle);
+                        enemyBullets.push(new Bullet(
+                            centerX - this.projectileSize / 2, 
+                            centerY - this.projectileSize / 2, 
+                            dx, dy, false, this.projectileColor, this.projectileSize, this.projectileSpeed, this.projectileShape
+                        ));
+                    }
+                } else if (this.type === 'heavy') {
                     let targetX = player.x + player.width / 2;
                     let targetY = player.y + player.height / 2;
-                    let angleToPlayer = Math.atan2(targetY - (this.y + this.height / 2), targetX - (this.x + this.width / 2));
+                    let angleToPlayer = Math.atan2(targetY - centerY, targetX - centerX);
                     let dx = Math.cos(angleToPlayer);
                     let dy = Math.sin(angleToPlayer);
                     enemyBullets.push(new Bullet(
-                        this.x + this.width / 2 - this.projectileSize / 2, 
-                        this.y + this.height / 2 - this.projectileSize / 2, 
+                        centerX - this.projectileSize / 2, 
+                        centerY - this.projectileSize / 2, 
                         dx, dy, false, this.projectileColor, this.projectileSize, this.projectileSpeed, this.projectileShape
                     ));
                 } else { 
@@ -833,7 +890,7 @@
                     const angleSpread = Math.PI / (6 + bulletsInCurtain * 0.5);
                     let targetX = player.x + player.width / 2;
                     let targetY = player.y + player.height / 2;
-                    let angleToPlayer = Math.atan2(targetY - (this.y + this.height / 2), targetX - (this.x + this.width / 2));
+                    let angleToPlayer = Math.atan2(targetY - centerY, targetX - centerX);
                     for (let i = 0; i < bulletsInCurtain; i++) {
                         let angle = angleToPlayer - (angleSpread * (bulletsInCurtain -1) / 2) + (i * angleSpread) ;
                         if (bulletsInCurtain === 1 && player.active) angle = angleToPlayer; 
@@ -841,7 +898,7 @@
                         let dx = Math.cos(angle);
                         let dy = Math.sin(angle);
                         enemyBullets.push(new Bullet(
-                            this.x + this.width / 2 - this.projectileSize / 2, 
+                            centerX - this.projectileSize / 2, 
                             this.y + this.height - this.projectileSize / 2, 
                             dx, dy, false, this.projectileColor, this.projectileSize, this.projectileSpeed, this.projectileShape
                         ));
@@ -857,27 +914,42 @@
                     this.active = false;
                     consecutiveKills++; 
                     currentScoreMultiplier = calculateScoreMultiplier(); 
-                    score += ((this.type === 'heavy' ? 300 : 100) + Math.floor(difficultyTimer / 600) * 10) * currentScoreMultiplier; 
+                    let basePoints = (this.type === 'default' ? 100 : (this.type === 'heavy' ? 300 : bossBaseScore));
+                    score += (basePoints + Math.floor(difficultyTimer / 600) * 10) * currentScoreMultiplier; 
                     updateScoreDisplay();
-                    if (Math.random() < powerUpSpawnChance) {
+
+                    if (this.type === 'boss') {
+                        bossActive = false;
+                        canSpawnBoss = true; // Allow another boss to spawn later
+                        bossSpawnDifficultyThreshold += 3600; // Increase threshold for next boss
+                        enemySpawnInterval = originalEnemySpawnInterval; // Resume normal spawns
+                         // Boss drops multiple power-ups
+                        for(let i = 0; i < 3; i++) {
+                            const rand = Math.random();
+                            let powerUpType;
+                            if (rand < 0.33) powerUpType = 'curtainShot';
+                            else if (rand < 0.66) powerUpType = 'healthBoost';
+                            else powerUpType = 'shield';
+                            powerUps.push(new PowerUp(this.x + this.width / 2 + (Math.random()-0.5)*50, this.y + this.height / 2 + (Math.random()-0.5)*50, powerUpType));
+                        }
+                    } else if (Math.random() < powerUpSpawnChance) { // Regular/Heavy enemy drop
                         const rand = Math.random();
                         let powerUpType;
-                        if (rand < 0.45) { 
-                            powerUpType = 'curtainShot';
-                        } else if (rand < 0.80) { 
-                            powerUpType = 'healthBoost';
-                        } else { 
-                            powerUpType = 'shield';
-                        }
+                        if (rand < 0.45) powerUpType = 'curtainShot';
+                        else if (rand < 0.80) powerUpType = 'healthBoost';
+                        else powerUpType = 'shield';
                         powerUps.push(new PowerUp(this.x + this.width / 2, this.y + this.height / 2, powerUpType));
                     }
-                    for (let i = 0; i < (this.type === 'heavy' ? 30 : 20) ; i++) { 
+
+                    const particleCount = this.type === 'boss' ? 100 : (this.type === 'heavy' ? 30 : 20);
+                    const particleSpeed = this.type === 'boss' ? 10 : (this.type === 'heavy' ? 7 : 5);
+                    for (let i = 0; i < particleCount ; i++) { 
                         particles.push(new Particle(this.x + this.width / 2, this.y + this.height / 2, 
-                                                    (Math.random() - 0.5) * (this.type === 'heavy' ? 7 : 5), 
-                                                    (Math.random() - 0.5) * (this.type === 'heavy' ? 7 : 5), 
+                                                    (Math.random() - 0.5) * particleSpeed, 
+                                                    (Math.random() - 0.5) * particleSpeed, 
                                                     this.originalColor, 
-                                                     Math.random() * (this.type === 'heavy' ? 3 : 2) + 1, 
-                                                    (this.type === 'heavy' ? 30 : 20) + Math.random() * 20));
+                                                     Math.random() * (this.type === 'boss' ? 4 : (this.type === 'heavy' ? 3 : 2)) + 1, 
+                                                    (this.type === 'boss' ? 60 : (this.type === 'heavy' ? 30 : 20)) + Math.random() * 20));
                     }
                 }
             }
@@ -885,7 +957,31 @@
                 if (!this.active) return;
                 context.fillStyle = this.color; 
 
-                if (this.shape === 'triangle') {
+                const centerX = this.x + this.width / 2;
+                const centerY = this.y + this.height / 2;
+
+                if (this.type === 'boss') {
+                    context.save();
+                    context.translate(centerX, centerY);
+                    // Main body
+                    context.beginPath();
+                    context.arc(0, 0, this.width / 2, 0, Math.PI * 2);
+                    context.fill();
+
+                    // Rotating inner detail
+                    context.rotate(this.rotationAngle);
+                    context.fillStyle = '#8B0000'; // Darker red for detail
+                    context.beginPath();
+                    context.arc(0, 0, this.width / 3, 0, Math.PI * 2);
+                    context.fill();
+                    // More rotating details
+                    for (let i = 0; i < 4; i++) {
+                        context.rotate(Math.PI / 2);
+                        context.fillRect(-this.width / 8, -this.width / 8, this.width / 4, this.width / 4);
+                    }
+                    context.restore();
+
+                } else if (this.shape === 'triangle') {
                     context.beginPath();
                     context.moveTo(this.x + this.width / 2, this.y); 
                     context.lineTo(this.x + this.width, this.y + this.height); 
@@ -896,7 +992,7 @@
                     context.fillRect(this.x, this.y, this.width, this.height);
                 }
                 
-                if (this.hitFlashTimer === 0) {
+                if (this.hitFlashTimer === 0 && this.type !== 'boss') { // Don't draw default detail for boss
                     const detailOffsetX = this.width * 0.25;
                     const detailOffsetY = this.height * 0.25;
                     const detailWidth = this.width * 0.5;
@@ -1141,12 +1237,17 @@
             enemySpawnTimer = 0;
             difficultyTimer = 0;
             enemySpawnInterval = baseEnemySpawnInterval;
+            originalEnemySpawnInterval = baseEnemySpawnInterval; // Store it here
             nextPanBulletColorIndex = 0;
-            nextThrusterColorIndex = 0; // Initialize thruster color index
+            nextThrusterColorIndex = 0; 
             starSpawnTimer = 0;
             planetSpawnTimer = 0;
             screenFlashTimer = 0; 
             randomShieldSpawnTimer = 0; 
+            bossActive = false; // Reset boss state
+            canSpawnBoss = true; // Allow boss to spawn again
+            bossSpawnDifficultyThreshold = 3600; // Reset boss spawn threshold
+
             gameCanvas.classList.remove('rainbow-border-active'); 
             gameCanvas.classList.remove('pan-shield-border-active');
             
@@ -1255,7 +1356,20 @@
             if (showTouchControls) drawTouchControlsOnTheirCanvas(); 
         }
 
+        function spawnBoss() {
+            const x = gameCanvasWidth / 2 - 40; // Center the boss initially
+            const y = -80; // Spawn above screen
+            enemies.push(new Enemy(x, y, 'boss'));
+            bossActive = true;
+            canSpawnBoss = false; // A boss is now active
+            originalEnemySpawnInterval = enemySpawnInterval; // Store current interval
+            enemySpawnInterval = 999999; // Drastically reduce regular enemy spawns
+        }
+
+
         function spawnEnemy() {
+            if (bossActive) return; // Don't spawn regular enemies if boss is active
+
             const x = Math.random() * (gameCanvasWidth - 40);
             const y = -40;
             const enemyType = Math.random() < heavyEnemySpawnChance ? 'heavy' : 'default';
@@ -1389,7 +1503,9 @@
         
         function increaseDifficulty() {
             difficultyTimer++;
-            enemySpawnInterval = Math.max(minEnemySpawnInterval, baseEnemySpawnInterval - (difficultyTimer / 300));
+            if (!bossActive) { // Only adjust regular spawn interval if no boss is active
+                enemySpawnInterval = Math.max(minEnemySpawnInterval, baseEnemySpawnInterval - (difficultyTimer / 300));
+            }
         }
 
         function gameLoop() {
@@ -1422,12 +1538,17 @@
                 randomShieldSpawnTimer = 0;
             }
 
+            // Boss Spawn Logic
+            if (!bossActive && canSpawnBoss && difficultyTimer >= bossSpawnDifficultyThreshold) {
+                spawnBoss();
+            }
+
 
             updateGameObjects(); 
             handleCollisions();
             
             enemySpawnTimer++;
-            if (enemySpawnTimer >= enemySpawnInterval) {
+            if (enemySpawnTimer >= enemySpawnInterval && !bossActive) { // Only spawn regular if no boss
                 spawnEnemy(); 
                 enemySpawnTimer = 0;
             }
