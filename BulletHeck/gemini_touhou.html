@@ -3,7 +3,7 @@
 <head>
     <meta charset="UTF-8">
     <meta name="viewport" content="width=device-width, initial-scale=1.0">
-    <title>Bullet Heck Game - Gemini Edition</title>
+    <title>Bullet Heck Game</title>
     <script src="https://cdn.tailwindcss.com"></script>
     <link href="https://fonts.googleapis.com/css2?family=Press+Start+2P&family=Inter:wght@400;600;700&display=swap" rel="stylesheet">
     <style>
@@ -20,7 +20,7 @@
             overflow: hidden; /* Prevent scrollbars from canvas resizing issues */
             overscroll-behavior: none; /* Prevent pull-to-refresh on mobile */
         }
-        #gameContainer { /* New container for game canvas and touch controls */
+        #gameContainer { 
             display: flex;
             flex-direction: column;
             align-items: center;
@@ -34,17 +34,19 @@
             touch-action: none; 
         }
         #touchControlsCanvas {
-            background-color: #1f2937; /* Slightly lighter than game bg for distinction */
+            background-color: #1f2937; 
             border: 2px solid #4B5563;
-            border-top: none; /* Avoid double border with game canvas */
+            border-top: none; 
             border-bottom-left-radius: 0.5rem;
             border-bottom-right-radius: 0.5rem;
-            display: none; /* Initially hidden, shown by JS */
+            display: none; 
         }
         .game-ui {
             display: flex;
-            justify-content: space-between;
+            justify-content: space-around; 
             align-items: center; 
+            flex-wrap: wrap; 
+            gap: 0.5rem; 
             width: 100%;
             max-width: 800px; 
             padding: 0.5rem 0; 
@@ -52,19 +54,20 @@
             font-size: 1.1rem; 
             color: #A5F3FC; 
         }
-        .game-ui div {
+        .game-ui > div { 
             padding: 0.5rem 1rem;
             background-color: #1F2937; 
             border-radius: 0.375rem; 
             border: 1px solid #374151; 
         }
-        .score-container { /* For score and multiplier */
+        .score-container { 
             display: flex;
             align-items: baseline;
+             min-width: 120px; 
         }
         .multiplier-text {
-            font-size: 0.8em; /* Smaller than score */
-            color: #FCD34D; /* Tailwind yellow-400 */
+            font-size: 0.8em; 
+            color: #FCD34D; 
             margin-left: 0.5rem;
         }
         .power-up-status {
@@ -72,8 +75,49 @@
             color: #F472B6; 
             text-align: center;
             min-height: 18px; 
+            flex-grow: 1; 
+            flex-shrink: 1;
+            text-overflow: ellipsis; 
+            overflow: hidden;
+            white-space: nowrap; 
+             max-width: 250px; 
         }
-        .message-overlay {
+        #health {
+             min-width: 120px; 
+             text-align: right;
+        }
+
+        @media (max-width: 640px) { 
+            .game-ui {
+                flex-direction: column; 
+                align-items: center;   
+                gap: 0.25rem;          
+                font-size: 1rem;       
+            }
+            .game-ui > div { 
+                width: 90%;          
+                max-width: 320px;    
+                text-align: center;    
+                margin-bottom: 0.25rem;
+            }
+            .score-container {
+                justify-content: center; 
+                width: 100%; 
+            }
+            #health {
+                text-align: center; 
+                width: 100%; 
+            }
+            .power-up-status {
+                flex-grow: 0; 
+                white-space: normal; 
+                text-overflow: clip; 
+                max-width: 100%; 
+                width: 100%;
+            }
+        }
+
+        .overlay-common { 
             position: absolute;
             top: 0;
             left: 0;
@@ -91,6 +135,7 @@
             padding: 20px;
             box-sizing: border-box;
         }
+
         .message-overlay h2 {
             font-size: 2rem; 
             margin-bottom: 0.75rem;
@@ -115,7 +160,7 @@
             max-height: 100px; 
             overflow-y: auto; 
         }
-        .message-overlay button {
+        .message-overlay button, #instructionsOverlay button { 
             font-family: 'Press Start 2P', cursive;
             padding: 0.6rem 1.2rem; 
             font-size: 0.9rem;
@@ -127,7 +172,7 @@
             transition: background-color 0.3s ease;
             margin-top: 0.4rem; 
         }
-        .message-overlay button:hover {
+        .message-overlay button:hover, #instructionsOverlay button:hover {
             background-color: #67E8F9; 
         }
         .message-overlay button.gemini-button {
@@ -137,13 +182,35 @@
         .message-overlay button.gemini-button:hover {
             background-color: #EC4899; 
         }
-        .message-overlay button.secondary-button { 
+        .message-overlay button.secondary-button, #instructionsOverlay button.secondary-button { 
             background-color: #6B7280; 
             color: #F3F4F6; 
         }
-        .message-overlay button.secondary-button:hover {
+        .message-overlay button.secondary-button:hover, #instructionsOverlay button.secondary-button:hover {
             background-color: #4B5563; 
         }
+
+        #instructionsOverlay {
+             z-index: 11; 
+        }
+        #instructionsOverlay h3 {
+            font-size: 1.5rem;
+            color: #A5F3FC;
+            margin-bottom: 1rem;
+        }
+        #instructionsOverlay p {
+            font-size: 0.9rem;
+            margin-bottom: 0.5rem;
+            line-height: 1.6;
+        }
+        #instructionsOverlay strong {
+            color: #FCD34D; 
+        }
+        #messageText strong {
+            color: #FCD34D; 
+        }
+
+
         .loading-spinner {
             border: 4px solid #f3f3f333; 
             border-top: 4px solid #A5F3FC; 
@@ -157,23 +224,7 @@
             0% { transform: rotate(0deg); }
             100% { transform: rotate(360deg); }
         }
-        .instructions {
-            margin-top: 1rem;
-            padding: 1rem;
-            background-color: #1F2937; 
-            border-radius: 0.5rem;
-            font-size: 0.875rem; 
-            max-width: 800px;
-            text-align: center;
-            color: #D1D5DB; 
-        }
-        .instructions p {
-            margin-bottom: 0.5rem;
-        }
-        .instructions strong {
-            color: #A5F3FC; 
-        }
-
+       
         @keyframes rainbowBorderPulse {
             0%   { border-color: #FF0000; box-shadow: 0 0 8px #FF0000; } 
             14%  { border-color: #FF7F00; box-shadow: 0 0 10px #FF7F00; } 
@@ -188,13 +239,26 @@
             animation: rainbowBorderPulse 2s linear infinite;
             border-width: 3px; 
         }
+
+        /* New Pan Flag Border Pulse Animation */
+        @keyframes panFlagBorderPulse {
+            0%   { border-color: #FF218C; box-shadow: 0 0 8px #FF218C; } /* Pink */
+            33%  { border-color: #FFD800; box-shadow: 0 0 10px #FFD800; } /* Yellow */
+            66%  { border-color: #21B1FF; box-shadow: 0 0 12px #21B1FF; } /* Blue */
+            100% { border-color: #FF218C; box-shadow: 0 0 8px #FF218C; } /* Back to Pink */
+        }
+        .pan-shield-border-active {
+            animation: panFlagBorderPulse 1.5s linear infinite; /* Slightly faster pulse */
+            border-width: 3px; 
+        }
+
     </style>
 </head>
 <body>
     <div class="game-ui">
         <div id="scoreContainer" class="score-container"> <div id="score">Score: 0</div>
             <div id="multiplier" class="multiplier-text"></div> </div>
-        <div id="powerUpStatus" class="power-up-status"></div>
+        <div id="powerUpStatus" class="power-up-status">No Power-Up</div>
         <div id="health">Health: ❤️❤️❤️</div>
     </div>
 
@@ -203,23 +267,34 @@
         <canvas id="touchControlsCanvas"></canvas> 
     </div>
 
-    <div id="messageOverlay" class="message-overlay" style="display: none;">
+    <div id="messageOverlay" class="message-overlay overlay-common" style="display: none;">
         <h2 id="messageTitle">Game Over</h2>
         <p id="messageText">Your final score: 0</p>
         <div id="geminiAdviceOutput" class="gemini-output"></div>
         <button id="restartButton">Restart Game</button>
         <button id="titleScreenButton" class="secondary-button" style="display:none;">Return to Title</button>
         <button id="loreButton" class="gemini-button" style="display:none;">✨ Whispers from the Void</button>
+        <button id="infoButton" class="secondary-button" style="display:none;">Info</button> 
         <button id="toggleTouchButton" class="secondary-button" style="display:none;">Toggle Touch Controls</button> 
     </div>
 
-    <div class="instructions">
-        <p><strong>Controls:</strong></p>
-        <p><strong>WASD / Left Touch Circle</strong> to Move</p>
-        <p><strong>Arrow Keys / Right Touch Circle</strong> to Shoot</p>
-        <p>Collect ✨Rainbow✨ for Pan Curtain Shot!</p>
-        <p>Collect 💚Green Cross💚 for Max Health Up!</p> 
+    <div id="instructionsOverlay" class="overlay-common" style="display: none;">
+        <h3>How to Play</h3>
+        <p><strong>Keyboard:</strong></p>
+        <p><strong>WASD:</strong> to Move</p>
+        <p><strong>Arrow Keys:</strong> to Shoot</p>
+        <p><strong>Touch Controls (if enabled):</strong></p>
+        <p><strong>Left Circle:</strong> Drag to Move</p>
+        <p><strong>Right Circle:</strong> Drag to Shoot</p>
+        <hr class="my-2 border-gray-600 w-1/2">
+        <p><strong>Goal:</strong> Defeat enemies and survive the horde!</p>
+        <p>Collect ✨<strong>Rainbow</strong>✨ for Pan Flag Bullets!</p>
+        <p>Collect 💚<strong>Green Cross</strong>💚 for Max Health Up!</p>
+        <p>Collect 🛡️<strong>Blue Shield</strong>🛡️ for Temporary Invincibility!</p>
+        <p>Get consecutive kills for a <strong>Score Multiplier!</strong></p>
+        <button id="closeInstructionsButton">Close</button>
     </div>
+
 
     <script>
         // --- Game Setup ---
@@ -229,9 +304,10 @@
         const ctxTouch = touchControlsCanvas.getContext('2d');
 
         const scoreDisplay = document.getElementById('score');
-        const multiplierDisplay = document.getElementById('multiplier'); // Get multiplier display element
+        const multiplierDisplay = document.getElementById('multiplier'); 
         const healthDisplay = document.getElementById('health');
         const powerUpStatusDisplay = document.getElementById('powerUpStatus');
+        
         const messageOverlay = document.getElementById('messageOverlay');
         const messageTitle = document.getElementById('messageTitle');
         const messageText = document.getElementById('messageText');
@@ -240,6 +316,10 @@
         const loreButton = document.getElementById('loreButton');
         const titleScreenButton = document.getElementById('titleScreenButton'); 
         const toggleTouchButton = document.getElementById('toggleTouchButton'); 
+        const infoButton = document.getElementById('infoButton'); 
+        const instructionsOverlay = document.getElementById('instructionsOverlay');
+        const closeInstructionsButton = document.getElementById('closeInstructionsButton'); 
+
 
         let gameCanvasWidth = 800; 
         let gameCanvasHeight = 600; 
@@ -260,8 +340,8 @@
         let stars = []; 
         let planets = []; 
         let score = 0;
-        let consecutiveKills = 0; // New: for score multiplier
-        let currentScoreMultiplier = 1; // New: current multiplier value
+        let consecutiveKills = 0; 
+        let currentScoreMultiplier = 1; 
         let gameOver = false;
         let gameRunning = false;
         let keys = {}; 
@@ -278,8 +358,9 @@
         let playerBulletCooldown = 15; 
         let playerShotTimer = 0;
         let isFetchingGemini = false; 
-        let powerUpSpawnChance = 0.20; 
+        let powerUpSpawnChance = 0.25; 
         let nextPanBulletColorIndex = 0; 
+        let nextThrusterColorIndex = 0; // New: for cycling thruster particle colors
         let starSpawnTimer = 0;
         const starSpawnInterval = 5; 
         let planetSpawnTimer = 0;
@@ -289,15 +370,19 @@
         const heavyEnemySpawnChance = 0.25; 
         const enemyShapes = ['square', 'triangle', 'oblongRectangle'];
         const enemyHitFlashDuration = 5; 
+        const shieldDuration = 600; 
+        let shieldPulseAngle = 0; 
+        let randomShieldSpawnTimer = 0; 
+        const randomShieldSpawnInterval = 1800; 
 
-        const MULTIPLIER_THRESHOLDS = [ // Defines kills needed for each multiplier level
+        const MULTIPLIER_THRESHOLDS = [ 
             { kills: 20, multiplier: 5 },
             { kills: 15, multiplier: 4 },
             { kills: 10, multiplier: 3 },
             { kills: 5,  multiplier: 2 },
             { kills: 0,  multiplier: 1 } 
         ];
-        const MAX_MULTIPLIER = 5; // Cap for the multiplier
+        const MAX_MULTIPLIER = 5; 
 
         // --- Touch Controls State ---
         let isMobile = /Mobi|Android|iPhone|iPad|iPod/i.test(navigator.userAgent);
@@ -311,9 +396,9 @@
 
         // Pansexual Flag Colors (RGB)
         const PAN_COLORS_RGB = [
-            'rgb(255, 33, 140)', 
-            'rgb(255, 216, 0)',  
-            'rgb(33, 177, 255)'  
+            'rgb(255, 33, 140)',  // Pink #FF218C
+            'rgb(255, 216, 0)',   // Yellow #FFD800
+            'rgb(33, 177, 255)'   // Blue #21B1FF
         ];
         const FUN_PLANET_COLORS = [
             '#FF69B4', '#DA70D6', '#BA55D3', '#9370DB', '#8A2BE2', 
@@ -353,7 +438,8 @@
 
         class Player extends GameObject {
             constructor(x, y) {
-                super(x, y, 30, 30, '#34D399'); 
+                const baseSize = 30;
+                super(x, y, baseSize, baseSize, '#34D399'); 
                 this.speed = 5;
                 this.health = playerMaxHealth; 
                 this.isExploding = false;
@@ -364,14 +450,26 @@
                 this.hasCurtainPowerUp = false;
                 this.powerUpTimer = 0;
                 this.powerUpDuration = 600; 
+                this.hasShield = false; 
+                this.shieldTimer = 0;   
+                this.shieldRadius = 40; 
+                this.thrusterParticleTimer = 0;
+                this.thrusterParticleInterval = 3; 
+                this.isMoving = false; 
             }
 
             move() {
                 if (this.isExploding) return;
-                if (keys['w'] || keys['W']) this.y -= this.speed;
-                if (keys['s'] || keys['S']) this.y += this.speed;
-                if (keys['a'] || keys['A']) this.x -= this.speed;
-                if (keys['d'] || keys['D']) this.x += this.speed;
+                let movedX = false;
+                let movedY = false;
+
+                if (keys['w'] || keys['W']) { this.y -= this.speed; movedY = true; }
+                if (keys['s'] || keys['S']) { this.y += this.speed; movedY = true; }
+                if (keys['a'] || keys['A']) { this.x -= this.speed; movedX = true; }
+                if (keys['d'] || keys['D']) { this.x += this.speed; movedX = true; }
+                
+                this.isMoving = movedX || movedY;
+
                 this.x = Math.max(0, Math.min(this.x, gameCanvasWidth - this.width));
                 this.y = Math.max(0, Math.min(this.y, gameCanvasHeight - this.height));
             }
@@ -415,8 +513,17 @@
             activateCurtainPowerUp() {
                 this.hasCurtainPowerUp = true;
                 this.powerUpTimer = this.powerUpDuration;
-                updatePowerUpStatusDisplay();
                 gameCanvas.classList.add('rainbow-border-active'); 
+                gameCanvas.classList.remove('pan-shield-border-active'); 
+                updatePowerUpStatusDisplay();
+            }
+
+            activateShield() {
+                this.hasShield = true;
+                this.shieldTimer = shieldDuration;
+                gameCanvas.classList.add('pan-shield-border-active'); 
+                gameCanvas.classList.remove('rainbow-border-active'); 
+                updatePowerUpStatusDisplay(); 
             }
 
             collectHealthPowerUp() {
@@ -433,16 +540,15 @@
 
 
             takeDamage(amount) {
-                if (this.isExploding) return;
+                if (this.isExploding || this.hasShield) return; 
                 this.health -= amount;
                 updateHealthDisplay();
                 createHitParticles(this.x + this.width / 2, this.y + this.height / 2, this.color);
                 screenFlashTimer = screenFlashDuration; 
                 
-                // Reset score multiplier on hit
                 consecutiveKills = 0;
-                currentScoreMultiplier = calculateScoreMultiplier(); // Will reset to 1
-                updateScoreDisplay(); // Update UI to show reset multiplier
+                currentScoreMultiplier = calculateScoreMultiplier(); 
+                updateScoreDisplay(); 
 
                 if (this.health <= 0) {
                     this.explode();
@@ -453,7 +559,9 @@
                 this.isExploding = true;
                 this.explosionTimer = this.explosionDuration;
                 gameCanvas.classList.remove('rainbow-border-active'); 
+                gameCanvas.classList.remove('pan-shield-border-active');
                 this.hasCurtainPowerUp = false; 
+                this.hasShield = false; 
                 updatePowerUpStatusDisplay();
                 for (let i = 0; i < 50; i++) {
                     particles.push(new Particle(this.x + this.width / 2, this.y + this.height / 2, 
@@ -475,21 +583,48 @@
                             this.hasCurtainPowerUp = false;
                             gameCanvas.classList.remove('rainbow-border-active'); 
                         }
-                        updatePowerUpStatusDisplay();
                     }
+                    if (this.hasShield) {
+                        this.shieldTimer--;
+                        if (this.shieldTimer <= 0) {
+                            this.hasShield = false;
+                            gameCanvas.classList.remove('pan-shield-border-active');
+                        }
+                    }
+                    updatePowerUpStatusDisplay(); 
+
+                    if (this.isMoving) {
+                        this.thrusterParticleTimer++;
+                        if (this.thrusterParticleTimer >= this.thrusterParticleInterval) {
+                            this.thrusterParticleTimer = 0;
+                            const thrusterColor = PAN_COLORS_RGB[nextThrusterColorIndex];
+                            nextThrusterColorIndex = (nextThrusterColorIndex + 1) % PAN_COLORS_RGB.length;
+                            particles.push(new Particle(
+                                this.x + this.width / 2, 
+                                this.y + this.height, 
+                                (Math.random() - 0.5) * 1, 
+                                Math.random() * 2 + 1,   
+                                thrusterColor, 
+                                Math.random() * 2 + 3, 
+                                10 + Math.random() * 10 
+                            ));
+                        }
+                    } else {
+                        this.thrusterParticleTimer = 0; 
+                    }
+
+
                 }
                 if (playerShotTimer > 0) playerShotTimer--;
 
                 if (this.isExploding) {
                     this.explosionTimer--;
                     const scale = 1 + Math.sin((this.explosionDuration - this.explosionTimer) * Math.PI / this.explosionDuration) * 0.5;
-                    const newWidth = 30 * scale;
-                    const newHeight = 30 * scale;
-                    this.x = this.initialX + (30 / 2) - (newWidth / 2);
-                    this.y = this.initialY + (30 / 2) - (newHeight / 2);
-                    this.width = newWidth;
-                    this.height = newHeight;
-
+                    const newWidth = this.width * scale; 
+                    const newHeight = this.height * scale;
+                    this.x = this.initialX + (this.width / 2) - (newWidth / 2);
+                    this.y = this.initialY + (this.height / 2) - (newHeight / 2);
+                    
                     if (this.explosionTimer <= 0) {
                         this.active = false;
                         gameOver = true;
@@ -501,12 +636,51 @@
 
             draw(context) {
                 if (!this.active && !this.isExploding) return; 
-                context.fillStyle = this.isExploding ? `rgba(248, 113, 113, ${Math.max(0,this.explosionTimer / this.explosionDuration)})` : this.color;
-                context.fillRect(this.x, this.y, this.width, this.height);
-                if (!this.isExploding) {
-                    context.fillStyle = '#A5F3FC';
-                    context.fillRect(this.x + this.width * 0.3, this.y + this.height * 0.1, this.width * 0.4, this.height * 0.3);
+                
+                const centerX = this.x + this.width / 2;
+                const centerY = this.y + this.height / 2;
+
+                if (this.hasShield) {
+                    shieldPulseAngle += 0.05; 
+                    const colorIndex = Math.floor((shieldPulseAngle / (Math.PI * 2)) * PAN_COLORS_RGB.length) % PAN_COLORS_RGB.length;
+                    
+                    context.beginPath();
+                    context.arc(centerX, centerY, this.shieldRadius, 0, Math.PI * 2);
+                    context.strokeStyle = PAN_COLORS_RGB[colorIndex]; 
+                    context.lineWidth = 3 + Math.sin(shieldPulseAngle * 2) * 1.5; 
+                    context.globalAlpha = 0.5 + Math.sin(shieldPulseAngle) * 0.2; 
+                    context.stroke();
+                    context.globalAlpha = 1; 
                 }
+
+                context.save();
+                context.translate(centerX, centerY); 
+
+                if (this.isExploding) {
+                    const scale = 1 + Math.sin((this.explosionDuration - this.explosionTimer) * Math.PI / this.explosionDuration) * 0.5;
+                    context.scale(scale, scale);
+                    context.fillStyle = `rgba(248, 113, 113, ${Math.max(0,this.explosionTimer / this.explosionDuration)})`;
+                } else {
+                    context.fillStyle = this.color;
+                }
+                
+                context.beginPath();
+                context.moveTo(0, -this.height / 2); 
+                context.lineTo(this.width / 2, this.height / 2); 
+                context.lineTo(-this.width / 2, this.height / 2); 
+                context.closePath();
+                context.fill();
+
+                if (!this.isExploding) {
+                    context.fillStyle = '#A5F3FC'; 
+                    context.beginPath();
+                    context.moveTo(0, -this.height / 2 + 5); 
+                    context.lineTo(this.width / 4, this.height / 2 - 10);
+                    context.lineTo(-this.width / 4, this.height / 2 - 10);
+                    context.closePath();
+                    context.fill();
+                }
+                context.restore();
             }
         }
 
@@ -681,12 +855,20 @@
 
                 if (this.health <= 0) {
                     this.active = false;
-                    consecutiveKills++; // Increment consecutive kills
-                    currentScoreMultiplier = calculateScoreMultiplier(); // Update multiplier
+                    consecutiveKills++; 
+                    currentScoreMultiplier = calculateScoreMultiplier(); 
                     score += ((this.type === 'heavy' ? 300 : 100) + Math.floor(difficultyTimer / 600) * 10) * currentScoreMultiplier; 
                     updateScoreDisplay();
                     if (Math.random() < powerUpSpawnChance) {
-                        const powerUpType = Math.random() < 0.6 ? 'curtainShot' : 'healthBoost'; 
+                        const rand = Math.random();
+                        let powerUpType;
+                        if (rand < 0.45) { 
+                            powerUpType = 'curtainShot';
+                        } else if (rand < 0.80) { 
+                            powerUpType = 'healthBoost';
+                        } else { 
+                            powerUpType = 'shield';
+                        }
                         powerUps.push(new PowerUp(this.x + this.width / 2, this.y + this.height / 2, powerUpType));
                     }
                     for (let i = 0; i < (this.type === 'heavy' ? 30 : 20) ; i++) { 
@@ -782,6 +964,7 @@
                 this.animationTimer = 0;
                 this.rainbowColors = ['#FF0000', '#FF7F00', '#FFFF00', '#00FF00', '#0000FF', '#4B0082', '#9400D3'];
                 this.healthColor = '#4ADE80'; 
+                this.shieldColor = '#60A5FA'; 
                 this.speedY = 1; 
             }
 
@@ -792,7 +975,10 @@
                     this.color = this.rainbowColors[Math.floor(this.animationTimer / 10)];
                 } else if (this.type === 'healthBoost') {
                     this.color = this.healthColor; 
+                } else if (this.type === 'shield') {
+                    this.color = this.shieldColor;
                 }
+
 
                 if (this.y > gameCanvasHeight + this.height) { 
                     this.active = false;
@@ -815,6 +1001,12 @@
                     const barHeight = this.height * 0.6;
                     context.fillRect(this.x + this.width/2 - barWidth/2, this.y + this.height/2 - barHeight/2, barWidth, barHeight);
                     context.fillRect(this.x + this.width/2 - barHeight/2, this.y + this.height/2 - barWidth/2, barHeight, barWidth);
+                } else if (this.type === 'shield') {
+                    context.strokeStyle = 'white';
+                    context.lineWidth = 2;
+                    context.beginPath();
+                    context.arc(this.x + this.width / 2, this.y + this.height / 2, this.width * 0.35, 0, Math.PI * 2);
+                    context.stroke();
                 }
             }
         }
@@ -851,6 +1043,9 @@
 
             draw(context) {
                 if (!this.active) return;
+                context.save(); 
+                context.globalAlpha = 0.6; 
+
                 context.fillStyle = this.color;
                 context.beginPath();
                 context.arc(this.x + this.radius, this.y + this.radius, this.radius, 0, Math.PI * 2);
@@ -865,6 +1060,7 @@
                                     this.angle, 0, Math.PI * 2);
                     context.stroke();
                 }
+                context.restore(); 
             }
         }
         
@@ -923,15 +1119,15 @@
                     return Math.min(threshold.multiplier, MAX_MULTIPLIER);
                 }
             }
-            return 1; // Default if no threshold met (shouldn't happen with { kills: 0, multiplier: 1 })
+            return 1; 
         }
 
         function initGame() {
             gameOver = false;
             gameRunning = true;
             score = 0;
-            consecutiveKills = 0; // Reset consecutive kills
-            currentScoreMultiplier = 1; // Reset multiplier
+            consecutiveKills = 0; 
+            currentScoreMultiplier = 1; 
             playerMaxHealth = 3; 
             player = new Player(gameCanvasWidth / 2 - 15, gameCanvasHeight - 50);
             enemies = [];
@@ -946,10 +1142,13 @@
             difficultyTimer = 0;
             enemySpawnInterval = baseEnemySpawnInterval;
             nextPanBulletColorIndex = 0;
+            nextThrusterColorIndex = 0; // Initialize thruster color index
             starSpawnTimer = 0;
             planetSpawnTimer = 0;
             screenFlashTimer = 0; 
+            randomShieldSpawnTimer = 0; 
             gameCanvas.classList.remove('rainbow-border-active'); 
+            gameCanvas.classList.remove('pan-shield-border-active');
             
             updateScoreDisplay();
             updateHealthDisplay();
@@ -957,7 +1156,9 @@
             messageOverlay.style.display = 'none';
             titleScreenButton.style.display = 'none'; 
             toggleTouchButton.style.display = 'none'; 
+            infoButton.style.display = 'none'; 
             loreButton.style.display = 'none'; 
+            instructionsOverlay.style.display = 'none'; 
             geminiAdviceOutput.innerHTML = ''; 
             gameLoop();
         }
@@ -967,7 +1168,7 @@
             if (currentScoreMultiplier > 1) {
                 multiplierDisplay.textContent = `x${currentScoreMultiplier}`;
             } else {
-                multiplierDisplay.textContent = ''; // Hide if multiplier is 1
+                multiplierDisplay.textContent = ''; 
             }
         }
 
@@ -980,13 +1181,20 @@
         }
 
         function updatePowerUpStatusDisplay() {
-            if (player && player.hasCurtainPowerUp) {
+            let statusText = "No Power-Up";
+            let statusColor = "#F472B6"; // Default pink for curtain
+
+            if (player && player.hasShield) {
+                const timeLeft = Math.ceil(player.shieldTimer / 60);
+                statusText = `SHIELD: ${timeLeft}s`;
+                statusColor = "#60A5FA"; // Blue for shield status text
+            } else if (player && player.hasCurtainPowerUp) {
                 const timeLeft = Math.ceil(player.powerUpTimer / 60); 
-                powerUpStatusDisplay.textContent = `PAN CURTAIN: ${timeLeft}s`;
-                powerUpStatusDisplay.style.color = PAN_COLORS_RGB[difficultyTimer % PAN_COLORS_RGB.length]; 
-            } else {
-                powerUpStatusDisplay.textContent = '';
+                statusText = `PAN CURTAIN: ${timeLeft}s`;
+                statusColor = PAN_COLORS_RGB[difficultyTimer % PAN_COLORS_RGB.length]; 
             }
+            powerUpStatusDisplay.textContent = statusText;
+            powerUpStatusDisplay.style.color = statusColor;
         }
         
         function showGameOverScreen() {
@@ -996,11 +1204,14 @@
             restartButton.style.display = 'inline-block'; 
             titleScreenButton.style.display = 'inline-block'; 
             toggleTouchButton.style.display = 'inline-block'; 
-            loreButton.style.display = 'inline-block'; 
+            infoButton.style.display = 'inline-block'; 
+            geminiAdviceOutput.style.display = 'inline-block';
+            // loreButton.style.display = 'inline-block'; 
             messageOverlay.style.display = 'flex';
             gameCanvas.classList.remove('rainbow-border-active'); 
+            gameCanvas.classList.remove('pan-shield-border-active');
             updateToggleTouchButtonText();
-            geminiAdviceOutput.textContent = "Time bends for no one, but *you* can bend it. Now, shoot for the stars! (And maybe dodge a few more enemies.)";
+            geminiAdviceOutput.textContent = "Pithy 'Game Over' text here...";
             
             // const prompt = `I just played a bullet hell game and scored ${score} points. The difficulty timer reached ${difficultyTimer}. Give me a short, quirky, encouraging, or philosophical game over message or a playful tip. Keep it under 30 words. Style: like a wise, slightly eccentric space sage.`;
             // callGeminiAPI(prompt, geminiAdviceOutput);
@@ -1009,25 +1220,27 @@
         function showStartScreen() {
             gameRunning = false;
             gameOver = false; 
-            messageTitle.textContent = 'Bullet Heck: Voidfall';
-            messageText.innerHTML = `WASD to Move, Arrows to Shoot.<br>Survive the onslaught!`;
+            messageTitle.textContent = 'Bullet Heck';
+            messageText.innerHTML = `<strong>WASD</strong> to Move, <strong>Arrow Keys</strong> to Shoot.<br>Survive the onslaught!`;
             restartButton.textContent = 'Start Game';
             restartButton.style.display = 'inline-block'; 
             titleScreenButton.style.display = 'none'; 
             toggleTouchButton.style.display = 'inline-block'; 
-            loreButton.style.display = 'inline-block'; 
+            infoButton.style.display = 'inline-block'; 
+            // loreButton.style.display = 'inline-block'; 
+            geminiAdviceOutput.style.display = 'none';
             messageOverlay.style.display = 'flex';
-            geminiAdviceOutput.innerHTML = ''; 
-            geminiAdviceOutput.textContent = "Click '✨ Whispers from the Void' for a glimpse into the lore!";
+            instructionsOverlay.style.display = 'none'; 
             
-            consecutiveKills = 0; // Reset for title screen display
-            currentScoreMultiplier = 1; // Reset for title screen display
+            consecutiveKills = 0; 
+            currentScoreMultiplier = 1; 
             playerMaxHealth = 3; 
             if (player) player.health = playerMaxHealth; 
-            updateScoreDisplay(); // Update to show reset multiplier
+            updateScoreDisplay(); 
             updateHealthDisplay(); 
             updatePowerUpStatusDisplay(); 
             gameCanvas.classList.remove('rainbow-border-active'); 
+            gameCanvas.classList.remove('pan-shield-border-active');
             updateToggleTouchButtonText();
             
             enemies = [];
@@ -1047,6 +1260,15 @@
             const y = -40;
             const enemyType = Math.random() < heavyEnemySpawnChance ? 'heavy' : 'default';
             enemies.push(new Enemy(x, y, enemyType)); 
+        }
+
+        function spawnRandomShieldPowerUp() {
+            const existingShieldPowerUp = powerUps.find(p => p.type === 'shield');
+            if (player && !player.hasShield && !existingShieldPowerUp) {
+                const x = Math.random() * (gameCanvasWidth - 20) + 10; 
+                const y = Math.random() * (gameCanvasHeight / 2) + 50; 
+                powerUps.push(new PowerUp(x, y, 'shield'));
+            }
         }
 
         function spawnStar() {
@@ -1086,14 +1308,29 @@
                 });
             });
 
-            if (player.active && !player.isExploding) { 
-                enemyBullets.forEach(bullet => {
+            enemyBullets.forEach(bullet => {
+                if (!bullet.active) return; 
+
+                if (player.active && !player.isExploding) {
+                    if (player.hasShield) {
+                        const dx = (player.x + player.width / 2) - (bullet.x + bullet.width / 2);
+                        const dy = (player.y + player.height / 2) - (bullet.y + bullet.height / 2);
+                        const distance = Math.sqrt(dx * dx + dy * dy);
+                        if (distance < player.shieldRadius + bullet.width / 2) { 
+                            bullet.active = false; 
+                            for(let i=0; i < 3; i++) {
+                                particles.push(new Particle(bullet.x, bullet.y, (Math.random()-0.5)*2, (Math.random()-0.5)*2, PAN_COLORS_RGB[Math.floor(Math.random()*PAN_COLORS_RGB.length)], 2, 10));
+                            }
+                            return; 
+                        }
+                    }
                     if (bullet.isCollidingWith(player)) {
                         bullet.active = false;
                         player.takeDamage(bullet.damage); 
                     }
-                });
-            }
+                }
+            });
+
 
             if (player.active && !player.isExploding) {
                 powerUps.forEach(powerUp => {
@@ -1103,6 +1340,8 @@
                             player.activateCurtainPowerUp();
                         } else if (powerUp.type === 'healthBoost') {
                             player.collectHealthPowerUp();
+                        } else if (powerUp.type === 'shield') {
+                            player.activateShield();
                         }
                     }
                 });
@@ -1176,6 +1415,13 @@
                 spawnPlanet();
                 planetSpawnTimer = 0;
             }
+            
+            randomShieldSpawnTimer++;
+            if (randomShieldSpawnTimer >= randomShieldSpawnInterval) {
+                spawnRandomShieldPowerUp();
+                randomShieldSpawnTimer = 0;
+            }
+
 
             updateGameObjects(); 
             handleCollisions();
@@ -1364,7 +1610,7 @@
         }
 
         function updateToggleTouchButtonText() {
-            toggleTouchButton.textContent = showTouchControls ? "Hide Touch Control" : "Show Touch Control";
+            toggleTouchButton.textContent = showTouchControls ? "Hide Touch Controls" : "Show Touch Controls";
             touchControlsCanvas.style.display = showTouchControls ? 'block' : 'none';
             resizeCanvas(); 
         }
@@ -1392,6 +1638,18 @@
         toggleTouchButton.addEventListener('click', () => {
             showTouchControls = !showTouchControls;
             updateToggleTouchButtonText();
+        });
+
+        infoButton.addEventListener('click', () => {
+            instructionsOverlay.style.display = 'flex';
+            messageOverlay.style.display = 'none'; 
+        });
+
+        closeInstructionsButton.addEventListener('click', () => {
+            instructionsOverlay.style.display = 'none';
+            if (!gameRunning) {
+                messageOverlay.style.display = 'flex';
+            }
         });
 
 
