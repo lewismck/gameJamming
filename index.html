@@ -10,8 +10,9 @@
             font-family: 'VT323', monospace, 'Courier New', Courier; 
             background-color: #000000; /* Black background */
             color: #00FF00; /* Bright green text */
-            overflow: hidden; /* Hide scrollbars */
+            /* overflow: hidden; Removed to allow scrolling for buttons if needed on small screens */
             display: flex;
+            flex-direction: column; /* Align terminal and buttons vertically */
             align-items: center;
             justify-content: center;
             min-height: 100vh;
@@ -26,13 +27,14 @@
             width: 100%;
             max-width: 800px; /* Max width of the terminal */
             height: auto;
-            max-height: 90vh; /* Max height to prevent overflow on tall screens */
+            max-height: 75vh; /* Adjusted max height to make space for buttons */
             border: 2px solid #00FF00; /* Green border */
             padding: 20px;
             overflow-y: auto; /* Allow scrolling if content exceeds height */
             overflow-x: auto; /* Allow scrolling if content exceeds height */
             box-shadow: 0 0 15px #00FF0030; /* Subtle glow effect */
             border-radius: 8px; /* Rounded corners as per guidelines */
+            margin-bottom: 20px; /* Space between terminal and buttons */
         }
 
         .prompt {
@@ -44,7 +46,7 @@
             margin-right: 8px;
         }
 
-        .cursor {
+        .cursor { /* This cursor is for the prompt, not list items */
             width: 10px;
             height: 20px;
             background-color: #00FF00;
@@ -52,6 +54,7 @@
             display: inline-block;
             vertical-align: middle;
         }
+
 
         @keyframes blink {
             0%, 100% { opacity: 1; }
@@ -112,111 +115,184 @@
             text-align: center;
         }
 
+        /* Navigation Buttons Styling */
+        .nav-buttons {
+            display: flex;
+            gap: 10px; /* Space between buttons */
+            margin-top: 10px; /* Space above buttons, adjusted from terminal's margin-bottom */
+            justify-content: center; /* Center buttons */
+            flex-wrap: wrap; /* Allow buttons to wrap on smaller screens */
+        }
+
+        .nav-button {
+            background-color: #005500; /* Dark green background */
+            color: #00FF00; /* Bright green text */
+            border: 2px solid #00FF00;
+            padding: 10px 15px;
+            font-size: 1.5em; /* Larger font for buttons */
+            border-radius: 6px;
+            cursor: pointer;
+            transition: background-color 0.1s ease-in-out, color 0.1s ease-in-out;
+            min-width: 60px; /* Minimum width for buttons */
+            text-align: center;
+        }
+
+        .nav-button:hover {
+            background-color: #00FF00;
+            color: #000000;
+        }
+        .nav-button:active {
+            background-color: #00AA00; /* Slightly different green for active state */
+            color: #000000;
+        }
+
+
     </style>
 </head>
-<body class="bg-black text-green-400 font-mono flex items-center justify-center min-h-screen p-4">
+<body class="bg-black text-green-400 font-mono flex flex-col items-center justify-center min-h-screen p-4">
 
     <div class="terminal-window w-full max-w-3xl border-2 border-green-400 p-5 rounded-lg shadow-lg">
+        <!-- Prompt and Blinking Cursor -->
         <div class="prompt text-2xl mb-4">
             <span class="prompt-text">lmckeown/games&gt;</span>
-            <span class="cursor"></span>
         </div>
 
         <p class="mb-4 text-lg">Noodling around with game programming (mostly with the help of AI)!</p>
-        <p class="mb-1 text-base">Select a project using UP/DOWN arrow keys. Press ENTER to open.</p>
-        <p class="mb-4 text-base">Clicking also works.</p>
 
         <ul id="projectList" class="project-list text-lg">
             <li><a href="/assets/Games/BulletHeck/gemini_touhou.html">Bullet Heck</a></li>
-            <li><a href="https://www.lewismckeown.com/">Back to My Site</a></li>
+            <li id="home-option"><a href="https://www.lewismckeown.com/">Back to My Site</a></li>
         </ul>
 
         <div class="footer-instructions mt-6 text-sm text-green-300">
-            Use [↑] [↓] to navigate, [ENTER] to select.
+            Use [↑] [↓] [ENTER] keys or on-screen buttons to navigate.
         </div>
+    </div>
+
+    <!-- Navigation Buttons Container -->
+    <div class="nav-buttons">
+        <button id="btnUp" class="nav-button">↑</button>
+        <button id="btnDown" class="nav-button">↓</button>
+        <button id="btnEnter" class="nav-button">ENTER</button>
     </div>
 
     <script>
         document.addEventListener('DOMContentLoaded', () => {
             const projectList = document.getElementById('projectList');
-            const items = projectList.getElementsByTagName('li');
+            const items = Array.from(projectList.getElementsByTagName('li')); // Convert HTMLCollection to Array
             let currentIndex = -1; // No item selected initially
+
+            const btnUp = document.getElementById('btnUp');
+            const btnDown = document.getElementById('btnDown');
+            const btnEnter = document.getElementById('btnEnter');
+
+            const homeOption = document.getElementById('home-option');
+            const homeLink = homeOption ? homeOption.querySelector('a') : null;
+            const originalHomeText = homeLink ? homeLink.textContent : "";
+            const cdHomeText = "cd ~";
+
+            // Function to set text for home option
+            function setHomeOptionText(text) {
+                if (homeLink) {
+                    homeLink.textContent = text;
+                }
+            }
 
             // Function to update selection
             function updateSelection(newIndex) {
-                // Remove selection from the previously selected item
+                // Deselect previous item
                 if (currentIndex >= 0 && currentIndex < items.length) {
                     items[currentIndex].classList.remove('selected');
                     const existingCursor = items[currentIndex].querySelector('.item-cursor');
                     if (existingCursor) {
                         existingCursor.remove();
                     }
+                    // If deselected item was home-option, revert its text (unless it's now hovered)
+                    if (items[currentIndex].id === 'home-option' && !items[currentIndex].matches(':hover')) {
+                        setHomeOptionText(originalHomeText);
+                    }
                 }
 
                 // Update current index
-                currentIndex = newIndex;
+                if (newIndex >= items.length) {
+                    currentIndex = 0; // Wrap to first
+                } else if (newIndex < 0) {
+                    currentIndex = items.length - 1; // Wrap to last
+                } else {
+                    currentIndex = newIndex;
+                }
 
-                // Add selection to the new item
+                // Select new item
                 if (currentIndex >= 0 && currentIndex < items.length) {
                     items[currentIndex].classList.add('selected');
-                    // Add a blinking cursor to the selected item
                     const cursorSpan = document.createElement('span');
                     cursorSpan.classList.add('item-cursor');
                     items[currentIndex].appendChild(cursorSpan);
-                    
-                    // Ensure the selected item is in view
                     items[currentIndex].scrollIntoView({ behavior: 'smooth', block: 'nearest' });
+
+                    // If selected item is home-option, change its text
+                    if (items[currentIndex].id === 'home-option') {
+                        setHomeOptionText(cdHomeText);
+                    }
+                }
+            }
+            
+            function navigate(direction) {
+                if (items.length === 0) return;
+                let newIndex = currentIndex;
+                if (direction === 'up') {
+                    newIndex = (currentIndex > 0) ? currentIndex - 1 : items.length - 1;
+                } else if (direction === 'down') {
+                    newIndex = (currentIndex < items.length - 1) ? currentIndex + 1 : 0;
+                }
+                updateSelection(newIndex);
+            }
+
+            function activateSelection() {
+                if (currentIndex >= 0 && currentIndex < items.length) {
+                    const link = items[currentIndex].querySelector('a');
+                    if (link && link.href) {
+                        window.open(link.href, link.target || '_self');
+                    }
                 }
             }
 
-            // Initial selection of the first item if list is not empty
             if (items.length > 0) {
                 updateSelection(0);
             }
 
-            // Event listener for keyboard navigation
             document.addEventListener('keydown', (event) => {
-                if (items.length === 0) return; // Do nothing if no items
-
+                if (items.length === 0) return; 
                 switch (event.key) {
-                    case 'ArrowUp':
-                        event.preventDefault(); // Prevent page scrolling
-                        if (currentIndex > 0) {
-                            updateSelection(currentIndex - 1);
-                        } else {
-                            updateSelection(items.length - 1); // Wrap to last item
-                        }
-                        break;
-                    case 'ArrowDown':
-                        event.preventDefault(); // Prevent page scrolling
-                        if (currentIndex < items.length - 1) {
-                            updateSelection(currentIndex + 1);
-                        } else {
-                            updateSelection(0); // Wrap to first item
-                        }
-                        break;
-                    case 'Enter':
-                        event.preventDefault(); // Prevent default form submission if any
-                        if (currentIndex >= 0 && currentIndex < items.length) {
-                            const link = items[currentIndex].querySelector('a');
-                            if (link && link.href) {
-                                window.open(link.href, link.target || '_self'); // Open link
-                            }
-                        }
-                        break;
+                    case 'ArrowUp': event.preventDefault(); navigate('up'); break;
+                    case 'ArrowDown': event.preventDefault(); navigate('down'); break;
+                    case 'Enter': event.preventDefault(); activateSelection(); break;
                 }
             });
 
-            // Add click event listeners to list items for mouse navigation
-            for (let i = 0; i < items.length; i++) {
-                items[i].addEventListener('click', () => {
-                    updateSelection(i); // Select the clicked item
-                    const link = items[i].querySelector('a');
-                    if (link && link.href) {
-                        window.open(link.href, link.target || '_self'); // Open link on click
-                    }
+            items.forEach((item, index) => {
+                item.addEventListener('click', () => {
+                    updateSelection(index); 
+                    activateSelection(); 
                 });
-            }
+
+                // Special handling for home-option hover
+                if (item.id === 'home-option') {
+                    item.addEventListener('mouseenter', () => {
+                        setHomeOptionText(cdHomeText);
+                    });
+                    item.addEventListener('mouseleave', () => {
+                        // Only revert if not currently selected
+                        if (!item.classList.contains('selected')) {
+                            setHomeOptionText(originalHomeText);
+                        }
+                    });
+                }
+            });
+
+            if (btnUp) btnUp.addEventListener('click', () => navigate('up'));
+            if (btnDown) btnDown.addEventListener('click', () => navigate('down'));
+            if (btnEnter) btnEnter.addEventListener('click', () => activateSelection());
         });
     </script>
 

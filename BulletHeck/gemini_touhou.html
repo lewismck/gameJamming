@@ -72,7 +72,7 @@
         }
         .power-up-status {
             font-size: 0.7rem; 
-            color: #F472B6; 
+            /* Color will be set dynamically by JS */
             text-align: center;
             min-height: 18px; 
             flex-grow: 1; 
@@ -241,13 +241,13 @@
         }
 
         @keyframes panFlagBorderPulse {
-            0%   { border-color: #FF218C; box-shadow: 0 0 8px #FF218C; } 
-            33%  { border-color: #FFD800; box-shadow: 0 0 10px #FFD800; } 
-            66%  { border-color: #21B1FF; box-shadow: 0 0 12px #21B1FF; } 
-            100% { border-color: #FF218C; box-shadow: 0 0 8px #FF218C; } 
+            0%   { border-color: #FF218C; box-shadow: 0 0 8px #FF218C; } /* Pink */
+            33%  { border-color: #FFD800; box-shadow: 0 0 10px #FFD800; } /* Yellow */
+            66%  { border-color: #21B1FF; box-shadow: 0 0 12px #21B1FF; } /* Blue */
+            100% { border-color: #FF218C; box-shadow: 0 0 8px #FF218C; } /* Back to Pink */
         }
         .pan-shield-border-active {
-            animation: panFlagBorderPulse 1.5s linear infinite; 
+            animation: panFlagBorderPulse 1.5s linear infinite; /* Slightly faster pulse */
             border-width: 3px; 
         }
 
@@ -287,7 +287,7 @@
         <p><strong>Right Circle:</strong> Drag to Shoot</p>
         <hr class="my-2 border-gray-600 w-1/2">
         <p><strong>Goal:</strong> Defeat enemies and survive the horde!</p>
-        <p>Collect ✨<strong>Rainbow</strong>✨ for Pan Flag Bullets!</p>
+        <p>Collect ✨<strong>Rainbow</strong>✨ for Pride Flag Bullets!</p>
         <p>Collect 💚<strong>Green Cross</strong>💚 for Max Health Up!</p>
         <p>Collect 🛡️<strong>Blue Shield</strong>🛡️ for Temporary Invincibility!</p>
         <p>Get consecutive kills for a <strong>Score Multiplier!</strong></p>
@@ -346,7 +346,7 @@
         let keys = {}; 
         let enemySpawnTimer = 0;
         let enemySpawnInterval = 180; 
-        let originalEnemySpawnInterval = 180; // To restore after boss
+        let originalEnemySpawnInterval = 180; 
         let difficultyTimer = 0;
         let baseEnemySpawnInterval = 180;
         let minEnemySpawnInterval = 60; 
@@ -359,7 +359,10 @@
         let playerShotTimer = 0;
         let isFetchingGemini = false; 
         let powerUpSpawnChance = 0.25; 
-        let nextPanBulletColorIndex = 0; 
+        
+        let currentPrideFlagColors = []; 
+        let nextPrideBulletColorIndex = 0; 
+
         let nextThrusterColorIndex = 0; 
         let starSpawnTimer = 0;
         const starSpawnInterval = 5; 
@@ -375,11 +378,10 @@
         let randomShieldSpawnTimer = 0; 
         const randomShieldSpawnInterval = 1800; 
 
-        // Boss State
         let bossActive = false;
         let canSpawnBoss = true;
-        let bossSpawnDifficultyThreshold = 3600; // e.g., 60 seconds at 60fps
-        const bossHealthMultiplier = 10; // Boss has X times base health of a heavy enemy
+        let bossSpawnDifficultyThreshold = 3600; 
+        const bossHealthMultiplier = 10; 
         const bossBaseScore = 2000;
 
 
@@ -402,12 +404,59 @@
         let touchControlAlpha = 0.6; 
 
 
-        // Pansexual Flag Colors (RGB)
-        const PAN_COLORS_RGB = [
-            'rgb(255, 33, 140)',  // Pink #FF218C
-            'rgb(255, 216, 0)',   // Yellow #FFD800
-            'rgb(33, 177, 255)'   // Blue #21B1FF
+        // Pride Flag Colors
+        const PAN_COLORS = [ // Renamed from PAN_COLORS_RGB
+            'rgb(255, 33, 140)',  // Pink
+            'rgb(255, 216, 0)',   // Yellow
+            'rgb(33, 177, 255)'   // Blue
         ];
+        const PROGRESS_PRIDE_COLORS = [
+            'rgb(228, 3, 3)',      // Red
+            'rgb(255, 140, 0)',   // Orange
+            'rgb(255, 255, 0)',   // Yellow
+            'rgb(0, 128, 38)',     // Green
+            'rgb(36, 64, 142)',     // Blue
+            'rgb(115, 41, 130)',    // Indigo
+            'rgb(255, 255, 255)',    // White
+            'rgb(255, 175, 200)',  // Pink
+            'rgb(116, 215, 238)',   // Light Blue
+            'rgb(97, 57, 21)',      // Brown
+            'rgb(0, 0, 0)'       // Black (Progress adds black and brown to chevron)
+        ];
+        const TRANS_PRIDE_COLORS = [
+            'rgb(91, 206, 250)',      // Light Blue
+            'rgb(245, 169, 184)',     // Pink
+            'rgb(255, 255, 255)'      // White
+        ];
+        const POLY_PRIDE_COLORS = [
+            'rgb(0, 0, 255)',         // Blue
+            'rgb(255, 0, 0)',         // Red
+            'rgb(0, 0, 0)',           // Black
+            'rgb(255, 255, 0)'        // Gold/Yellow
+        ];
+        const ACE_PRIDE_COLORS = [
+            'rgb(0, 0, 0)',           // Black
+            'rgb(163, 163, 163)',     // Grey
+            'rgb(255, 255, 255)',     // White
+            'rgb(128, 0, 128)'        // Purple
+        ];
+        const NB_PRIDE_COLORS = [
+            'rgb(252, 244, 52)',      // Yellow
+            'rgb(255, 255, 255)',     // White
+            'rgb(156, 89, 209)',      // Purple
+            'rgb(0, 0, 0)'            // Black
+        ];
+
+        const ALL_PRIDE_FLAGS = [
+            PAN_COLORS,
+            PROGRESS_PRIDE_COLORS,
+            TRANS_PRIDE_COLORS,
+            POLY_PRIDE_COLORS,
+            ACE_PRIDE_COLORS,
+            NB_PRIDE_COLORS
+        ];
+
+
         const FUN_PLANET_COLORS = [
             '#FF69B4', '#DA70D6', '#BA55D3', '#9370DB', '#8A2BE2', 
             '#00FA9A', '#00FF7F', '#7CFC00', '#32CD32', '#228B22', 
@@ -504,8 +553,8 @@
                         let angle = baseAngle - (angleSpread * (bulletsInCurtain - 1) / 2) + (i * angleSpread);
                         let dx = Math.cos(angle);
                         let dy = Math.sin(angle);
-                        const bulletColor = PAN_COLORS_RGB[nextPanBulletColorIndex];
-                        nextPanBulletColorIndex = (nextPanBulletColorIndex + 1) % PAN_COLORS_RGB.length;
+                        const bulletColor = currentPrideFlagColors[nextPrideBulletColorIndex]; 
+                        nextPrideBulletColorIndex = (nextPrideBulletColorIndex + 1) % currentPrideFlagColors.length;
                         playerBullets.push(new Bullet(this.x + this.width / 2 - 3, this.y + this.height / 2 - 3, dx, dy, true, bulletColor, 6, 8, 'rect'));
                     }
                      playerShotTimer = playerBulletCooldown * 1.5; 
@@ -521,6 +570,9 @@
             activateCurtainPowerUp() {
                 this.hasCurtainPowerUp = true;
                 this.powerUpTimer = this.powerUpDuration;
+                currentPrideFlagColors = ALL_PRIDE_FLAGS[Math.floor(Math.random() * ALL_PRIDE_FLAGS.length)];
+                nextPrideBulletColorIndex = 0; 
+
                 gameCanvas.classList.add('rainbow-border-active'); 
                 gameCanvas.classList.remove('pan-shield-border-active'); 
                 updatePowerUpStatusDisplay();
@@ -605,8 +657,8 @@
                         this.thrusterParticleTimer++;
                         if (this.thrusterParticleTimer >= this.thrusterParticleInterval) {
                             this.thrusterParticleTimer = 0;
-                            const thrusterColor = PAN_COLORS_RGB[nextThrusterColorIndex];
-                            nextThrusterColorIndex = (nextThrusterColorIndex + 1) % PAN_COLORS_RGB.length;
+                            const thrusterColor = PAN_COLORS[nextThrusterColorIndex]; 
+                            nextThrusterColorIndex = (nextThrusterColorIndex + 1) % PAN_COLORS.length;
                             particles.push(new Particle(
                                 this.x + this.width / 2, 
                                 this.y + this.height, 
@@ -650,11 +702,11 @@
 
                 if (this.hasShield) {
                     shieldPulseAngle += 0.05; 
-                    const colorIndex = Math.floor((shieldPulseAngle / (Math.PI * 2)) * PAN_COLORS_RGB.length) % PAN_COLORS_RGB.length;
+                    const colorIndex = Math.floor((shieldPulseAngle / (Math.PI * 2)) * PAN_COLORS.length) % PAN_COLORS.length; // Changed to PAN_COLORS
                     
                     context.beginPath();
                     context.arc(centerX, centerY, this.shieldRadius, 0, Math.PI * 2);
-                    context.strokeStyle = PAN_COLORS_RGB[colorIndex]; 
+                    context.strokeStyle = PAN_COLORS[colorIndex]; 
                     context.lineWidth = 3 + Math.sin(shieldPulseAngle * 2) * 1.5; 
                     context.globalAlpha = 0.5 + Math.sin(shieldPulseAngle) * 0.2; 
                     context.stroke();
@@ -738,9 +790,9 @@
                 let determinedShape = shape;
                 
                 if (type === 'boss') {
-                    determinedShape = 'circle'; // Bosses are always circular
-                    size = 80; // Boss size
-                    color = '#B91C1C'; // Dark red for boss
+                    determinedShape = 'circle'; 
+                    size = 80; 
+                    color = '#B91C1C'; 
                 } else if (type === 'heavy') {
                     determinedShape = determinedShape || enemyShapes[Math.floor(Math.random() * enemyShapes.length)];
                     size = 45 + Math.random() * 10;
@@ -759,7 +811,7 @@
                         enemyWidth = size / (1.5 + Math.random() * 0.5);
                         enemyHeight = size * (1.5 + Math.random() * 0.5);
                     }
-                } else { // square, triangle, or boss (circle)
+                } else { 
                     enemyWidth = size;
                     enemyHeight = size;
                 }
@@ -770,21 +822,21 @@
                 this.shape = determinedShape;
                 this.originalColor = color; 
                 this.hitFlashTimer = 0;     
-                this.rotationAngle = 0; // For boss visual flare
+                this.rotationAngle = 0; 
                 
                 let enemyHealth, shootInterval, projectileType, projectileSize, projectileColor, projectileShapeProp, projectileSpeed;
 
                 if (type === 'boss') {
                     enemyHealth = (baseEnemyHealth + difficultyTimer / 900) * bossHealthMultiplier;
-                    shootInterval = 100 - Math.min(40, difficultyTimer / 800); // Boss shoots fairly often
+                    shootInterval = 100 - Math.min(40, difficultyTimer / 800); 
                     projectileType = 'bossSpread';
                     projectileSize = 20; 
-                    projectileColor = '#FACC15'; // Yellow-ish boss projectile
+                    projectileColor = '#FACC15'; 
                     projectileShapeProp = 'circle';
                     projectileSpeed = baseEnemyBulletSpeed * 1.2;
-                    this.speedX = 0.5 + Math.random() * 0.5; // Boss specific movement
+                    this.speedX = 0.5 + Math.random() * 0.5; 
                     this.speedY = 0.2 + Math.random() * 0.2;
-                    this.movementPattern = 'bossPatrol'; // Specific pattern for boss
+                    this.movementPattern = 'bossPatrol'; 
                 } else if (type === 'heavy') {
                     enemyHealth = Math.min(maxEnemyHealth * 2, Math.floor(baseEnemyHealth * 2.5 + difficultyTimer / 900)); 
                     shootInterval = 150 - Math.min(90, difficultyTimer / 700); 
@@ -823,14 +875,13 @@
             update() {
                 this.age++;
                 if (this.type === 'boss') {
-                    this.rotationAngle += 0.01; // For visual flare
-                    // Boss specific movement: patrol horizontally, slowly descend
+                    this.rotationAngle += 0.01; 
                     this.x += this.speedX;
                     if (this.x < 0 || this.x + this.width > gameCanvasWidth) {
-                        this.speedX *= -1; // Reverse horizontal direction
-                        this.x = Math.max(0, Math.min(this.x, gameCanvasWidth - this.width)); // Clamp to bounds
+                        this.speedX *= -1; 
+                        this.x = Math.max(0, Math.min(this.x, gameCanvasWidth - this.width)); 
                     }
-                    if (this.y < gameCanvasHeight / 6) { // Only descend until it's somewhat on screen
+                    if (this.y < gameCanvasHeight / 6) { 
                         this.y += this.speedY;
                     }
                 } else if (this.movementPattern === 'sine') {
@@ -838,7 +889,7 @@
                 } else {
                     this.x += this.speedX;
                 }
-                if (this.type !== 'boss') { // Regular enemies continue to descend
+                if (this.type !== 'boss') { 
                     this.y += this.speedY;
                 }
 
@@ -862,10 +913,10 @@
                 const centerY = this.y + this.height / 2;
 
                 if (this.type === 'boss') {
-                    const bulletsInSpread = 8; // Boss fires a wider spread
+                    const bulletsInSpread = 8; 
                     const angleIncrement = (Math.PI * 2) / bulletsInSpread;
                     for (let i = 0; i < bulletsInSpread; i++) {
-                        const angle = i * angleIncrement + this.rotationAngle / 2; // Add rotation for a swirling effect
+                        const angle = i * angleIncrement + this.rotationAngle / 2; 
                         const dx = Math.cos(angle);
                         const dy = Math.sin(angle);
                         enemyBullets.push(new Bullet(
@@ -920,10 +971,9 @@
 
                     if (this.type === 'boss') {
                         bossActive = false;
-                        canSpawnBoss = true; // Allow another boss to spawn later
-                        bossSpawnDifficultyThreshold += 3600; // Increase threshold for next boss
-                        enemySpawnInterval = originalEnemySpawnInterval; // Resume normal spawns
-                         // Boss drops multiple power-ups
+                        canSpawnBoss = true; 
+                        bossSpawnDifficultyThreshold += 3600; 
+                        enemySpawnInterval = originalEnemySpawnInterval; 
                         for(let i = 0; i < 3; i++) {
                             const rand = Math.random();
                             let powerUpType;
@@ -932,7 +982,7 @@
                             else powerUpType = 'shield';
                             powerUps.push(new PowerUp(this.x + this.width / 2 + (Math.random()-0.5)*50, this.y + this.height / 2 + (Math.random()-0.5)*50, powerUpType));
                         }
-                    } else if (Math.random() < powerUpSpawnChance) { // Regular/Heavy enemy drop
+                    } else if (Math.random() < powerUpSpawnChance) { 
                         const rand = Math.random();
                         let powerUpType;
                         if (rand < 0.45) powerUpType = 'curtainShot';
@@ -992,7 +1042,7 @@
                     context.fillRect(this.x, this.y, this.width, this.height);
                 }
                 
-                if (this.hitFlashTimer === 0 && this.type !== 'boss') { // Don't draw default detail for boss
+                if (this.hitFlashTimer === 0 && this.type !== 'boss') { 
                     const detailOffsetX = this.width * 0.25;
                     const detailOffsetY = this.height * 0.25;
                     const detailWidth = this.width * 0.5;
@@ -1237,16 +1287,16 @@
             enemySpawnTimer = 0;
             difficultyTimer = 0;
             enemySpawnInterval = baseEnemySpawnInterval;
-            originalEnemySpawnInterval = baseEnemySpawnInterval; // Store it here
+            originalEnemySpawnInterval = baseEnemySpawnInterval; 
             nextPanBulletColorIndex = 0;
             nextThrusterColorIndex = 0; 
             starSpawnTimer = 0;
             planetSpawnTimer = 0;
             screenFlashTimer = 0; 
             randomShieldSpawnTimer = 0; 
-            bossActive = false; // Reset boss state
-            canSpawnBoss = true; // Allow boss to spawn again
-            bossSpawnDifficultyThreshold = 3600; // Reset boss spawn threshold
+            bossActive = false; 
+            canSpawnBoss = true; 
+            bossSpawnDifficultyThreshold = 3600; 
 
             gameCanvas.classList.remove('rainbow-border-active'); 
             gameCanvas.classList.remove('pan-shield-border-active');
@@ -1291,8 +1341,8 @@
                 statusColor = "#60A5FA"; // Blue for shield status text
             } else if (player && player.hasCurtainPowerUp) {
                 const timeLeft = Math.ceil(player.powerUpTimer / 60); 
-                statusText = `PAN CURTAIN: ${timeLeft}s`;
-                statusColor = PAN_COLORS_RGB[difficultyTimer % PAN_COLORS_RGB.length]; 
+                statusText = `PRIDE POWER: ${timeLeft}s`; // Generic name
+                statusColor = currentPrideFlagColors.length > 0 ? currentPrideFlagColors[0] : "#F472B6"; 
             }
             powerUpStatusDisplay.textContent = statusText;
             powerUpStatusDisplay.style.color = statusColor;
@@ -1357,18 +1407,18 @@
         }
 
         function spawnBoss() {
-            const x = gameCanvasWidth / 2 - 40; // Center the boss initially
-            const y = -80; // Spawn above screen
+            const x = gameCanvasWidth / 2 - 40; 
+            const y = -80; 
             enemies.push(new Enemy(x, y, 'boss'));
             bossActive = true;
-            canSpawnBoss = false; // A boss is now active
-            originalEnemySpawnInterval = enemySpawnInterval; // Store current interval
-            enemySpawnInterval = 999999; // Drastically reduce regular enemy spawns
+            canSpawnBoss = false; 
+            originalEnemySpawnInterval = enemySpawnInterval; 
+            enemySpawnInterval = 999999; 
         }
 
 
         function spawnEnemy() {
-            if (bossActive) return; // Don't spawn regular enemies if boss is active
+            if (bossActive) return; 
 
             const x = Math.random() * (gameCanvasWidth - 40);
             const y = -40;
@@ -1433,7 +1483,7 @@
                         if (distance < player.shieldRadius + bullet.width / 2) { 
                             bullet.active = false; 
                             for(let i=0; i < 3; i++) {
-                                particles.push(new Particle(bullet.x, bullet.y, (Math.random()-0.5)*2, (Math.random()-0.5)*2, PAN_COLORS_RGB[Math.floor(Math.random()*PAN_COLORS_RGB.length)], 2, 10));
+                                particles.push(new Particle(bullet.x, bullet.y, (Math.random()-0.5)*2, (Math.random()-0.5)*2, PAN_COLORS[Math.floor(Math.random()*PAN_COLORS.length)], 2, 10));
                             }
                             return; 
                         }
@@ -1503,7 +1553,7 @@
         
         function increaseDifficulty() {
             difficultyTimer++;
-            if (!bossActive) { // Only adjust regular spawn interval if no boss is active
+            if (!bossActive) { 
                 enemySpawnInterval = Math.max(minEnemySpawnInterval, baseEnemySpawnInterval - (difficultyTimer / 300));
             }
         }
@@ -1538,7 +1588,6 @@
                 randomShieldSpawnTimer = 0;
             }
 
-            // Boss Spawn Logic
             if (!bossActive && canSpawnBoss && difficultyTimer >= bossSpawnDifficultyThreshold) {
                 spawnBoss();
             }
@@ -1548,7 +1597,7 @@
             handleCollisions();
             
             enemySpawnTimer++;
-            if (enemySpawnTimer >= enemySpawnInterval && !bossActive) { // Only spawn regular if no boss
+            if (enemySpawnTimer >= enemySpawnInterval && !bossActive) { 
                 spawnEnemy(); 
                 enemySpawnTimer = 0;
             }
