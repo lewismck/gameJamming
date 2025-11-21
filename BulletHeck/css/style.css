@@ -172,23 +172,46 @@ canvas {
     overflow-y: auto;
 }
 
+.menu-buttons {
+    display: flex;
+    flex-direction: column;
+    gap: 0.75rem;
+    width: 100%;
+    max-width: 320px;
+    margin-top: 1rem;
+}
+
 .message-overlay button,
-#instructionsOverlay button {
+#instructionsOverlay button,
+#statsOverlay button {
     font-family: 'Press Start 2P', cursive;
-    padding: 0.6rem 1.2rem;
-    font-size: 0.9rem;
+    padding: 0.8rem 1.2rem;
+    font-size: 0.85rem;
     color: #111827;
     background-color: #A5F3FC;
-    border: none;
-    border-radius: 0.375rem;
+    border: 2px solid transparent;
+    border-radius: 0.5rem;
     cursor: pointer;
-    transition: background-color 0.3s ease;
-    margin-top: 0.4rem;
+    transition: all 0.2s ease;
+    width: 100%;
+    text-transform: uppercase;
+    letter-spacing: 0.05em;
+    box-shadow: 0 4px 6px rgba(0, 0, 0, 0.3);
 }
 
 .message-overlay button:hover,
-#instructionsOverlay button:hover {
+#instructionsOverlay button:hover,
+#statsOverlay button:hover {
     background-color: #67E8F9;
+    transform: translateY(-2px);
+    box-shadow: 0 6px 8px rgba(0, 0, 0, 0.4);
+}
+
+.message-overlay button:active,
+#instructionsOverlay button:active,
+#statsOverlay button:active {
+    transform: translateY(0);
+    box-shadow: 0 2px 4px rgba(0, 0, 0, 0.3);
 }
 
 .message-overlay button.gemini-button {
@@ -209,6 +232,12 @@ canvas {
 .message-overlay button.secondary-button:hover,
 #instructionsOverlay button.secondary-button:hover {
     background-color: #4B5563;
+    border-color: #9CA3AF;
+}
+
+#closeStatsButton {
+    margin-top: 1.5rem;
+    max-width: 200px;
 }
 
 #instructionsOverlay {

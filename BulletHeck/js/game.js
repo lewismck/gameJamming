@@ -191,7 +191,7 @@ function updatePowerUpStatusDisplay() {
 
 function showGameOverScreen() {
     messageTitle.textContent = 'Game Over!';
-    messageText.textContent = `Your final score: ${score}. A difficulty of ${difficultyTimer} reached. The void claims another...`;
+    messageText.innerHTML = `Your final score: <strong>${score}</strong>. A difficulty of <strong>${difficultyTimer}</strong> reached. The void claims another...`;
     restartButton.textContent = 'Restart Game';
     restartButton.style.display = 'inline-block';
     titleScreenButton.style.display = 'inline-block';
