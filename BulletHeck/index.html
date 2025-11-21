@@ -1,0 +1,72 @@
+<!DOCTYPE html>
+<html lang="en">
+
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Bullet Heck Game</title>
+    <script src="https://cdn.tailwindcss.com"></script>
+    <link href="https://fonts.googleapis.com/css2?family=Press+Start+2P&family=Inter:wght@400;600;700&display=swap"
+        rel="stylesheet">
+    <link rel="stylesheet" href="css/style.css">
+</head>
+
+<body>
+    <div class="game-ui">
+        <div id="scoreContainer" class="score-container">
+            <div id="score">Score: 0</div>
+            <div id="multiplier" class="multiplier-text"></div>
+        </div>
+        <div id="powerUpStatus" class="power-up-status">No Power-Up</div>
+        <div id="health">Health: ❤️❤️❤️</div>
+    </div>
+
+    <div id="gameContainer">
+        <canvas id="gameCanvas"></canvas>
+        <canvas id="touchControlsCanvas"></canvas>
+    </div>
+
+    <div id="messageOverlay" class="message-overlay overlay-common" style="display: none;">
+        <h2 id="messageTitle">Game Over</h2>
+        <p id="messageText">Your final score: 0</p>
+        <div id="geminiAdviceOutput" class="gemini-output" style="display:none;"></div>
+        <button id="restartButton">Restart Game</button>
+        <button id="titleScreenButton" class="secondary-button" style="display:none;">Return to Title</button>
+        <button id="loreButton" class="gemini-button" style="display:none;">✨ Whispers from the Void</button>
+        <button id="infoButton" class="secondary-button" style="display:none;">Info</button>
+        <button id="toggleTouchButton" class="secondary-button" style="display:none;">Toggle Touch Controls</button>
+    </div>
+
+    <div id="instructionsOverlay" class="overlay-common" style="display: none;">
+        <h3>How to Play</h3>
+        <p><strong>Keyboard:</strong></p>
+        <p><strong>WASD:</strong> to Move</p>
+        <p><strong>Arrow Keys:</strong> to Shoot</p>
+        <p><strong>Touch Controls (if enabled):</strong></p>
+        <p><strong>Left Circle:</strong> Drag to Move</p>
+        <p><strong>Right Circle:</strong> Drag to Shoot</p>
+        <hr class="my-2 border-gray-600 w-1/2">
+        <p><strong>Goal:</strong> Defeat enemies and survive the horde!</p>
+        <p>Collect ✨<strong>Rainbow</strong>✨ for Pride Flag Bullets!</p>
+        <p>Collect 💚<strong>Green Cross</strong>💚 for Max Health Up!</p>
+        <p>Collect 🛡️<strong>Blue Shield</strong>🛡️ for Temporary Invincibility!</p>
+        <p>Get consecutive kills for a <strong>Score Multiplier!</strong></p>
+        <button id="closeInstructionsButton">Close</button>
+    </div>
+
+    <!-- Scripts in dependency order -->
+    <script src="js/constants.js"></script>
+    <script src="js/utils.js"></script>
+    <script src="js/classes/GameObject.js"></script>
+    <script src="js/classes/Bullet.js"></script>
+    <script src="js/classes/Particle.js"></script>
+    <script src="js/classes/PowerUp.js"></script>
+    <script src="js/classes/Star.js"></script>
+    <script src="js/classes/Planet.js"></script>
+    <script src="js/classes/Player.js"></script>
+    <script src="js/classes/Enemy.js"></script>
+    <script src="js/game.js"></script>
+    <script src="js/input.js"></script>
+</body>
+
+</html>

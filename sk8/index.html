@@ -1,0 +1,257 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>SK8 Game</title>
+    <style>
+        body {
+            margin: 0;
+            background-color: #333;
+            display: flex;
+            flex-direction: column;
+            justify-content: center;
+            align-items: center;
+            height: 100vh;
+            font-family: 'Courier New', Courier, monospace;
+            color: white;
+        }
+        canvas {
+            border: 2px solid white;
+            background-color: #87CEEB; /* Sky Blue */
+        }
+        #info {
+            margin-top: 10px;
+            font-size: 1.2em;
+        }
+    </style>
+</head>
+<body>
+    <h1>SK8R</h1>
+    <canvas id="gameCanvas" width="800" height="400"></canvas>
+    <div id="info">
+        <p>Space = Ollie | Left Arrow = Kickflip | Right Arrow = Heelflip</p>
+    </div>
+
+    <script>
+        const canvas = document.getElementById('gameCanvas');
+        const ctx = canvas.getContext('2d');
+
+        // --- Game Constants ---
+        const GRAVITY = 0.6;
+        const WORLD_SPEED = 4;
+        const JUMP_POWER = -15;
+
+        // --- Game State ---
+        let player = {
+            x: 150,
+            y: 100,
+            width: 30,
+            height: 60,
+            velocityY: 0,
+            isGrounded: false,
+            isGrinding: false,
+            currentTrick: null,
+            trickTimer: 0,
+            trickAnimation: 0, // for visual effect
+        };
+
+        let obstacles = [];
+        let score = 0;
+        let frameCount = 0;
+
+        // --- Input Handling ---
+        const keys = {};
+        window.addEventListener('keydown', (e) => {
+            keys[e.code] = true;
+            // Ollie
+            if (e.code === 'Space' && (player.isGrounded || player.isGrinding)) {
+                player.velocityY = JUMP_POWER;
+                player.isGrounded = false;
+                player.isGrinding = false;
+            }
+
+            // Tricks (can be done in the air or on ground)
+            if (!player.currentTrick) {
+                if (e.code === 'ArrowLeft') {
+                    player.currentTrick = 'Kickflip';
+                    player.trickTimer = 45; // frames for trick duration
+                } else if (e.code === 'ArrowRight') {
+                    player.currentTrick = 'Heelflip';
+                    player.trickTimer = 45;
+                }
+            }
+        });
+        window.addEventListener('keyup', (e) => {
+            keys[e.code] = false;
+        });
+
+        function generateInitialObstacles() {
+            obstacles = [];
+            // Ground
+            obstacles.push({ x: 0, y: canvas.height - 20, width: canvas.width, height: 20, type: 'ground' });
+            // First rail
+            obstacles.push({ x: 500, y: canvas.height - 80, width: 250, height: 10, type: 'rail' });
+            // Another platform
+            obstacles.push({ x: 900, y: canvas.height - 140, width: 150, height: 20, type: 'ground' });
+        }
+
+        function update() {
+            frameCount++;
+
+            // --- Player Logic ---
+            // Apply gravity
+            if (!player.isGrinding) {
+                player.velocityY += GRAVITY;
+                player.y += player.velocityY;
+            } else {
+                player.velocityY = 0; // No gravity while grinding
+            }
+
+            player.isGrounded = false;
+            let wasGrinding = player.isGrinding;
+            player.isGrinding = false;
+
+            // --- Obstacle & Collision Logic ---
+            obstacles.forEach(obs => {
+                // Move obstacles to simulate player movement
+                obs.x -= WORLD_SPEED;
+
+                // Collision detection
+                if (
+                    player.x < obs.x + obs.width &&
+                    player.x + player.width > obs.x &&
+                    player.y < obs.y + obs.height &&
+                    player.y + player.height > obs.y
+                ) {
+                    // Check for vertical collision (landing on top)
+                    if (player.velocityY >= 0 && (player.y + player.height) - player.velocityY <= obs.y + 1) {
+                        player.y = obs.y - player.height;
+                        player.velocityY = 0;
+                        if (obs.type === 'rail') {
+                            player.isGrinding = true;
+                        } else {
+                            player.isGrounded = true;
+                        }
+                    }
+                }
+            });
+
+            // If player stops grinding (e.g. end of rail)
+            if (wasGrinding && !player.isGrinding) {
+                player.isGrounded = false; // Fall off the rail
+            }
+
+            // Remove obstacles that are off-screen and generate new ones
+            obstacles = obstacles.filter(obs => obs.x + obs.width > 0);
+            if (frameCount % 120 === 0) { // Add a new obstacle periodically
+                const lastObstacle = obstacles[obstacles.length - 1];
+                const newX = lastObstacle.x + lastObstacle.width + 200 + Math.random() * 200;
+                const isRail = Math.random() > 0.5;
+                if (isRail) {
+                    obstacles.push({
+                        x: newX,
+                        y: canvas.height - (60 + Math.random() * 100),
+                        width: 150 + Math.random() * 150,
+                        height: 10,
+                        type: 'rail'
+                    });
+                } else {
+                     obstacles.push({
+                        x: newX,
+                        y: canvas.height - (40 + Math.random() * 120),
+                        width: 100 + Math.random() * 100,
+                        height: 20,
+                        type: 'ground'
+                    });
+                }
+            }
+
+            // --- Trick Logic ---
+            if (player.trickTimer > 0) {
+                player.trickTimer--;
+                player.trickAnimation++;
+                if (player.trickTimer === 0) {
+                    player.currentTrick = null;
+                    player.trickAnimation = 0;
+                    score += 100; // Add score for landing a trick
+                }
+            }
+            
+            // Keep player from falling off bottom
+            if (player.y + player.height > canvas.height + 100) {
+                // Game Over logic
+                console.log("Game Over");
+                generateInitialObstacles();
+                player.y = 100;
+                player.velocityY = 0;
+                score = 0;
+            }
+        }
+
+        function draw() {
+            // Clear canvas
+            ctx.clearRect(0, 0, canvas.width, canvas.height);
+
+            // Draw background (could be more complex later)
+            ctx.fillStyle = '#87CEEB';
+            ctx.fillRect(0, 0, canvas.width, canvas.height);
+
+            // Draw obstacles
+            obstacles.forEach(obs => {
+                ctx.fillStyle = obs.type === 'rail' ? '#696969' : '#A0522D'; // DimGray for rail, Sienna for ground
+                ctx.fillRect(obs.x, obs.y, obs.width, obs.height);
+            });
+
+            // Draw Player
+            ctx.save();
+            ctx.translate(player.x + player.width / 2, player.y + player.height / 2);
+            
+            // Trick animation
+            if (player.currentTrick) {
+                ctx.rotate((player.trickAnimation * Math.PI / 180) * 12); // Spin effect
+            }
+
+            ctx.fillStyle = '#FFD700'; // Gold
+            ctx.fillRect(-player.width / 2, -player.height / 2, player.width, player.height);
+            
+            // Skateboard
+            ctx.fillStyle = '#000';
+            ctx.fillRect(-player.width / 2 - 5, player.height / 2 - 5, player.width + 10, 5);
+            
+            ctx.restore();
+
+            // Draw trick name
+            if (player.currentTrick) {
+                ctx.fillStyle = 'white';
+                ctx.font = '24px "Courier New", Courier, monospace';
+                ctx.textAlign = 'center';
+                ctx.fillText(player.currentTrick, player.x + player.width / 2, player.y - 20);
+            }
+            
+            // Draw Score
+            ctx.fillStyle = 'white';
+            ctx.font = '20px "Courier New", Courier, monospace';
+            ctx.textAlign = 'left';
+            ctx.fillText(`Score: ${score}`, 10, 30);
+            
+            // Draw Grind status
+            if (player.isGrinding) {
+                ctx.fillStyle = 'yellow';
+                ctx.fillText(`GRINDING!`, canvas.width - 150, 30);
+                score += 1; // Add score for grinding
+            }
+        }
+
+        function gameLoop() {
+            update();
+            draw();
+            requestAnimationFrame(gameLoop);
+        }
+
+        // --- Start Game ---
+        generateInitialObstacles();
+        gameLoop();
+    </script>
+</body>
+</html>
