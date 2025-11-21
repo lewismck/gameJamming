@@ -177,6 +177,10 @@ class Enemy extends GameObject {
 
         if (this.health <= 0) {
             this.active = false;
+            statsManager.track('enemiesKilled', 1);
+            if (this.type === 'boss') {
+                statsManager.track('bossesKilled', 1);
+            }
             consecutiveKills++;
             currentScoreMultiplier = calculateScoreMultiplier();
             let basePoints = (this.type === 'default' ? 100 : (this.type === 'heavy' ? 300 : bossBaseScore));

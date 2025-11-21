@@ -109,6 +109,7 @@ class Player extends GameObject {
     takeDamage(amount) {
         if (this.isExploding || this.hasShield) return;
         this.health -= amount;
+        statsManager.track('damageTaken', amount);
         updateHealthDisplay();
         createHitParticles(this.x + this.width / 2, this.y + this.height / 2, this.color);
         screenFlashTimer = screenFlashDuration;

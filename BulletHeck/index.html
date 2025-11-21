@@ -31,6 +31,7 @@
         <p id="messageText">Your final score: 0</p>
         <div id="geminiAdviceOutput" class="gemini-output" style="display:none;"></div>
         <button id="restartButton">Restart Game</button>
+        <button id="statsButton" class="secondary-button">Stats</button>
         <button id="titleScreenButton" class="secondary-button" style="display:none;">Return to Title</button>
         <button id="loreButton" class="gemini-button" style="display:none;">✨ Whispers from the Void</button>
         <button id="infoButton" class="secondary-button" style="display:none;">Info</button>
@@ -54,6 +55,34 @@
         <button id="closeInstructionsButton">Close</button>
     </div>
 
+    <div id="statsOverlay" class="overlay-common" style="display: none;">
+        <h3>Statistics</h3>
+        <div class="stats-container">
+            <div class="stats-column">
+                <h4>Last Game</h4>
+                <p>Score: <span id="statLastScore">0</span></p>
+                <p>Kills: <span id="statLastKills">0</span></p>
+                <p>Bosses Killed: <span id="statLastBossesKilled">0</span></p>
+                <p>Difficulty: <span id="statLastDifficulty">0</span></p>
+                <p>Damage Dealt: <span id="statLastDamageDealt">0</span></p>
+                <p>Damage Taken: <span id="statLastDamageTaken">0</span></p>
+                <p>Power-Ups: <span id="statLastPowerUps">0</span></p>
+            </div>
+            <div class="stats-column">
+                <h4>All Time</h4>
+                <p>High Score: <span id="statAllTimeHighScore">0</span></p>
+                <p>Games Played: <span id="statAllTimeGamesPlayed">0</span></p>
+                <p>Kills: <span id="statAllTimeKills">0</span></p>
+                <p>Bosses Killed: <span id="statAllTimeBossesKilled">0</span></p>
+                <p>Max Difficulty: <span id="statAllTimeMaxDifficulty">0</span></p>
+                <p>Damage Dealt: <span id="statAllTimeDamageDealt">0</span></p>
+                <p>Damage Taken: <span id="statAllTimeDamageTaken">0</span></p>
+                <p>Power-Ups: <span id="statAllTimePowerUps">0</span></p>
+            </div>
+        </div>
+        <button id="closeStatsButton">Close</button>
+    </div>
+
     <!-- Scripts in dependency order -->
     <script src="js/constants.js"></script>
     <script src="js/utils.js"></script>
@@ -65,6 +94,7 @@
     <script src="js/classes/Planet.js"></script>
     <script src="js/classes/Player.js"></script>
     <script src="js/classes/Enemy.js"></script>
+    <script src="js/stats.js"></script>
     <script src="js/game.js"></script>
     <script src="js/input.js"></script>
 </body>

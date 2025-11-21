@@ -21,6 +21,28 @@ const infoButton = document.getElementById('infoButton');
 const instructionsOverlay = document.getElementById('instructionsOverlay');
 const closeInstructionsButton = document.getElementById('closeInstructionsButton');
 
+const statsOverlay = document.getElementById('statsOverlay');
+const statsButton = document.getElementById('statsButton');
+const closeStatsButton = document.getElementById('closeStatsButton');
+
+// Stats Elements
+const statLastScore = document.getElementById('statLastScore');
+const statLastKills = document.getElementById('statLastKills');
+const statLastBossesKilled = document.getElementById('statLastBossesKilled');
+const statLastDifficulty = document.getElementById('statLastDifficulty');
+const statLastDamageDealt = document.getElementById('statLastDamageDealt');
+const statLastDamageTaken = document.getElementById('statLastDamageTaken');
+const statLastPowerUps = document.getElementById('statLastPowerUps');
+
+const statAllTimeHighScore = document.getElementById('statAllTimeHighScore');
+const statAllTimeGamesPlayed = document.getElementById('statAllTimeGamesPlayed');
+const statAllTimeKills = document.getElementById('statAllTimeKills');
+const statAllTimeBossesKilled = document.getElementById('statAllTimeBossesKilled');
+const statAllTimeMaxDifficulty = document.getElementById('statAllTimeMaxDifficulty');
+const statAllTimeDamageDealt = document.getElementById('statAllTimeDamageDealt');
+const statAllTimeDamageTaken = document.getElementById('statAllTimeDamageTaken');
+const statAllTimePowerUps = document.getElementById('statAllTimePowerUps');
+
 gameCanvas.width = gameCanvasWidth;
 gameCanvas.height = gameCanvasHeight;
 touchControlsCanvas.height = touchControlsHeight;
@@ -107,6 +129,8 @@ function initGame() {
     canSpawnBoss = true;
     bossSpawnDifficultyThreshold = 3600;
 
+    statsManager.resetCurrentStats(); // Reset stats for new game
+
     gameCanvas.classList.remove('rainbow-border-active');
     gameCanvas.classList.remove('pan-shield-border-active');
 
@@ -181,6 +205,8 @@ function showGameOverScreen() {
     updateToggleTouchButtonText();
     // geminiAdviceOutput.textContent = "Pithy 'Game Over' text here...";
 
+    statsManager.saveGame(score, difficultyTimer); // Save stats
+    statsButton.style.display = 'inline-block'; // Show stats button
     // const prompt = `I just played a bullet hell game and scored ${score} points. The difficulty timer reached ${difficultyTimer}. Give me a short, quirky, encouraging, or philosophical game over message or a playful tip. Keep it under 30 words. Style: like a wise, slightly eccentric space sage.`;
     // callGeminiAPI(prompt, geminiAdviceOutput);
 }
@@ -195,10 +221,12 @@ function showStartScreen() {
     titleScreenButton.style.display = 'none';
     toggleTouchButton.style.display = 'inline-block';
     infoButton.style.display = 'inline-block';
+    statsButton.style.display = 'inline-block'; // Show stats button
     // loreButton.style.display = 'inline-block'; 
     geminiAdviceOutput.style.display = 'none';
     messageOverlay.style.display = 'flex';
     instructionsOverlay.style.display = 'none';
+    statsOverlay.style.display = 'none';
 
     consecutiveKills = 0;
     currentScoreMultiplier = 1;
@@ -283,6 +311,7 @@ function handleCollisions() {
             if (bullet.isCollidingWith(enemy)) {
                 bullet.active = false;
                 enemy.takeDamage(bullet.damage);
+                statsManager.track('damageDealt', bullet.damage);
             }
         });
     });
@@ -315,6 +344,7 @@ function handleCollisions() {
         powerUps.forEach(powerUp => {
             if (player.isCollidingWith(powerUp)) {
                 powerUp.active = false;
+                statsManager.track('powerUpsCollected', 1);
                 if (powerUp.type === 'curtainShot') {
                     player.activateCurtainPowerUp();
                 } else if (powerUp.type === 'healthBoost') {
@@ -496,6 +526,43 @@ closeInstructionsButton.addEventListener('click', () => {
 loreButton.addEventListener('click', () => {
     const prompt = "Generate a short, mysterious piece of lore (2-3 sentences) for a bullet hell space game called 'Voidfall'. The lore should be about the relentless 'bullet curtains', the strange alien enemies, or the nature of the 'Void'. Style: cryptic, ancient text fragment or a log entry from a lost pilot.";
     callGeminiAPI(prompt, geminiAdviceOutput);
+});
+
+// Stats UI Functions
+function updateStatsUI() {
+    const stats = statsManager.getStats();
+
+    // Last Game
+    statLastScore.textContent = stats.current.score;
+    statLastKills.textContent = stats.current.enemiesKilled;
+    statLastBossesKilled.textContent = stats.current.bossesKilled;
+    statLastDifficulty.textContent = stats.current.difficultyReached;
+    statLastDamageDealt.textContent = stats.current.damageDealt;
+    statLastDamageTaken.textContent = stats.current.damageTaken;
+    statLastPowerUps.textContent = stats.current.powerUpsCollected;
+
+    // All Time
+    statAllTimeHighScore.textContent = stats.allTime.highestScore;
+    statAllTimeGamesPlayed.textContent = stats.allTime.gamesPlayed;
+    statAllTimeKills.textContent = stats.allTime.enemiesKilled;
+    statAllTimeBossesKilled.textContent = stats.allTime.bossesKilled;
+    statAllTimeMaxDifficulty.textContent = stats.allTime.maxDifficultyReached;
+    statAllTimeDamageDealt.textContent = stats.allTime.damageDealt;
+    statAllTimeDamageTaken.textContent = stats.allTime.damageTaken;
+    statAllTimePowerUps.textContent = stats.allTime.powerUpsCollected;
+}
+
+statsButton.addEventListener('click', () => {
+    updateStatsUI();
+    statsOverlay.style.display = 'flex';
+    messageOverlay.style.display = 'none';
+});
+
+closeStatsButton.addEventListener('click', () => {
+    statsOverlay.style.display = 'none';
+    if (!gameRunning) {
+        messageOverlay.style.display = 'flex';
+    }
 });
 
 window.addEventListener('resize', resizeCanvas);
