@@ -235,7 +235,9 @@ canvas {
     border-color: #9CA3AF;
 }
 
-#closeStatsButton {
+#closeStatsButton,
+#resetStatsButton,
+#closeInstructionsButton {
     margin-top: 1.5rem;
     max-width: 200px;
 }

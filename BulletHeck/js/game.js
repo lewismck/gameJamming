@@ -23,6 +23,7 @@ const closeInstructionsButton = document.getElementById('closeInstructionsButton
 
 const statsOverlay = document.getElementById('statsOverlay');
 const statsButton = document.getElementById('statsButton');
+const resetStatsButton = document.getElementById('resetStatsButton');
 const closeStatsButton = document.getElementById('closeStatsButton');
 
 // Stats Elements
@@ -556,6 +557,13 @@ statsButton.addEventListener('click', () => {
     updateStatsUI();
     statsOverlay.style.display = 'flex';
     messageOverlay.style.display = 'none';
+});
+
+resetStatsButton.addEventListener('click', () => {
+    if (confirm("Are you sure you want to reset your all time stats? This cannot be undone.")) {
+        statsManager.resetAllTimeStats();
+        updateStatsUI();
+    }
 });
 
 closeStatsButton.addEventListener('click', () => {

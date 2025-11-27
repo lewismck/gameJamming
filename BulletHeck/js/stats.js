@@ -46,6 +46,11 @@ class StatsManager {
         this.currentStats = this.getEmptyStats();
     }
 
+    resetAllTimeStats() {
+        this.allTimeStats = this.getEmptyAllTimeStats();
+        this.saveStats();
+    }
+
     track(stat, value) {
         if (this.currentStats.hasOwnProperty(stat)) {
             this.currentStats[stat] += value;
