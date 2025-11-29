@@ -178,6 +178,9 @@ function updateToggleTouchButtonText() {
     messageText.innerHTML = showTouchControls
         ? TOUCH_CONTROLS_TEXT
         : WASD_CONTROLS_TEXT;
+    instructionsText.innerHTML = showTouchControls
+        ? TOUCH_INSTRUCTIONS_TEXT
+        : KEYBOARD_INSTRUCTIONS_TEXT;
     resizeCanvas();
 }
 

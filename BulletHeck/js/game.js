@@ -19,6 +19,7 @@ const titleScreenButton = document.getElementById('titleScreenButton');
 const toggleTouchButton = document.getElementById('toggleTouchButton');
 const infoButton = document.getElementById('infoButton');
 const instructionsOverlay = document.getElementById('instructionsOverlay');
+const instructionsText = document.getElementById('instructionsText');
 const closeInstructionsButton = document.getElementById('closeInstructionsButton');
 
 const statsOverlay = document.getElementById('statsOverlay');
@@ -227,9 +228,6 @@ function showStartScreen() {
     gameRunning = false;
     gameOver = false;
     messageTitle.textContent = 'Bullet Heck';
-    // messageText.innerHTML = showTouchControls
-    //     ? TOUCH_CONTROLS_TEXT
-    //     : WASD_CONTROLS_TEXT;
     restartButton.textContent = 'Start Game';
     restartButton.style.display = 'inline-block';
     titleScreenButton.style.display = 'none';

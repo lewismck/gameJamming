@@ -104,3 +104,5 @@ const bossBaseScore = 2000;
 //Game text
 const TOUCH_CONTROLS_TEXT = `<strong>Left Stick</strong> to Move, <strong>Right Stick</strong> to Shoot.<br>Survive the onslaught!`;
 const WASD_CONTROLS_TEXT = `<strong>WASD</strong> to Move, <strong>Arrow Keys</strong> to Shoot.<br>Survive the onslaught!`;
+const KEYBOARD_INSTRUCTIONS_TEXT = `<p><strong>Keyboard:</strong></p><p><strong>WASD:</strong> to Move</p><p><strong>Arrow Keys:</strong> to Shoot</p>`;
+const TOUCH_INSTRUCTIONS_TEXT = `<p><strong>Touch Controls:</strong></p><p><strong>Left Circle:</strong> Drag to Move</p><p><strong>Right Circle:</strong> Drag to Shoot</p>`;
