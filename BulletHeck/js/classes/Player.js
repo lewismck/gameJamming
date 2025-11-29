@@ -67,7 +67,7 @@ class Player extends GameObject {
             const magnitude = Math.sqrt(shootDirectionDx * shootDirectionDx + shootDirectionDy * shootDirectionDy);
             const normDx = magnitude > 0 ? shootDirectionDx / magnitude : 0;
             const normDy = magnitude > 0 ? shootDirectionDy / magnitude : 0;
-            playerBullets.push(new Bullet(this.x + this.width / 2 - 4, this.y + this.height / 2 - 4, normDx, normDy, true, '#A7F3D0', 8, 7, 'rect'));
+            playerBullets.push(new Bullet(this.x + this.width / 2 - 4, this.y + this.height / 2 - 4, normDx, normDy, true, '#22D3EE', 8, 7, 'rect'));
             playerShotTimer = playerBulletCooldown;
         }
     }
