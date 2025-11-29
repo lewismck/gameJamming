@@ -211,7 +211,13 @@ function showGameOverScreen() {
 
     // geminiAdviceOutput.textContent = "Pithy 'Game Over' text here...";
 
-    statsManager.saveGame(score, difficultyTimer); // Save stats
+    const saveResult = statsManager.saveGame(score, difficultyTimer); // Save stats
+    if (saveResult.newHighScore && saveResult.gamesPlayed > 1) {
+        document.getElementById('newHighScoreMessage').style.display = 'block';
+    } else {
+        document.getElementById('newHighScoreMessage').style.display = 'none';
+    }
+
     statsButton.style.display = 'inline-block'; // Show stats button
     // const prompt = `I just played a bullet hell game and scored ${score} points. The difficulty timer reached ${difficultyTimer}. Give me a short, quirky, encouraging, or philosophical game over message or a playful tip. Keep it under 30 words. Style: like a wise, slightly eccentric space sage.`;
     // callGeminiAPI(prompt, geminiAdviceOutput);
@@ -233,6 +239,7 @@ function showStartScreen() {
     // loreButton.style.display = 'inline-block'; 
     geminiAdviceOutput.style.display = 'none';
     messageOverlay.style.display = 'flex';
+    document.getElementById('newHighScoreMessage').style.display = 'none';
     instructionsOverlay.style.display = 'none';
     statsOverlay.style.display = 'none';
 

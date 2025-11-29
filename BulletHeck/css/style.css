@@ -200,6 +200,15 @@ canvas {
     box-shadow: 0 4px 6px rgba(0, 0, 0, 0.3);
 }
 
+.newHighScoreMessage {
+    display: none;
+    color: #FFD700;
+    font-weight: bold;
+    margin-top: 10px;
+    font-family: 'Press Start 2P', cursive;
+    text-shadow: 2px 2px #000;
+}
+
 .message-overlay button:hover,
 #instructionsOverlay button:hover,
 #statsOverlay button:hover,

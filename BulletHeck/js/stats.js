@@ -68,8 +68,10 @@ class StatsManager {
         this.allTimeStats.enemiesKilled += this.currentStats.enemiesKilled;
         this.allTimeStats.bossesKilled += this.currentStats.bossesKilled;
 
+        let newHighScore = false;
         if (finalScore > this.allTimeStats.highestScore) {
             this.allTimeStats.highestScore = finalScore;
+            newHighScore = true;
         }
 
         if (finalDifficulty > this.allTimeStats.maxDifficultyReached) {
@@ -77,6 +79,11 @@ class StatsManager {
         }
 
         this.saveStats();
+
+        return {
+            newHighScore: newHighScore,
+            gamesPlayed: this.allTimeStats.gamesPlayed
+        };
     }
 
     getStats() {
