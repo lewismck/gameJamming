@@ -82,8 +82,18 @@
                 <p>Power-Ups: <span id="statAllTimePowerUps">0</span></p>
             </div>
         </div>
-        <button id="resetStatsButton">Reset Stats</button>
+        <button id="resetStatsButton" class="warning-primary">Reset Stats</button>
         <button id="closeStatsButton">Close</button>
+    </div>
+
+    <div id="resetConfirmationOverlay" class="overlay-common" style="display: none;">
+        <h3>Reset Stats?</h3>
+        <p>Are you sure you want to reset your all-time stats?</p>
+        <p class="warning-text">This action cannot be undone.</p>
+        <div class="menu-buttons">
+            <button id="confirmResetButton" class="warning-primary">Heck yeah!</button>
+            <button id="cancelResetButton">No way!</button>
+        </div>
     </div>
 
     <!-- Scripts in dependency order -->

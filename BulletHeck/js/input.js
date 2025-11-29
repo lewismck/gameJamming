@@ -175,6 +175,9 @@ function processTouchInput() {
 function updateToggleTouchButtonText() {
     toggleTouchButton.textContent = showTouchControls ? "Hide Touch Controls" : "Show Touch Controls";
     touchControlsCanvas.style.display = showTouchControls ? 'block' : 'none';
+    messageText.innerHTML = showTouchControls
+        ? TOUCH_CONTROLS_TEXT
+        : WASD_CONTROLS_TEXT;
     resizeCanvas();
 }
 

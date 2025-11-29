@@ -183,7 +183,8 @@ canvas {
 
 .message-overlay button,
 #instructionsOverlay button,
-#statsOverlay button {
+#statsOverlay button,
+#resetConfirmationOverlay button {
     font-family: 'Press Start 2P', cursive;
     padding: 0.8rem 1.2rem;
     font-size: 0.85rem;
@@ -201,7 +202,8 @@ canvas {
 
 .message-overlay button:hover,
 #instructionsOverlay button:hover,
-#statsOverlay button:hover {
+#statsOverlay button:hover,
+#resetConfirmationOverlay button:hover {
     background-color: #67E8F9;
     transform: translateY(-2px);
     box-shadow: 0 6px 8px rgba(0, 0, 0, 0.4);
@@ -209,9 +211,21 @@ canvas {
 
 .message-overlay button:active,
 #instructionsOverlay button:active,
-#statsOverlay button:active {
+#statsOverlay button:active,
+#resetConfirmationOverlay button:active {
     transform: translateY(0);
     box-shadow: 0 2px 4px rgba(0, 0, 0, 0.3);
+}
+
+#resetConfirmationOverlay .warning-primary,
+#statsOverlay .warning-primary {
+    background-color: #F87171;
+    color: #FCE7F3;
+}
+
+#resetConfirmationOverlay .warning-primary:hover,
+#statsOverlay .warning-primary:hover {
+    background-color: #EC4899;
 }
 
 .message-overlay button.gemini-button {
@@ -233,6 +247,12 @@ canvas {
 #instructionsOverlay button.secondary-button:hover {
     background-color: #4B5563;
     border-color: #9CA3AF;
+}
+
+.warning-text {
+    color: #F87171;
+    font-size: 0.8rem;
+    margin-bottom: 1.5rem;
 }
 
 #closeStatsButton,

@@ -99,3 +99,8 @@ const shieldDuration = 600;
 const randomShieldSpawnInterval = 1800;
 const bossHealthMultiplier = 10;
 const bossBaseScore = 2000;
+
+
+//Game text
+const TOUCH_CONTROLS_TEXT = `<strong>Left Stick</strong> to Move, <strong>Right Stick</strong> to Shoot.<br>Survive the onslaught!`;
+const WASD_CONTROLS_TEXT = `<strong>WASD</strong> to Move, <strong>Arrow Keys</strong> to Shoot.<br>Survive the onslaught!`;

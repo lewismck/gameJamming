@@ -26,6 +26,10 @@ const statsButton = document.getElementById('statsButton');
 const resetStatsButton = document.getElementById('resetStatsButton');
 const closeStatsButton = document.getElementById('closeStatsButton');
 
+const resetConfirmationOverlay = document.getElementById('resetConfirmationOverlay');
+const confirmResetButton = document.getElementById('confirmResetButton');
+const cancelResetButton = document.getElementById('cancelResetButton');
+
 // Stats Elements
 const statLastScore = document.getElementById('statLastScore');
 const statLastKills = document.getElementById('statLastKills');
@@ -192,6 +196,7 @@ function updatePowerUpStatusDisplay() {
 
 function showGameOverScreen() {
     messageTitle.textContent = 'Game Over!';
+    updateToggleTouchButtonText();
     messageText.innerHTML = `Your final score: <strong>${score}</strong>. A difficulty of <strong>${difficultyTimer}</strong> reached. The void claims another...`;
     restartButton.textContent = 'Restart Game';
     restartButton.style.display = 'inline-block';
@@ -203,7 +208,7 @@ function showGameOverScreen() {
     messageOverlay.style.display = 'flex';
     gameCanvas.classList.remove('rainbow-border-active');
     gameCanvas.classList.remove('pan-shield-border-active');
-    updateToggleTouchButtonText();
+
     // geminiAdviceOutput.textContent = "Pithy 'Game Over' text here...";
 
     statsManager.saveGame(score, difficultyTimer); // Save stats
@@ -216,7 +221,9 @@ function showStartScreen() {
     gameRunning = false;
     gameOver = false;
     messageTitle.textContent = 'Bullet Heck';
-    messageText.innerHTML = `<strong>WASD</strong> to Move, <strong>Arrow Keys</strong> to Shoot.<br>Survive the onslaught!`;
+    // messageText.innerHTML = showTouchControls
+    //     ? TOUCH_CONTROLS_TEXT
+    //     : WASD_CONTROLS_TEXT;
     restartButton.textContent = 'Start Game';
     restartButton.style.display = 'inline-block';
     titleScreenButton.style.display = 'none';
@@ -560,10 +567,20 @@ statsButton.addEventListener('click', () => {
 });
 
 resetStatsButton.addEventListener('click', () => {
-    if (confirm("Are you sure you want to reset your all time stats? This cannot be undone.")) {
-        statsManager.resetAllTimeStats();
-        updateStatsUI();
-    }
+    resetConfirmationOverlay.style.display = 'flex';
+    statsOverlay.style.display = 'none'; // Hide stats overlay temporarily
+});
+
+confirmResetButton.addEventListener('click', () => {
+    statsManager.resetAllTimeStats();
+    updateStatsUI();
+    resetConfirmationOverlay.style.display = 'none';
+    statsOverlay.style.display = 'flex'; // Show stats overlay again
+});
+
+cancelResetButton.addEventListener('click', () => {
+    resetConfirmationOverlay.style.display = 'none';
+    statsOverlay.style.display = 'flex'; // Show stats overlay again
 });
 
 closeStatsButton.addEventListener('click', () => {
