@@ -360,6 +360,19 @@ function handleCollisions() {
             if (player.isCollidingWith(powerUp)) {
                 powerUp.active = false;
                 statsManager.track('powerUpsCollected', 1);
+
+                // Particle Burst
+                for (let i = 0; i < 15; i++) {
+                    particles.push(new Particle(
+                        powerUp.x + powerUp.width / 2,
+                        powerUp.y + powerUp.height / 2,
+                        (Math.random() - 0.5) * 5,
+                        (Math.random() - 0.5) * 5,
+                        powerUp.color,
+                        Math.random() * 3 + 2,
+                        45
+                    ));
+                }
                 if (powerUp.type === 'curtainShot') {
                     player.activateCurtainPowerUp();
                 } else if (powerUp.type === 'healthBoost') {

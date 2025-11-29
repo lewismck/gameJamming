@@ -8,19 +8,21 @@ class PowerUp extends GameObject {
         this.healthColor = '#4ADE80';
         this.shieldColor = '#60A5FA';
         this.speedY = 1;
+        this.pulseScale = 1;
     }
 
     update() {
         this.y += this.speedY;
+        this.animationTimer++;
+        this.pulseScale = 1 + Math.sin(this.animationTimer * 0.1) * 0.2; // Pulse effect
+
         if (this.type === 'curtainShot') {
-            this.animationTimer = (this.animationTimer + 1) % (this.rainbowColors.length * 10);
-            this.color = this.rainbowColors[Math.floor(this.animationTimer / 10)];
+            this.color = this.rainbowColors[Math.floor((this.animationTimer / 10) % this.rainbowColors.length)];
         } else if (this.type === 'healthBoost') {
             this.color = this.healthColor;
         } else if (this.type === 'shield') {
             this.color = this.shieldColor;
         }
-
 
         if (this.y > gameCanvasHeight + this.height) {
             this.active = false;
@@ -29,26 +31,46 @@ class PowerUp extends GameObject {
 
     draw(context) {
         if (!this.active) return;
-        context.fillStyle = this.color;
-        context.fillRect(this.x, this.y, this.width, this.height);
+        context.save();
+        context.translate(this.x + this.width / 2, this.y + this.height / 2);
+        context.scale(this.pulseScale, this.pulseScale);
+
+        // Glow Effect
+        context.shadowBlur = 15;
+        context.shadowColor = this.color;
 
         if (this.type === 'curtainShot') {
-            context.strokeStyle = 'rgba(255, 255, 255, 0.7)';
-            context.lineWidth = 2;
-            const pulseFactor = Math.abs(Math.sin(Date.now() / 200));
-            context.strokeRect(this.x - pulseFactor, this.y - pulseFactor, this.width + pulseFactor * 2, this.height + pulseFactor * 2);
-        } else if (this.type === 'healthBoost') {
-            context.fillStyle = 'white';
-            const barWidth = this.width / 5;
-            const barHeight = this.height * 0.6;
-            context.fillRect(this.x + this.width / 2 - barWidth / 2, this.y + this.height / 2 - barHeight / 2, barWidth, barHeight);
-            context.fillRect(this.x + this.width / 2 - barHeight / 2, this.y + this.height / 2 - barWidth / 2, barHeight, barWidth);
-        } else if (this.type === 'shield') {
-            context.strokeStyle = 'white';
-            context.lineWidth = 2;
+            // Rainbow Star/Diamond
+            context.fillStyle = this.color;
             context.beginPath();
-            context.arc(this.x + this.width / 2, this.y + this.height / 2, this.width * 0.35, 0, Math.PI * 2);
+            context.moveTo(0, -this.height / 2);
+            context.lineTo(this.width / 4, -this.height / 4);
+            context.lineTo(this.width / 2, 0);
+            context.lineTo(this.width / 4, this.height / 4);
+            context.lineTo(0, this.height / 2);
+            context.lineTo(-this.width / 4, this.height / 4);
+            context.lineTo(-this.width / 2, 0);
+            context.lineTo(-this.width / 4, -this.height / 4);
+            context.closePath();
+            context.fill();
+        } else if (this.type === 'healthBoost') {
+            // Glowing Cross/Heart
+            context.fillStyle = this.color;
+            const barWidth = this.width / 3;
+            context.fillRect(-barWidth / 2, -this.height / 2, barWidth, this.height);
+            context.fillRect(-this.width / 2, -barWidth / 2, this.width, barWidth);
+        } else if (this.type === 'shield') {
+            // Glowing Shield Orb
+            context.strokeStyle = this.color;
+            context.lineWidth = 3;
+            context.beginPath();
+            context.arc(0, 0, this.width / 2, 0, Math.PI * 2);
             context.stroke();
+            context.fillStyle = this.color;
+            context.globalAlpha = 0.3;
+            context.fill();
         }
+
+        context.restore();
     }
 }
