@@ -469,3 +469,16 @@ canvas {
         padding: 0.75rem;
     }
 }
+
+.instruction-item {
+    display: flex;
+    align-items: center;
+    gap: 10px;
+    margin-bottom: 10px;
+    font-size: 0.9rem;
+}
+
+.instruction-item canvas {
+    background-color: rgba(255, 255, 255, 0.1);
+    border-radius: 5px;
+}

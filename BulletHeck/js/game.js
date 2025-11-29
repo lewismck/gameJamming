@@ -614,4 +614,36 @@ window.addEventListener('resize', resizeCanvas);
 window.addEventListener('load', () => {
     showStartScreen();
     resizeCanvas();
+    drawInstructionIcons();
 });
+
+function drawInstructionIcons() {
+    const icons = [
+        { id: 'iconCurtain', type: 'curtainShot' },
+        { id: 'iconHealth', type: 'healthBoost' },
+        { id: 'iconShield', type: 'shield' }
+    ];
+
+    icons.forEach(iconData => {
+        const canvas = document.getElementById(iconData.id);
+        if (canvas) {
+            const ctx = canvas.getContext('2d');
+            // Create a dummy powerup centered in the canvas
+            // Canvas is 40x40, PowerUp size is 20x20
+            const p = new PowerUp(canvas.width / 2, canvas.height / 2, iconData.type);
+            // Override x/y to be centered properly because constructor takes top-left
+            p.x = canvas.width / 2 - p.width / 2;
+            p.y = canvas.height / 2 - p.height / 2;
+            p.active = true;
+
+            // Manually trigger a few updates to get some color/animation state if needed
+            // For curtainShot, we want a nice color, not just the first one
+            if (p.type === 'curtainShot') {
+                p.animationTimer = 20; // Skip a bit
+                p.update();
+            }
+
+            p.draw(ctx);
+        }
+    });
+}
