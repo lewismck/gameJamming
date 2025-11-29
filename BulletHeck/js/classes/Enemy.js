@@ -85,9 +85,15 @@ class Enemy extends GameObject {
         this.projectileColor = projectileColor;
         this.projectileShape = projectileShapeProp;
         this.projectileSpeed = projectileSpeed;
+
+        // Visual enhancements
+        this.pulseTimer = Math.random() * 100;
+        this.glowColor = color; // Use base color for glow
     }
     update() {
         this.age++;
+        this.pulseTimer++;
+
         if (this.type === 'boss') {
             this.rotationAngle += 0.01;
             this.x += this.speedX;
@@ -223,13 +229,19 @@ class Enemy extends GameObject {
     }
     draw(context) {
         if (!this.active) return;
+
+        context.save();
+
+        // Global Glow
+        context.shadowBlur = 5;
+        context.shadowColor = this.glowColor;
+
         context.fillStyle = this.color;
 
         const centerX = this.x + this.width / 2;
         const centerY = this.y + this.height / 2;
 
         if (this.type === 'boss') {
-            context.save();
             context.translate(centerX, centerY);
             // Main body
             context.beginPath();
@@ -242,12 +254,23 @@ class Enemy extends GameObject {
             context.beginPath();
             context.arc(0, 0, this.width / 3, 0, Math.PI * 2);
             context.fill();
+
+            // Counter-rotating ring
+            context.save();
+            context.rotate(-this.rotationAngle * 2);
+            context.strokeStyle = '#FCA5A5';
+            context.lineWidth = 2;
+            context.setLineDash([5, 5]);
+            context.beginPath();
+            context.arc(0, 0, this.width / 2.5, 0, Math.PI * 2);
+            context.stroke();
+            context.restore();
+
             // More rotating details
             for (let i = 0; i < 4; i++) {
                 context.rotate(Math.PI / 2);
                 context.fillRect(-this.width / 8, -this.width / 8, this.width / 4, this.width / 4);
             }
-            context.restore();
 
         } else if (this.shape === 'triangle') {
             context.beginPath();
@@ -260,37 +283,29 @@ class Enemy extends GameObject {
             context.fillRect(this.x, this.y, this.width, this.height);
         }
 
+        // Inner Details
         if (this.hitFlashTimer === 0 && this.type !== 'boss') {
-            const detailOffsetX = this.width * 0.25;
-            const detailOffsetY = this.height * 0.25;
-            const detailWidth = this.width * 0.5;
-            const detailHeight = this.height * 0.5;
-
             if (this.type === 'heavy') {
+                // Pulsing Core
+                const pulseScale = 1 + Math.sin(this.pulseTimer * 0.1) * 0.2;
+                const coreSize = this.width * 0.2 * pulseScale;
+
                 context.fillStyle = '#7E22CE';
-                if (this.shape === 'triangle') {
-                    context.beginPath();
-                    context.moveTo(this.x + this.width / 2, this.y + detailOffsetY * 0.5);
-                    context.lineTo(this.x + this.width - detailOffsetX * 0.5, this.y + this.height - detailOffsetY * 0.5);
-                    context.lineTo(this.x + detailOffsetX * 0.5, this.y + this.height - detailOffsetY * 0.5);
-                    context.closePath();
-                    context.fill();
-                } else {
-                    context.fillRect(this.x + detailOffsetX, this.y + detailOffsetY, detailWidth, detailHeight);
-                }
-            } else {
+                context.beginPath();
+                context.arc(centerX, centerY, coreSize / 2, 0, Math.PI * 2);
+                context.fill();
+            } else { // Default
+                // Scanning Eye
+                const eyeOffset = Math.sin(this.pulseTimer * 0.1) * (this.width * 0.2);
+                const eyeSize = this.width * 0.2;
+
                 context.fillStyle = '#EC4899';
-                if (this.shape === 'triangle') {
-                    context.beginPath();
-                    context.moveTo(this.x + this.width / 2, this.y + detailOffsetY * 0.8);
-                    context.lineTo(this.x + this.width - detailOffsetX * 0.8, this.y + this.height - detailOffsetY * 0.8);
-                    context.lineTo(this.x + detailOffsetX * 0.8, this.y + this.height - detailOffsetY * 0.8);
-                    context.closePath();
-                    context.fill();
-                } else {
-                    context.fillRect(this.x + detailOffsetX, this.y + detailOffsetY, detailWidth, detailHeight);
-                }
+                context.beginPath();
+                context.arc(centerX + eyeOffset, centerY, eyeSize / 2, 0, Math.PI * 2);
+                context.fill();
             }
         }
+
+        context.restore();
     }
 }
