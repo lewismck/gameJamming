@@ -188,7 +188,7 @@ function updatePowerUpStatusDisplay() {
         statusColor = "#60A5FA"; // Blue for shield status text
     } else if (player && player.hasCurtainPowerUp) {
         const timeLeft = Math.ceil(player.powerUpTimer / 60);
-        statusText = `PRIDE POWER: ${timeLeft}s`; // Generic name
+        statusText = `PRIDE POWER${player.hasOmniFire ? ' + OMNI' : ''}: ${timeLeft}s`; // Generic name
         statusColor = currentPrideFlagColors.length > 0 ? currentPrideFlagColors[0] : "#F472B6";
     }
     powerUpStatusDisplay.textContent = statusText;

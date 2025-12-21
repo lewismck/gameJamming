@@ -12,6 +12,9 @@ class Player extends GameObject {
         this.hasCurtainPowerUp = false;
         this.powerUpTimer = 0;
         this.powerUpDuration = 600;
+        this.hasOmniFire = false;
+        this.omniFireTimer = 0;
+        this.omniFireInterval = 30; // Auto-fire every 30 frames
         this.hasShield = false;
         this.shieldTimer = 0;
         this.shieldRadius = 40;
@@ -72,9 +75,44 @@ class Player extends GameObject {
         }
     }
 
+    performOmniFire() {
+        const directions = 8;
+        const startAngle = 0;
+        const angleStep = (Math.PI * 2) / directions;
+
+        for (let i = 0; i < directions; i++) {
+            const angle = startAngle + i * angleStep;
+            const dx = Math.cos(angle);
+            const dy = Math.sin(angle);
+
+            // Use same color logic as main weapon
+            const bulletColor = currentPrideFlagColors[nextPrideBulletColorIndex];
+            nextPrideBulletColorIndex = (nextPrideBulletColorIndex + 1) % currentPrideFlagColors.length;
+
+            playerBullets.push(new Bullet(
+                this.x + this.width / 2 - 3,
+                this.y + this.height / 2 - 3,
+                dx, dy,
+                true, // isPlayerBullet
+                bulletColor,
+                6, // size matches curtain shot
+                8, // speed matches curtain shot
+                'rect'
+            ));
+        }
+    }
+
     activateCurtainPowerUp() {
         this.hasCurtainPowerUp = true;
         this.powerUpTimer = this.powerUpDuration;
+
+        // 30% Chance to activate Omni-Fire
+        if (Math.random() < 0.30) {
+            this.hasOmniFire = true;
+        } else {
+            this.hasOmniFire = false;
+        }
+
         currentPrideFlagColors = ALL_PRIDE_FLAGS[Math.floor(Math.random() * ALL_PRIDE_FLAGS.length)];
         nextPrideBulletColorIndex = 0;
 
@@ -129,7 +167,9 @@ class Player extends GameObject {
         const gameCanvas = document.getElementById('gameCanvas');
         gameCanvas.classList.remove('rainbow-border-active');
         gameCanvas.classList.remove('pan-shield-border-active');
+        gameCanvas.classList.remove('pan-shield-border-active');
         this.hasCurtainPowerUp = false;
+        this.hasOmniFire = false;
         this.hasShield = false;
         updatePowerUpStatusDisplay();
         for (let i = 0; i < 50; i++) {
@@ -148,8 +188,18 @@ class Player extends GameObject {
 
             if (this.hasCurtainPowerUp) {
                 this.powerUpTimer--;
+
+                if (this.hasOmniFire) {
+                    this.omniFireTimer++;
+                    if (this.omniFireTimer >= this.omniFireInterval) {
+                        this.performOmniFire();
+                        this.omniFireTimer = 0;
+                    }
+                }
+
                 if (this.powerUpTimer <= 0) {
                     this.hasCurtainPowerUp = false;
+                    this.hasOmniFire = false;
                     const gameCanvas = document.getElementById('gameCanvas');
                     gameCanvas.classList.remove('rainbow-border-active');
                 }
