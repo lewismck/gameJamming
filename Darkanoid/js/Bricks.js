@@ -63,9 +63,19 @@ export class Bricks {
                     const hue = (r * 40) % 360;
                     ctx.beginPath();
                     ctx.rect(b.x, b.y, this.brickWidth, BRICK_HEIGHT);
-                    ctx.fillStyle = `hsl(${hue}, 70%, 50%)`;
+                    const color = `hsl(${hue}, 70%, 50%)`;
+
+                    // Glow effect
+                    ctx.shadowBlur = 10;
+                    ctx.shadowColor = color;
+
+                    ctx.fillStyle = color;
                     ctx.fill();
                     ctx.closePath();
+
+                    // Reset shadow
+                    ctx.shadowBlur = 0;
+                    ctx.shadowColor = 'transparent';
                 }
             }
         }
@@ -93,6 +103,8 @@ export class Bricks {
         let clearedCount = 0;
         let totalBricks = BRICK_ROW_COUNT * BRICK_COLUMN_COUNT;
 
+        let hitInfo = null;
+
         // First count active for allClear check later? 
         // Or just count collisions.
 
@@ -105,6 +117,14 @@ export class Bricks {
                         b.status = 0;
                         scoreIncrement++;
                         hit = true;
+
+                        // Capture hit info for explosion
+                        const hue = (r * 40) % 360;
+                        hitInfo = {
+                            x: b.x + this.brickWidth / 2,
+                            y: b.y + BRICK_HEIGHT / 2,
+                            color: `hsl(${hue}, 70%, 50%)`
+                        };
                     }
                 } else {
                     clearedCount++;
@@ -118,6 +138,6 @@ export class Bricks {
             allClear = true;
         }
 
-        return { hit, scoreIncrement, allClear };
+        return { hit, scoreIncrement, allClear, hitInfo };
     }
 }

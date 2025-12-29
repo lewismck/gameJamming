@@ -2,6 +2,7 @@ import { Input } from './Input.js';
 import { Paddle } from './Paddle.js';
 import { Ball } from './Ball.js';
 import { Bricks } from './Bricks.js';
+import { Particle } from './Particle.js';
 import { PADDLE_WIDTH, CANVAS_MIN_WIDTH, BALL_RADIUS } from './Config.js';
 
 export class Game {
@@ -36,6 +37,7 @@ export class Game {
         this.paddle = new Paddle(this.canvas);
         this.ball = new Ball(this.canvas);
         this.bricks = new Bricks(this.canvas);
+        this.particles = [];
 
         this._setupEvents();
 
@@ -191,11 +193,28 @@ export class Game {
         const collisionResult = this.bricks.checkCollision(this.ball);
         if (collisionResult.hit) {
             this.score += collisionResult.scoreIncrement;
+
+            // Spawn Particles
+            if (collisionResult.hitInfo) {
+                const { x, y, color } = collisionResult.hitInfo;
+                for (let i = 0; i < 8; i++) {
+                    this.particles.push(new Particle(x, y, color));
+                }
+            }
+
             if (collisionResult.allClear) {
                 this.bricks.reset();
                 this.resetBall();
             }
         }
+
+        // Update Particles
+        this.particles.forEach((p, index) => {
+            p.update();
+            if (p.life <= 0) {
+                this.particles.splice(index, 1);
+            }
+        });
 
         // Ball - Paddle/Floor Collision (Logic from script.js)
         // If ball is moving up, we usually don't need to check paddle/floor, 
@@ -232,6 +251,7 @@ export class Game {
         this.ctx.clearRect(0, 0, this.width, this.height);
 
         this.bricks.draw(this.ctx);
+        this.particles.forEach(p => p.draw(this.ctx));
         this.ball.drawTrajectory(this.ctx, this.bricks);
         this.ball.draw(this.ctx);
         this.paddle.draw(this.ctx);
