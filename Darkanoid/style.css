@@ -73,6 +73,22 @@ canvas {
     box-shadow: 0 0 10px rgba(0, 254, 255, 0.2);
 }
 
+.overlay button.settings-btn {
+    margin-top: 20px;
+    padding: 10px 30px;
+    font-size: 18px;
+    border-color: #aaa;
+    color: #aaa;
+    box-shadow: none;
+}
+
+.overlay button.settings-btn:hover {
+    border-color: #fff;
+    color: #fff;
+    background-color: transparent;
+    box-shadow: 0 0 10px rgba(255, 255, 255, 0.3);
+}
+
 .overlay button:hover {
     background-color: #00feff;
     color: #000;

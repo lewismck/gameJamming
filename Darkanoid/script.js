@@ -9,6 +9,8 @@ const restartButton = document.getElementById('restart-button');
 const btnAngleLeft = document.getElementById('btn-angle-left');
 const btnAngleRight = document.getElementById('btn-angle-right');
 const btnLaunch = document.getElementById('btn-launch');
+const toggleTouchStart = document.getElementById('toggle-touch-start');
+const toggleTouchOver = document.getElementById('toggle-touch-over');
 
 
 // Game constants
@@ -42,6 +44,8 @@ let score = 0;
 let lives = 3;
 let ballOnPaddle = true;
 let gameState = 'MENU'; // MENU, PLAYING, GAMEOVER
+let isTouchDevice = ('ontouchstart' in window) || (navigator.maxTouchPoints > 0);
+let touchControlsEnabled = isTouchDevice;
 
 
 // Bricks
@@ -73,6 +77,7 @@ btnLaunch.addEventListener('touchstart', (e) => {
 // Swipe handling
 let touchStartY = 0;
 document.addEventListener('touchstart', (e) => {
+    if (!touchControlsEnabled) return;
     touchStartY = e.changedTouches[0].clientY;
 }, { passive: false }); // touchMoveHandler is already attached to touchstart, so we just add another listener or we could merge them. 
 // Existing touchstart listener calls touchMoveHandler. Adding another is fine.
@@ -90,6 +95,22 @@ document.addEventListener('touchend', (e) => {
 
 startButton.addEventListener('click', startGame);
 restartButton.addEventListener('click', startGame);
+
+toggleTouchStart.addEventListener('click', toggleTouchControls);
+toggleTouchOver.addEventListener('click', toggleTouchControls);
+
+updateTouchToggleUI();
+
+function toggleTouchControls() {
+    touchControlsEnabled = !touchControlsEnabled;
+    updateTouchToggleUI();
+}
+
+function updateTouchToggleUI() {
+    const text = touchControlsEnabled ? "Touch Controls: ON" : "Touch Controls: OFF";
+    toggleTouchStart.innerText = text;
+    toggleTouchOver.innerText = text;
+}
 
 function startGame() {
     gameState = 'PLAYING';
@@ -172,6 +193,8 @@ function mouseMoveHandler(e) {
 }
 
 function touchMoveHandler(e) {
+    if (!touchControlsEnabled) return;
+
     // Allow default behavior for buttons (Start, Restart, Angle controls)
     if (e.target.tagName === 'BUTTON' || e.target.closest('button')) return;
 
@@ -223,7 +246,7 @@ function setupButtonEvents(btn, startAction, endAction) {
 }
 
 function toggleAngleButtons() {
-    if (gameState === 'PLAYING' && ballOnPaddle) {
+    if (gameState === 'PLAYING' && ballOnPaddle && touchControlsEnabled) {
         btnAngleLeft.style.display = 'flex';
         btnAngleRight.style.display = 'flex';
         btnLaunch.style.display = 'flex';
