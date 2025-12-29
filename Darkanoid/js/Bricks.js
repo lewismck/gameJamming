@@ -1,0 +1,123 @@
+import {
+    BRICK_ROW_COUNT,
+    BRICK_COLUMN_COUNT,
+    BRICK_PADDING,
+    BRICK_OFFSET_TOP,
+    BRICK_HEIGHT,
+    ALL_BRICKS_PADDING
+} from './Config.js';
+
+export class Bricks {
+    constructor(canvas) {
+        this.canvas = canvas;
+        this.bricks = [];
+        this.brickWidth = 0;
+        this.offsetLeft = 0;
+
+        this.setup();
+    }
+
+    setup() {
+        this.bricks = [];
+        for (let c = 0; c < BRICK_COLUMN_COUNT; c++) {
+            this.bricks[c] = [];
+            for (let r = 0; r < BRICK_ROW_COUNT; r++) {
+                this.bricks[c][r] = { x: 0, y: 0, status: 1 };
+            }
+        }
+    }
+
+    reset() {
+        for (let c = 0; c < BRICK_COLUMN_COUNT; c++) {
+            for (let r = 0; r < BRICK_ROW_COUNT; r++) {
+                this.bricks[c][r].status = 1;
+            }
+        }
+    }
+
+    resize() {
+        const totalPaddingBetween = (BRICK_COLUMN_COUNT - 1) * BRICK_PADDING;
+        const availableWidth = this.canvas.width - (2 * ALL_BRICKS_PADDING) - totalPaddingBetween;
+        this.brickWidth = Math.floor(availableWidth / BRICK_COLUMN_COUNT);
+
+        const totalRowWidth = (BRICK_COLUMN_COUNT * this.brickWidth) + totalPaddingBetween;
+        this.offsetLeft = (this.canvas.width - totalRowWidth) / 2;
+
+        // Recalculate positions
+        for (let c = 0; c < BRICK_COLUMN_COUNT; c++) {
+            for (let r = 0; r < BRICK_ROW_COUNT; r++) {
+                const brickX = c * (this.brickWidth + BRICK_PADDING) + this.offsetLeft;
+                const brickY = r * (BRICK_HEIGHT + BRICK_PADDING) + BRICK_OFFSET_TOP;
+                this.bricks[c][r].x = brickX;
+                this.bricks[c][r].y = brickY;
+            }
+        }
+    }
+
+    draw(ctx) {
+        // Ensure positions are up to date (resize usually called on event, but safe to trust stored x/y if updated)
+        for (let c = 0; c < BRICK_COLUMN_COUNT; c++) {
+            for (let r = 0; r < BRICK_ROW_COUNT; r++) {
+                if (this.bricks[c][r].status === 1) {
+                    const b = this.bricks[c][r];
+                    const hue = (r * 40) % 360;
+                    ctx.beginPath();
+                    ctx.rect(b.x, b.y, this.brickWidth, BRICK_HEIGHT);
+                    ctx.fillStyle = `hsl(${hue}, 70%, 50%)`;
+                    ctx.fill();
+                    ctx.closePath();
+                }
+            }
+        }
+    }
+
+    // Helper for Ball trajectory
+    isBrickAt(x, y) {
+        for (let c = 0; c < BRICK_COLUMN_COUNT; c++) {
+            for (let r = 0; r < BRICK_ROW_COUNT; r++) {
+                const b = this.bricks[c][r];
+                if (b.status === 1) {
+                    if (x > b.x && x < b.x + this.brickWidth && y > b.y && y < b.y + BRICK_HEIGHT) {
+                        return true;
+                    }
+                }
+            }
+        }
+        return false;
+    }
+
+    checkCollision(ball) {
+        let hit = false;
+        let scoreIncrement = 0;
+        let allClear = false;
+        let clearedCount = 0;
+        let totalBricks = BRICK_ROW_COUNT * BRICK_COLUMN_COUNT;
+
+        // First count active for allClear check later? 
+        // Or just count collisions.
+
+        for (let c = 0; c < BRICK_COLUMN_COUNT; c++) {
+            for (let r = 0; r < BRICK_ROW_COUNT; r++) {
+                const b = this.bricks[c][r];
+                if (b.status === 1) {
+                    if (ball.x > b.x && ball.x < b.x + this.brickWidth && ball.y > b.y && ball.y < b.y + BRICK_HEIGHT) {
+                        ball.dy = -ball.dy;
+                        b.status = 0;
+                        scoreIncrement++;
+                        hit = true;
+                    }
+                } else {
+                    clearedCount++;
+                }
+            }
+        }
+
+        // This logic is slightly flawed because it counts already cleared bricks + just cleared one.
+        // We need to know if ALL are cleared.
+        if (clearedCount + scoreIncrement === totalBricks) {
+            allClear = true;
+        }
+
+        return { hit, scoreIncrement, allClear };
+    }
+}

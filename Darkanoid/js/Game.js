@@ -1,0 +1,215 @@
+import { Input } from './Input.js';
+import { Paddle } from './Paddle.js';
+import { Ball } from './Ball.js';
+import { Bricks } from './Bricks.js';
+import { CANVAS_MIN_WIDTH, BALL_RADIUS } from './Config.js';
+
+export class Game {
+    constructor() {
+        this.canvas = document.getElementById('gameCanvas');
+        this.ctx = this.canvas.getContext('2d');
+
+        // UI Elements
+        this.startMenu = document.getElementById('start-menu');
+        this.gameOverScreen = document.getElementById('game-over-screen');
+        this.finalScoreElement = document.getElementById('final-score');
+        this.startButton = document.getElementById('start-button');
+        this.restartButton = document.getElementById('restart-button');
+        this.toggleTouchStart = document.getElementById('toggle-touch-start');
+        this.toggleTouchOver = document.getElementById('toggle-touch-over');
+
+        // Mobile/Touch UI
+        this.btnAngleLeft = document.getElementById('btn-angle-left');
+        this.btnAngleRight = document.getElementById('btn-angle-right');
+        this.btnLaunch = document.getElementById('btn-launch');
+
+        // State
+        this.width = this.canvas.width;
+        this.height = this.canvas.height;
+        this.gameState = 'MENU'; // MENU, PLAYING, GAMEOVER
+        this.score = 0;
+        this.lives = 3;
+
+        // Components
+        this.input = new Input(this.canvas);
+        this.paddle = new Paddle(this.canvas);
+        this.ball = new Ball(this.canvas);
+        this.bricks = new Bricks(this.canvas);
+
+        this._setupEvents();
+
+        // Initial Resize
+        this.resize();
+    }
+
+    _setupEvents() {
+        this.startButton.addEventListener('click', () => this.startGame());
+        this.restartButton.addEventListener('click', () => this.startGame());
+
+        const toggleHandler = () => {
+            const enabled = this.input.toggleTouchControls();
+            this.updateTouchToggleUI(enabled);
+        };
+        this.toggleTouchStart.addEventListener('click', toggleHandler);
+        this.toggleTouchOver.addEventListener('click', toggleHandler);
+
+        // Setup angle buttons via Input helper
+        this.input.bindButton(this.btnAngleLeft, 'state', 'a');
+        this.input.bindButton(this.btnAngleRight, 'state', 'd');
+        this.input.bindButton(this.btnLaunch, 'click', () => {
+            this.ball.onPaddle = false;
+        });
+
+        // Setup swipe/launch callbacks
+        this.input.onSwipeUp = () => {
+            if (this.ball.onPaddle) this.ball.onPaddle = false;
+        };
+        this.input.onLaunch = () => {
+            if (this.ball.onPaddle) this.ball.onPaddle = false;
+        };
+
+        this.updateTouchToggleUI(this.input.touchControlsEnabled);
+    }
+
+    updateTouchToggleUI(enabled) {
+        const text = enabled ? "Touch Controls: ON" : "Touch Controls: OFF";
+        this.toggleTouchStart.innerText = text;
+        this.toggleTouchOver.innerText = text;
+    }
+
+    startGame() {
+        this.gameState = 'PLAYING';
+        this.startMenu.style.display = 'none';
+        this.gameOverScreen.style.display = 'none';
+        this.score = 0;
+        this.lives = 3;
+
+        this.bricks.reset();
+        this.paddle.reset();
+        this.ball.reset();
+
+        // Start Loop
+        this.loop();
+    }
+
+    gameOver() {
+        this.gameState = 'GAMEOVER';
+        this.finalScoreElement.innerText = 'Final Score: ' + this.score;
+        this.gameOverScreen.style.display = 'flex';
+        this.updateMobileControlsUI();
+    }
+
+    updateMobileControlsUI() {
+        if (this.gameState === 'PLAYING' && this.ball.onPaddle && this.input.touchControlsEnabled) {
+            this.btnAngleLeft.style.display = 'flex';
+            this.btnAngleRight.style.display = 'flex';
+            this.btnLaunch.style.display = 'flex';
+        } else {
+            this.btnAngleLeft.style.display = 'none';
+            this.btnAngleRight.style.display = 'none';
+            this.btnLaunch.style.display = 'none';
+        }
+    }
+
+    resetBall() {
+        this.ball.reset();
+        this.paddle.reset();
+    }
+
+    resize() {
+        const container = document.getElementById('game-container');
+        if (!container) return; // safety
+
+        const containerWidth = container.clientWidth;
+        const containerHeight = container.clientHeight;
+
+        this.canvas.width = Math.max(containerWidth, CANVAS_MIN_WIDTH);
+        this.canvas.height = containerHeight;
+
+        this.width = this.canvas.width;
+        this.height = this.canvas.height;
+
+        this.bricks.resize();
+
+        // Keep paddle safe
+        if (this.paddle.x > this.width - this.paddle.width) {
+            this.paddle.x = this.width - this.paddle.width;
+        }
+
+        // If ball on paddle, sync
+        if (this.ball.onPaddle) {
+            this.ball.x = this.paddle.x + this.paddle.width / 2;
+        }
+    }
+
+    update() {
+        if (this.gameState !== 'PLAYING') return;
+
+        this.paddle.update(this.input);
+        this.ball.update(this.paddle, this.input);
+
+        // Bricks Collision
+        const collisionResult = this.bricks.checkCollision(this.ball);
+        if (collisionResult.hit) {
+            this.score += collisionResult.scoreIncrement;
+            if (collisionResult.allClear) {
+                this.bricks.reset();
+                this.resetBall();
+            }
+        }
+
+        // Ball - Paddle/Floor Collision (Logic from script.js)
+        // If ball is moving up, we usually don't need to check paddle/floor, 
+        // but let's just check based on Y.
+        if (this.ball.y + this.ball.dy > this.height - BALL_RADIUS) {
+            // Check paddle
+            if (this.ball.x > this.paddle.x && this.ball.x < this.paddle.x + this.paddle.width) {
+                // Hit paddle
+                let hitPoint = this.ball.x - (this.paddle.x + this.paddle.width / 2);
+                hitPoint = hitPoint / (this.paddle.width / 2);
+
+                this.ball.dx = hitPoint * 6;
+                this.ball.dy = -this.ball.dy;
+            } else {
+                // Hit floor
+                this.lives--;
+                this.canvas.classList.add('damage-flash');
+                setTimeout(() => {
+                    this.canvas.classList.remove('damage-flash');
+                }, 500);
+
+                if (this.lives <= 0) {
+                    this.gameOver();
+                } else {
+                    this.resetBall();
+                }
+            }
+        }
+    }
+
+    draw() {
+        if (this.gameState !== 'PLAYING') return;
+
+        this.ctx.clearRect(0, 0, this.width, this.height);
+
+        this.bricks.draw(this.ctx);
+        this.ball.drawTrajectory(this.ctx, this.bricks);
+        this.ball.draw(this.ctx);
+        this.paddle.draw(this.ctx);
+
+        // UI
+        this.ctx.font = '16px Arial';
+        this.ctx.fillStyle = '#fff';
+        this.ctx.fillText('Score: ' + this.score, 8, 20);
+        this.ctx.fillText('Lives: ' + this.lives, this.width - 65, 20);
+
+        this.updateMobileControlsUI();
+    }
+
+    loop() {
+        if (this.gameState !== 'PLAYING') return;
+        this.update();
+        this.draw();
+        requestAnimationFrame(() => this.loop());
+    }
+}
