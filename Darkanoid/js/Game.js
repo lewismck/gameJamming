@@ -31,6 +31,7 @@ export class Game {
         this.gameState = 'MENU'; // MENU, PLAYING, GAMEOVER
         this.score = 0;
         this.lives = 3;
+        this.combo = 0;
 
         // Components
         this.input = new Input(this.canvas);
@@ -124,6 +125,7 @@ export class Game {
         this.gameOverScreen.style.display = 'none';
         this.score = 0;
         this.lives = 3;
+        this.combo = 0;
 
         this.bricks.reset();
         this.paddle.reset();
@@ -192,7 +194,12 @@ export class Game {
         // Bricks Collision
         const collisionResult = this.bricks.checkCollision(this.ball);
         if (collisionResult.hit) {
-            this.score += collisionResult.scoreIncrement;
+            // Handle potentially multiple bricks hit in one frame (though unlikely with simple physics)
+            // If scoreIncrement > 1, treating them as sequential combo hits.
+            for (let i = 0; i < collisionResult.scoreIncrement; i++) {
+                this.combo++;
+                this.score += this.combo;
+            }
 
             // Spawn Particles
             if (collisionResult.hitInfo) {
@@ -223,6 +230,7 @@ export class Game {
             // Check paddle
             if (this.ball.x > this.paddle.x && this.ball.x < this.paddle.x + this.paddle.width) {
                 // Hit paddle
+                this.combo = 0; // Reset combo
                 let hitPoint = this.ball.x - (this.paddle.x + this.paddle.width / 2);
                 hitPoint = hitPoint / (this.paddle.width / 2);
 
@@ -240,6 +248,7 @@ export class Game {
                     this.gameOver();
                 } else {
                     this.resetBall();
+                    this.combo = 0; // Reset combo on life loss
                 }
             }
         }
