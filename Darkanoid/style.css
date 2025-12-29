@@ -15,12 +15,17 @@ body {
     width: 100%;
     /* Remove max-width to allow full width */
     /* Remove aspect-ratio to allow filling the screen */
-    height: calc(100vh - 150px);
+    height: calc(100vh - 195px);
     /* Reserve space for controls/swipe at bottom */
     margin: 0;
     display: flex;
     justify-content: center;
     /* Center canvas if it ends up smaller, though we aim to fill */
+}
+
+#info-text {
+    display: flex;
+    justify-content: center;
 }
 
 
