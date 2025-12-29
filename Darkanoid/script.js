@@ -28,8 +28,11 @@ const HUE_STEP = 360 / BRICK_ROW_COUNT;
 let paddleX = (canvas.width - PADDLE_WIDTH) / 2;
 let rightPressed = false;
 let leftPressed = false;
+let aPressed = false;
+let dPressed = false;
 let x = canvas.width / 2;
 let y = canvas.height - PADDLE_HEIGHT - BALL_RADIUS;
+let launchAngle = -45 * (Math.PI / 180); // -45 degrees in radians
 let dx = 4;
 let dy = -4;
 let score = 0;
@@ -85,8 +88,12 @@ function resetBall() {
     paddleX = (canvas.width - PADDLE_WIDTH) / 2;
     x = paddleX + PADDLE_WIDTH / 2;
     y = canvas.height - PADDLE_HEIGHT - BALL_RADIUS;
-    dx = 4;
-    dy = -4;
+
+    // Reset angle
+    launchAngle = -45 * (Math.PI / 180);
+    const speed = Math.sqrt(4 * 4 + 4 * 4);
+    dx = speed * Math.cos(launchAngle);
+    dy = speed * Math.sin(launchAngle);
 }
 
 
@@ -98,6 +105,10 @@ function keyDownHandler(e) {
     } else if (e.code === 'Space' || e.key === ' ') {
         ballOnPaddle = false;
         e.preventDefault();
+    } else if (e.key === 'a' || e.key === 'A') {
+        aPressed = true;
+    } else if (e.key === 'd' || e.key === 'D') {
+        dPressed = true;
     }
 }
 
@@ -106,6 +117,10 @@ function keyUpHandler(e) {
         rightPressed = false;
     } else if (e.key === 'Left' || e.key === 'ArrowLeft') {
         leftPressed = false;
+    } else if (e.key === 'a' || e.key === 'A') {
+        aPressed = false;
+    } else if (e.key === 'd' || e.key === 'D') {
+        dPressed = false;
     }
 }
 
@@ -299,6 +314,26 @@ function draw() {
     }
 
     if (ballOnPaddle) {
+        // Adjust launch angle
+        if (aPressed) {
+            launchAngle -= 2 * (Math.PI / 180); // Move left (more negative) is counter-intuitive if 0 is right. 
+            // 0 is Right. -90 is Up. -180 is Left.
+            // Move Left means towards -180. Decreasing value.
+        } else if (dPressed) {
+            launchAngle += 2 * (Math.PI / 180); // Move Right means towards 0. Increasing value.
+        }
+
+        // Clamp angle (-170 to -10 degrees)
+        const minAngle = -170 * (Math.PI / 180);
+        const maxAngle = -10 * (Math.PI / 180);
+        if (launchAngle < minAngle) launchAngle = minAngle;
+        if (launchAngle > maxAngle) launchAngle = maxAngle;
+
+        // Update launch vector
+        const speed = Math.sqrt(4 * 4 + 4 * 4); // approx 5.65. Original dx=4, dy=-4.
+        dx = speed * Math.cos(launchAngle);
+        dy = speed * Math.sin(launchAngle);
+
         x = paddleX + PADDLE_WIDTH / 2;
         y = canvas.height - PADDLE_HEIGHT - BALL_RADIUS;
     } else {
