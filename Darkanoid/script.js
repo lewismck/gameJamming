@@ -6,6 +6,8 @@ const gameOverScreen = document.getElementById('game-over-screen');
 const finalScoreElement = document.getElementById('final-score');
 const startButton = document.getElementById('start-button');
 const restartButton = document.getElementById('restart-button');
+const btnAngleLeft = document.getElementById('btn-angle-left');
+const btnAngleRight = document.getElementById('btn-angle-right');
 
 
 // Game constants
@@ -54,6 +56,14 @@ for (let c = 0; c < BRICK_COLUMN_COUNT; c++) {
 document.addEventListener('keydown', keyDownHandler, false);
 document.addEventListener('keyup', keyUpHandler, false);
 document.addEventListener('mousemove', mouseMoveHandler, false);
+// Touch events for paddle
+document.addEventListener('touchmove', touchMoveHandler, { passive: false });
+document.addEventListener('touchstart', touchMoveHandler, { passive: false });
+
+// Button events
+setupButtonEvents(btnAngleLeft, () => { aPressed = true; }, () => { aPressed = false; });
+setupButtonEvents(btnAngleRight, () => { dPressed = true; }, () => { dPressed = false; });
+
 startButton.addEventListener('click', startGame);
 restartButton.addEventListener('click', startGame);
 
@@ -131,6 +141,46 @@ function mouseMoveHandler(e) {
         // Clamp paddle to canvas
         if (paddleX < 0) paddleX = 0;
         if (paddleX + PADDLE_WIDTH > canvas.width) paddleX = canvas.width - PADDLE_WIDTH;
+    }
+}
+
+function touchMoveHandler(e) {
+    if (e.target.classList.contains('angle-btn')) return; // Don't move paddle if touching buttons
+
+    e.preventDefault(); // Prevent scrolling
+    const relativeX = e.touches[0].clientX - canvas.offsetLeft;
+    if (relativeX > 0 && relativeX < canvas.width) {
+        paddleX = relativeX - PADDLE_WIDTH / 2;
+        // Clamp paddle to canvas
+        if (paddleX < 0) paddleX = 0;
+        if (paddleX + PADDLE_WIDTH > canvas.width) paddleX = canvas.width - PADDLE_WIDTH;
+    }
+}
+
+function setupButtonEvents(btn, startAction, endAction) {
+    const start = (e) => {
+        e.preventDefault();
+        startAction();
+    };
+    const end = (e) => {
+        e.preventDefault();
+        endAction();
+    };
+
+    btn.addEventListener('mousedown', start);
+    btn.addEventListener('mouseup', end);
+    btn.addEventListener('mouseleave', end);
+    btn.addEventListener('touchstart', start);
+    btn.addEventListener('touchend', end);
+}
+
+function toggleAngleButtons() {
+    if (gameState === 'PLAYING' && ballOnPaddle) {
+        btnAngleLeft.style.display = 'flex';
+        btnAngleRight.style.display = 'flex';
+    } else {
+        btnAngleLeft.style.display = 'none';
+        btnAngleRight.style.display = 'none';
     }
 }
 
@@ -263,6 +313,7 @@ function collisionDetection() {
 }
 
 function draw() {
+    toggleAngleButtons();
     if (gameState !== 'PLAYING') return;
 
     ctx.clearRect(0, 0, canvas.width, canvas.height);
@@ -348,7 +399,4 @@ function draw() {
 ctx.clearRect(0, 0, canvas.width, canvas.height);
 drawBricks(); // Show bricks in interactions for visual interest? Or just black screen.
 drawPaddle(); // Show paddle
-// But since game state is MENU, draw() won't loop. We need to manually invoke draw once or just let the CSS background handle it. 
-// Actually, let's just leave the canvas black or drawn once.
-// We'll call draw() from startGame.
 

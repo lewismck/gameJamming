@@ -96,3 +96,35 @@ canvas {
 .damage-flash {
     animation: flash-red 0.5s ease-in-out;
 }
+
+/* Angle Control Buttons */
+.angle-btn {
+    position: absolute;
+    bottom: 20px;
+    width: 60px;
+    height: 60px;
+    background-color: rgba(0, 0, 0, 0.5);
+    color: #fff;
+    border: 2px solid #fff;
+    border-radius: 8px;
+    font-size: 24px;
+    cursor: pointer;
+    z-index: 20;
+    display: flex;
+    justify-content: center;
+    align-items: center;
+    user-select: none;
+    touch-action: manipulation;
+}
+
+.angle-btn:active {
+    background-color: rgba(255, 255, 255, 0.3);
+}
+
+#btn-angle-left {
+    left: 20px;
+}
+
+#btn-angle-right {
+    right: 20px;
+}
