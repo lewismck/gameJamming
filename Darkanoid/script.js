@@ -135,7 +135,10 @@ function keyUpHandler(e) {
 }
 
 function mouseMoveHandler(e) {
-    const relativeX = e.clientX - canvas.offsetLeft;
+    const rect = canvas.getBoundingClientRect();
+    const scaleX = canvas.width / rect.width;
+    const relativeX = (e.clientX - rect.left) * scaleX;
+
     if (relativeX > 0 && relativeX < canvas.width) {
         paddleX = relativeX - PADDLE_WIDTH / 2;
         // Clamp paddle to canvas
@@ -149,13 +152,33 @@ function touchMoveHandler(e) {
     if (e.target.tagName === 'BUTTON' || e.target.closest('button')) return;
 
     e.preventDefault(); // Prevent scrolling
-    const relativeX = e.touches[0].clientX - canvas.offsetLeft;
-    if (relativeX > 0 && relativeX < canvas.width) {
-        paddleX = relativeX - PADDLE_WIDTH / 2;
-        // Clamp paddle to canvas
-        if (paddleX < 0) paddleX = 0;
-        if (paddleX + PADDLE_WIDTH > canvas.width) paddleX = canvas.width - PADDLE_WIDTH;
-    }
+
+    const rect = canvas.getBoundingClientRect();
+    const scaleX = canvas.width / rect.width;
+
+    // Use first touch
+    const touchX = e.touches[0].clientX;
+    const relativeX = (touchX - rect.left) * scaleX;
+
+    // Allow swiping outside the canvas horizontally to still control paddle? 
+    // The request said "swipe left and right", implying maybe anywhere?
+    // But aligning logic usually expects it to be somewhat relative to the game.
+    // However, if we clamp the paddle movement logic, we can accept 'relativeX' even if it's slightly outside, 
+    // though the 'if' condition below restricts it.
+    // The user asked "fit the canvas into as much... allow some space below... for player to swipe".
+    // This implies they might swipe BELOW the canvas.
+    // If they swipe below, 'touchX' is valid, 'rect.left' is valid.
+    // We should allow control even if 'relativeX' is technically outside?
+    // Current logic: if (relativeX > 0 && relativeX < canvas.width)
+    // If user swipes far left/right, paddle stops. That's fine.
+
+    // Let's remove the strict bounds check for INPUT, but rely on paddle clamping.
+    // This makes it feel more responsive if you drift slightly off edge.
+
+    paddleX = relativeX - PADDLE_WIDTH / 2;
+    // Clamp paddle to canvas
+    if (paddleX < 0) paddleX = 0;
+    if (paddleX + PADDLE_WIDTH > canvas.width) paddleX = canvas.width - PADDLE_WIDTH;
 }
 
 function setupButtonEvents(btn, startAction, endAction) {

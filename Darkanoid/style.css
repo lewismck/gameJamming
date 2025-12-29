@@ -12,8 +12,12 @@ body {
 
 #game-container {
     position: relative;
-    width: 800px;
-    height: 600px;
+    width: 100%;
+    max-width: 800px;
+    aspect-ratio: 4/3;
+    max-height: 80vh;
+    margin-bottom: 20vh;
+    /* Space for swiping below */
 }
 
 
@@ -100,9 +104,10 @@ canvas {
 /* Angle Control Buttons */
 .angle-btn {
     position: absolute;
-    bottom: 20px;
-    width: 60px;
-    height: 60px;
+    bottom: 5%;
+    width: 8%;
+    height: auto;
+    aspect-ratio: 1;
     background-color: rgba(0, 0, 0, 0.5);
     color: #fff;
     border: 2px solid #fff;
