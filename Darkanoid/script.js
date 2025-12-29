@@ -145,7 +145,8 @@ function mouseMoveHandler(e) {
 }
 
 function touchMoveHandler(e) {
-    if (e.target.classList.contains('angle-btn')) return; // Don't move paddle if touching buttons
+    // Allow default behavior for buttons (Start, Restart, Angle controls)
+    if (e.target.tagName === 'BUTTON' || e.target.closest('button')) return;
 
     e.preventDefault(); // Prevent scrolling
     const relativeX = e.touches[0].clientX - canvas.offsetLeft;
