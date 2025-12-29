@@ -8,6 +8,7 @@ const startButton = document.getElementById('start-button');
 const restartButton = document.getElementById('restart-button');
 const btnAngleLeft = document.getElementById('btn-angle-left');
 const btnAngleRight = document.getElementById('btn-angle-right');
+const btnLaunch = document.getElementById('btn-launch');
 
 
 // Game constants
@@ -63,6 +64,29 @@ document.addEventListener('touchstart', touchMoveHandler, { passive: false });
 // Button events
 setupButtonEvents(btnAngleLeft, () => { aPressed = true; }, () => { aPressed = false; });
 setupButtonEvents(btnAngleRight, () => { dPressed = true; }, () => { dPressed = false; });
+btnLaunch.addEventListener('click', () => { ballOnPaddle = false; });
+btnLaunch.addEventListener('touchstart', (e) => {
+    e.preventDefault();
+    ballOnPaddle = false;
+});
+
+// Swipe handling
+let touchStartY = 0;
+document.addEventListener('touchstart', (e) => {
+    touchStartY = e.changedTouches[0].clientY;
+}, { passive: false }); // touchMoveHandler is already attached to touchstart, so we just add another listener or we could merge them. 
+// Existing touchstart listener calls touchMoveHandler. Adding another is fine.
+
+document.addEventListener('touchend', (e) => {
+    if (!ballOnPaddle) return;
+    const touchEndY = e.changedTouches[0].clientY;
+    const deltaY = touchEndY - touchStartY;
+
+    // Swipe UP (negative delta)
+    if (deltaY < -50) { // Threshold 50px
+        ballOnPaddle = false;
+    }
+}, { passive: false });
 
 startButton.addEventListener('click', startGame);
 restartButton.addEventListener('click', startGame);
@@ -202,9 +226,11 @@ function toggleAngleButtons() {
     if (gameState === 'PLAYING' && ballOnPaddle) {
         btnAngleLeft.style.display = 'flex';
         btnAngleRight.style.display = 'flex';
+        btnLaunch.style.display = 'flex';
     } else {
         btnAngleLeft.style.display = 'none';
         btnAngleRight.style.display = 'none';
+        btnLaunch.style.display = 'none';
     }
 }
 
