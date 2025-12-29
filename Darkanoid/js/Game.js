@@ -2,7 +2,7 @@ import { Input } from './Input.js';
 import { Paddle } from './Paddle.js';
 import { Ball } from './Ball.js';
 import { Bricks } from './Bricks.js';
-import { CANVAS_MIN_WIDTH, BALL_RADIUS } from './Config.js';
+import { PADDLE_WIDTH, CANVAS_MIN_WIDTH, BALL_RADIUS } from './Config.js';
 
 export class Game {
     constructor() {
@@ -17,6 +17,7 @@ export class Game {
         this.restartButton = document.getElementById('restart-button');
         this.toggleTouchStart = document.getElementById('toggle-touch-start');
         this.toggleTouchOver = document.getElementById('toggle-touch-over');
+        this.difficultyButtons = document.querySelectorAll('.difficulty-btn');
 
         // Mobile/Touch UI
         this.btnAngleLeft = document.getElementById('btn-angle-left');
@@ -46,6 +47,13 @@ export class Game {
         this.startButton.addEventListener('click', () => this.startGame());
         this.restartButton.addEventListener('click', () => this.startGame());
 
+        // Difficulty Selection
+        this.difficultyButtons.forEach(btn => {
+            btn.addEventListener('click', () => {
+                this.setDifficulty(btn.dataset.diff);
+            });
+        });
+
         const toggleHandler = () => {
             const enabled = this.input.toggleTouchControls();
             this.updateTouchToggleUI(enabled);
@@ -69,6 +77,37 @@ export class Game {
         };
 
         this.updateTouchToggleUI(this.input.touchControlsEnabled);
+    }
+
+    setDifficulty(level) {
+        // Styling
+        this.difficultyButtons.forEach(btn => {
+            if (btn.dataset.diff === level) {
+                btn.classList.add('selected');
+            } else {
+                btn.classList.remove('selected');
+            }
+        });
+
+        let speedMult = 1.0;
+        let paddleW = PADDLE_WIDTH;
+
+        if (level === 'fast') {
+            speedMult = 1.4;
+        } else if (level === 'hardcore') {
+            speedMult = 1.4;
+            paddleW = PADDLE_WIDTH * 0.7;
+        }
+
+        this.ball.setSpeedMultiplier(speedMult);
+        this.ball.reset(); // Apply speed
+
+        this.paddle.setWidth(paddleW);
+        this.paddle.reset(); // Recenter
+
+        if (this.ball.onPaddle) {
+            this.ball.x = this.paddle.x + this.paddle.width / 2;
+        }
     }
 
     updateTouchToggleUI(enabled) {

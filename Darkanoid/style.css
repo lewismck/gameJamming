@@ -105,6 +105,40 @@ canvas {
     box-shadow: 0 0 20px rgba(0, 254, 255, 0.6);
 }
 
+#difficulty-selection {
+    /* bottons in a row */
+    display: flex;
+    justify-content: center;
+    padding-bottom: 20px;
+}
+
+#difficulty-selection .difficulty-btn {
+    padding: 10px 20px;
+    font-size: 18px;
+    margin: 0 10px;
+    border-color: #555;
+    color: #888;
+    box-shadow: none;
+}
+
+#difficulty-selection .difficulty-btn:hover {
+    border-color: #fff;
+    color: #fff;
+    background-color: transparent;
+    box-shadow: 0 0 10px rgba(255, 255, 255, 0.3);
+}
+
+#difficulty-selection .difficulty-btn.selected {
+    border-color: #00feff;
+    color: #00feff;
+    box-shadow: 0 0 10px rgba(0, 254, 255, 0.2);
+}
+
+#difficulty-selection .difficulty-btn.selected:hover {
+    background-color: #00feff;
+    color: #000;
+}
+
 
 @keyframes flash-red {
     0% {

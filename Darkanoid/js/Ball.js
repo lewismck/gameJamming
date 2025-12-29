@@ -4,13 +4,18 @@ export class Ball {
     constructor(canvas) {
         this.canvas = canvas;
         this.radius = BALL_RADIUS;
+        this.launchSpeedMultiplier = 1.0;
         this.reset();
+    }
+
+    setSpeedMultiplier(multiplier) {
+        this.launchSpeedMultiplier = multiplier;
     }
 
     reset() {
         this.onPaddle = true;
         this.launchAngle = -45 * (Math.PI / 180);
-        this.speed = Math.sqrt(4 * 4 + 4 * 4); // approx 5.65
+        this.speed = Math.sqrt(4 * 4 + 4 * 4) * this.launchSpeedMultiplier; // Base speed approx 5.65
         this.dx = this.speed * Math.cos(this.launchAngle);
         this.dy = this.speed * Math.sin(this.launchAngle);
         this.x = 0; // Set by update when on paddle

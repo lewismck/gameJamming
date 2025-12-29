@@ -8,6 +8,10 @@ export class Paddle {
         this.x = (this.canvas.width - this.width) / 2;
     }
 
+    setWidth(newWidth) {
+        this.width = newWidth;
+    }
+
     reset() {
         this.x = (this.canvas.width - this.width) / 2;
     }
