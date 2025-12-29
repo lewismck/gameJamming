@@ -8,9 +8,20 @@
     <link rel="stylesheet" href="style.css">
 </head>
 
-<body>
+<div id="game-container">
+    <div id="start-menu" class="overlay">
+        <h1>DARKANOID</h1>
+        <p>Break the blocks. Don't let the ball fall.</p>
+        <button id="start-button">START GAME</button>
+    </div>
+    <div id="game-over-screen" class="overlay" style="display: none;">
+        <h1>GAME OVER</h1>
+        <p id="final-score">Final Score: 0</p>
+        <button id="restart-button">PLAY AGAIN</button>
+    </div>
     <canvas id="gameCanvas" width="800" height="600"></canvas>
-    <script src="script.js"></script>
+</div>
+<script src="script.js"></script>
 </body>
 
 </html>

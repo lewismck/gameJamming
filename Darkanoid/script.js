@@ -1,6 +1,13 @@
 const canvas = document.getElementById('gameCanvas');
 const ctx = canvas.getContext('2d');
 
+const startMenu = document.getElementById('start-menu');
+const gameOverScreen = document.getElementById('game-over-screen');
+const finalScoreElement = document.getElementById('final-score');
+const startButton = document.getElementById('start-button');
+const restartButton = document.getElementById('restart-button');
+
+
 // Game constants
 const PADDLE_WIDTH = 100;
 const PADDLE_HEIGHT = 10;
@@ -28,6 +35,8 @@ let dy = -4;
 let score = 0;
 let lives = 3;
 let ballOnPaddle = true;
+let gameState = 'MENU'; // MENU, PLAYING, GAMEOVER
+
 
 // Bricks
 const bricks = [];
@@ -42,6 +51,44 @@ for (let c = 0; c < BRICK_COLUMN_COUNT; c++) {
 document.addEventListener('keydown', keyDownHandler, false);
 document.addEventListener('keyup', keyUpHandler, false);
 document.addEventListener('mousemove', mouseMoveHandler, false);
+startButton.addEventListener('click', startGame);
+restartButton.addEventListener('click', startGame);
+
+function startGame() {
+    gameState = 'PLAYING';
+    startMenu.style.display = 'none';
+    gameOverScreen.style.display = 'none';
+
+    // Reset game variables
+    score = 0;
+    lives = 3;
+    resetBall();
+
+    // Reset Bricks
+    for (let c = 0; c < BRICK_COLUMN_COUNT; c++) {
+        for (let r = 0; r < BRICK_ROW_COUNT; r++) {
+            bricks[c][r].status = 1;
+        }
+    }
+
+    draw();
+}
+
+function gameOver() {
+    gameState = 'GAMEOVER';
+    finalScoreElement.innerText = 'Final Score: ' + score;
+    gameOverScreen.style.display = 'flex';
+}
+
+function resetBall() {
+    ballOnPaddle = true;
+    paddleX = (canvas.width - PADDLE_WIDTH) / 2;
+    x = paddleX + PADDLE_WIDTH / 2;
+    y = canvas.height - PADDLE_HEIGHT - BALL_RADIUS;
+    dx = 4;
+    dy = -4;
+}
+
 
 function keyDownHandler(e) {
     if (e.key === 'Right' || e.key === 'ArrowRight') {
@@ -185,8 +232,14 @@ function collisionDetection() {
                     b.status = 0;
                     score++;
                     if (score === BRICK_ROW_COUNT * BRICK_COLUMN_COUNT) {
-                        alert('YOU WIN, CONGRATULATIONS!');
-                        document.location.reload();
+                        // For now just restart bricks, maybe add levels later
+                        for (let c = 0; c < BRICK_COLUMN_COUNT; c++) {
+                            for (let r = 0; r < BRICK_ROW_COUNT; r++) {
+                                bricks[c][r].status = 1;
+                            }
+                        }
+
+                        resetBall();
                     }
                 }
             }
@@ -195,6 +248,8 @@ function collisionDetection() {
 }
 
 function draw() {
+    if (gameState !== 'PLAYING') return;
+
     ctx.clearRect(0, 0, canvas.width, canvas.height);
     drawBricks();
     drawTrajectory();
@@ -229,15 +284,9 @@ function draw() {
             }, 500);
 
             if (!lives) {
-                alert('GAME OVER');
-                document.location.reload();
+                gameOver();
             } else {
-                ballOnPaddle = true;
-                paddleX = (canvas.width - PADDLE_WIDTH) / 2;
-                x = paddleX + PADDLE_WIDTH / 2;
-                y = canvas.height - PADDLE_HEIGHT - BALL_RADIUS;
-                dx = 4;
-                dy = -4;
+                resetBall();
             }
         }
     }
@@ -260,4 +309,11 @@ function draw() {
     requestAnimationFrame(draw);
 }
 
-draw();
+// Initial draw to clear/setup background (optional) or just wait for start
+ctx.clearRect(0, 0, canvas.width, canvas.height);
+drawBricks(); // Show bricks in interactions for visual interest? Or just black screen.
+drawPaddle(); // Show paddle
+// But since game state is MENU, draw() won't loop. We need to manually invoke draw once or just let the CSS background handle it. 
+// Actually, let's just leave the canvas black or drawn once.
+// We'll call draw() from startGame.
+
