@@ -13,11 +13,14 @@ body {
 #game-container {
     position: relative;
     width: 100%;
-    max-width: 800px;
-    aspect-ratio: 4/3;
-    max-height: 80vh;
-    margin-bottom: 20vh;
-    /* Space for swiping below */
+    /* Remove max-width to allow full width */
+    /* Remove aspect-ratio to allow filling the screen */
+    height: calc(100vh - 150px);
+    /* Reserve space for controls/swipe at bottom */
+    margin: 0;
+    display: flex;
+    justify-content: center;
+    /* Center canvas if it ends up smaller, though we aim to fill */
 }
 
 
@@ -28,6 +31,8 @@ canvas {
     display: block;
     width: 100%;
     height: 100%;
+    /* Ensure canvas doesn't overflow container */
+    box-sizing: border-box;
 }
 
 .overlay {

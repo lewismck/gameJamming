@@ -19,11 +19,15 @@ const PADDLE_HEIGHT = 10;
 const BALL_RADIUS = 8;
 const BRICK_ROW_COUNT = 5;
 const BRICK_COLUMN_COUNT = 9;
-const BRICK_WIDTH = 75;
+const ALL_BRICKS_PADDING = 10;
+const CANVAS_MIN_WIDTH = 300; // Minimum width constraint from user request
+
+// Dynamic variables calculated in resize()
+let BRICK_WIDTH;
+let BRICK_OFFSET_LEFT;
 const BRICK_HEIGHT = 20;
 const BRICK_PADDING = 10;
 const BRICK_OFFSET_TOP = 30;
-const BRICK_OFFSET_LEFT = 35;
 
 // Colors
 const HUE_START = 0;
@@ -467,6 +471,45 @@ function draw() {
 
     requestAnimationFrame(draw);
 }
+
+// Resize handling
+function resizeCanvas() {
+    const container = document.getElementById('game-container');
+    const containerWidth = container.clientWidth;
+    const containerHeight = container.clientHeight;
+
+    canvas.width = Math.max(containerWidth, CANVAS_MIN_WIDTH);
+    canvas.height = containerHeight;
+
+    // Recalculate Brick Width to fit columns
+    // Total width available = canvas.width - (2 * ALL_BRICKS_PADDING)
+    // Total padding between bricks = (BRICK_COLUMN_COUNT - 1) * BRICK_PADDING
+    // Available for bricks = Total width available - Total padding between bricks
+    const totalPaddingBetween = (BRICK_COLUMN_COUNT - 1) * BRICK_PADDING;
+    const availableWidth = canvas.width - (2 * ALL_BRICKS_PADDING) - totalPaddingBetween;
+
+    BRICK_WIDTH = Math.floor(availableWidth / BRICK_COLUMN_COUNT);
+
+    // Recalculate Offset to center exactly
+    const totalRowWidth = (BRICK_COLUMN_COUNT * BRICK_WIDTH) + totalPaddingBetween;
+    BRICK_OFFSET_LEFT = (canvas.width - totalRowWidth) / 2;
+
+    // Reposition paddle if it's outside
+    if (paddleX > canvas.width - PADDLE_WIDTH) {
+        paddleX = canvas.width - PADDLE_WIDTH;
+    }
+
+    // Consider resetting ball if in menu?
+    if (gameState === 'MENU' || ballOnPaddle) {
+        if (ballOnPaddle) {
+            x = paddleX + PADDLE_WIDTH / 2;
+            y = canvas.height - PADDLE_HEIGHT - BALL_RADIUS;
+        }
+    }
+}
+
+window.addEventListener('resize', resizeCanvas);
+resizeCanvas(); // Initial call
 
 // Initial draw to clear/setup background (optional) or just wait for start
 ctx.clearRect(0, 0, canvas.width, canvas.height);
