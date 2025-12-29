@@ -13,6 +13,7 @@ export class Bricks {
         this.bricks = [];
         this.brickWidth = 0;
         this.offsetLeft = 0;
+        this.yOffset = 0;
 
         this.setup();
     }
@@ -28,11 +29,13 @@ export class Bricks {
     }
 
     reset() {
+        this.yOffset = 0;
         for (let c = 0; c < BRICK_COLUMN_COUNT; c++) {
             for (let r = 0; r < BRICK_ROW_COUNT; r++) {
                 this.bricks[c][r].status = 1;
             }
         }
+        this.resize(); // Ensure positions are reset
     }
 
     resize() {
@@ -47,7 +50,7 @@ export class Bricks {
         for (let c = 0; c < BRICK_COLUMN_COUNT; c++) {
             for (let r = 0; r < BRICK_ROW_COUNT; r++) {
                 const brickX = c * (this.brickWidth + BRICK_PADDING) + this.offsetLeft;
-                const brickY = r * (BRICK_HEIGHT + BRICK_PADDING) + BRICK_OFFSET_TOP;
+                const brickY = r * (BRICK_HEIGHT + BRICK_PADDING) + BRICK_OFFSET_TOP + this.yOffset;
                 this.bricks[c][r].x = brickX;
                 this.bricks[c][r].y = brickY;
             }
@@ -139,5 +142,29 @@ export class Bricks {
         }
 
         return { hit, scoreIncrement, allClear, hitInfo };
+    }
+
+    shiftDown() {
+        this.yOffset += BRICK_HEIGHT + BRICK_PADDING;
+        for (let c = 0; c < BRICK_COLUMN_COUNT; c++) {
+            for (let r = 0; r < BRICK_ROW_COUNT; r++) {
+                this.bricks[c][r].y += (BRICK_HEIGHT + BRICK_PADDING);
+            }
+        }
+    }
+
+    getLowestY() {
+        let lowest = 0;
+        for (let c = 0; c < BRICK_COLUMN_COUNT; c++) {
+            for (let r = 0; r < BRICK_ROW_COUNT; r++) {
+                if (this.bricks[c][r].status === 1) {
+                    const bottomY = this.bricks[c][r].y + BRICK_HEIGHT;
+                    if (bottomY > lowest) {
+                        lowest = bottomY;
+                    }
+                }
+            }
+        }
+        return lowest;
     }
 }

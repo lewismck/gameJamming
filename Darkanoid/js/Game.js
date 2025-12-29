@@ -3,7 +3,7 @@ import { Paddle } from './Paddle.js';
 import { Ball } from './Ball.js';
 import { Bricks } from './Bricks.js';
 import { Particle } from './Particle.js';
-import { PADDLE_WIDTH, CANVAS_MIN_WIDTH, BALL_RADIUS } from './Config.js';
+import { PADDLE_WIDTH, CANVAS_MIN_WIDTH, BALL_RADIUS, ADVANCE_INTERVAL_NORMAL, ADVANCE_INTERVAL_FAST, ADVANCE_INTERVAL_HARDCORE } from './Config.js';
 
 export class Game {
     constructor() {
@@ -32,6 +32,9 @@ export class Game {
         this.score = 0;
         this.lives = 3;
         this.combo = 0;
+        this.level = 1;
+        this.difficulty = 'normal';
+        this.lastAdvanceTime = 0;
 
         // Components
         this.input = new Input(this.canvas);
@@ -83,6 +86,7 @@ export class Game {
     }
 
     setDifficulty(level) {
+        this.difficulty = level;
         // Styling
         this.difficultyButtons.forEach(btn => {
             if (btn.dataset.diff === level) {
@@ -126,6 +130,8 @@ export class Game {
         this.score = 0;
         this.lives = 3;
         this.combo = 0;
+        this.level = 1;
+        this.lastAdvanceTime = Date.now();
 
         this.bricks.reset();
         this.paddle.reset();
@@ -210,9 +216,33 @@ export class Game {
             }
 
             if (collisionResult.allClear) {
+                this.level++;
+                this.lives++;
                 this.bricks.reset();
-                this.resetBall();
+                this.ball.reset(); // Reset ball to paddle
+                this.ball.onPaddle = true;
+                this.lastAdvanceTime = Date.now(); // Reset timer for next level
             }
+        }
+
+        // Advance Mechanism
+        let interval = 0;
+        if (this.difficulty === 'normal' && this.level > 1) {
+            interval = ADVANCE_INTERVAL_NORMAL;
+        } else if (this.difficulty === 'fast') {
+            interval = ADVANCE_INTERVAL_FAST;
+        } else if (this.difficulty === 'hardcore') {
+            interval = ADVANCE_INTERVAL_HARDCORE;
+        }
+
+        if (interval > 0 && Date.now() - this.lastAdvanceTime > interval) {
+            this.bricks.shiftDown();
+            this.lastAdvanceTime = Date.now();
+        }
+
+        // Check if blocks reached player
+        if (this.bricks.getLowestY() >= this.paddle.y) {
+            this.gameOver();
         }
 
         // Update Particles
@@ -269,6 +299,7 @@ export class Game {
         this.ctx.font = '16px Arial';
         this.ctx.fillStyle = '#fff';
         this.ctx.fillText('Score: ' + this.score, 8, 20);
+        this.ctx.fillText('Level: ' + this.level, this.width / 2 - 20, 20);
         this.ctx.fillText('Lives: ' + this.lives, this.width - 65, 20);
 
         this.updateMobileControlsUI();
