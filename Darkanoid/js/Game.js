@@ -146,7 +146,7 @@ export class Game {
 
     gameOver() {
         this.gameState = 'GAMEOVER';
-        this.finalScoreElement.innerText = 'Final Score: ' + this.score;
+        this.finalScoreElement.innerHTML = `<div>Final Score: ${this.score}</div> <div>Final Level: ${this.level}</div> <div>Difficulty: ${this.difficulty}</div>`;
         this.gameOverScreen.style.display = 'flex';
         this.updateMobileControlsUI();
     }
