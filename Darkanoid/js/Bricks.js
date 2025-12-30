@@ -70,7 +70,17 @@ export class Bricks {
                     let color;
 
                     if (b.isBonus) {
-                        color = '#FFD700'; // Gold
+                        color = '#FFD700';
+
+                        // Animating border for bonus bricks
+                        const time = Date.now() / 10;
+                        const borderColor = `hsl(${time % 360}, 100%, 50%)`;
+
+                        ctx.lineWidth = 5;
+                        ctx.strokeStyle = borderColor;
+                        ctx.lineJoin = 'round';
+                        ctx.strokeRect(b.x, b.y, this.brickWidth, BRICK_HEIGHT);
+                        ctx.lineWidth = 1; // Reset line width
                     } else {
                         const hue = (r * 40) % 360;
                         color = `hsl(${hue}, 70%, 50%)`;
@@ -80,7 +90,7 @@ export class Bricks {
                     ctx.rect(b.x, b.y, this.brickWidth, BRICK_HEIGHT);
 
                     // Glow effect
-                    ctx.shadowBlur = 10;
+                    ctx.shadowBlur = b.isBonus ? 5 : 10;
                     ctx.shadowColor = color;
 
                     ctx.fillStyle = color;
