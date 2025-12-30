@@ -189,24 +189,7 @@ export class Bricks {
                         if (b.isBomb) {
                             const explosionResult = this.triggerExplosion(c, r);
                             scoreIncrement += explosionResult.scoreAdded;
-                            clearedCount += explosionResult.count; // Add exploded bricks to potential cleared count check
-                            // Note: exploded bricks will be status 0 now, so they won't happen in the loop again if they were ahead
-                            // But if they were behind (already processed), we need to make sure we don't double count or anything.
-                            // Actually the loop checks status=1, so if we explode future bricks, they won't be processed.
-                            // If we explode past bricks, they were already processed.
-                            // But for 'clearedCount' calculation, we iterate 0..C, 0..R.
-                            // The 'clearedCount' variable is local and reset every frame.
-                            // Wait, checkCollision runs every frame.
-                            // clearedCount increments for every brick that IS status 0.
-                            // So if we set status=0 here, they will count as cleared in the NEXT frame's check?
-                            // Actually, we need to return accurate scoreIncrement.
-                            // The allClear check at the bottom uses 'clearedCount + scoreIncrement === totalBricks'.
-                            // 'clearedCount' is num bricks ALREADY cleared before this loop or currently cleared in this loop?
-                            // The loop increments clearedCount if b.status != 1.
-                            // So if we explode a brick that hasn't been visited yet, it's fine, it will be skipped later.
-                            // If we explode a brick that WAS visited and was active, it's problem.
-                            // But wait, explosion only affects neighbors.
-                            // A neighbor could be processed already.
+                            clearedCount += explosionResult.count;
                         }
                     }
                 } else {
@@ -257,13 +240,7 @@ export class Bricks {
             for (let r = centerR - 1; r <= centerR + 1; r++) {
                 if (c >= 0 && c < BRICK_COLUMN_COUNT && r >= 0 && r < BRICK_ROW_COUNT) {
                     const b = this.bricks[c][r];
-                    // If it's active and NOT the center one (already handled by main loop collision)
-                    // Actually, main loop turns off the center one.
-                    // But if we are here, we are the center one?
-                    // No, we are called FROM the center one's collision block.
-                    // So we should skip the center one to avoid double counting score if the main loop handles it.
-                    // The main loop adds 1 score.
-
+                    // If it's active and NOT the center one
                     if (c === centerC && r === centerR) continue;
 
                     if (b.status === 1) {
@@ -271,7 +248,7 @@ export class Bricks {
                         scoreAdded++;
                         count++;
 
-                        // Recursive explosion? For now let's say yes!
+                        // Recursive explosion!
                         if (b.isBomb) {
                             const recursive = this.triggerExplosion(c, r);
                             scoreAdded += recursive.scoreAdded;
