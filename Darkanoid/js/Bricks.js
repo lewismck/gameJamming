@@ -30,17 +30,72 @@ export class Bricks {
 
     reset() {
         this.yOffset = 0;
+
+        const patterns = ['FULL', 'DIAMOND', 'PYRAMID', 'CHECKERBOARD', 'COLUMNS', 'FRAME'];
+        const patternChoice = Math.random();
+        const selectedPattern = patternChoice > 0.7
+            ? 'FULL'
+            : patterns[Math.floor(Math.random() * patterns.length)];
+
+        const centerC = Math.floor(BRICK_COLUMN_COUNT / 2);
+        const centerR = Math.floor(BRICK_ROW_COUNT / 2);
+
         for (let c = 0; c < BRICK_COLUMN_COUNT; c++) {
             for (let r = 0; r < BRICK_ROW_COUNT; r++) {
-                this.bricks[c][r].status = 1;
-                // 5% chance of being a bonus brick
-                // 5% chance of being a bomb brick (independent)
-                const rand = Math.random();
-                if (rand < 0.05) {
-                    this.bricks[c][r].isBonus = true;
-                    this.bricks[c][r].bonusType = Math.random() < 0.5 ? 'LIFE' : 'POINTS';
-                } else if (rand < 0.10) {
-                    this.bricks[c][r].isBomb = true;
+                let isActive = false;
+
+                switch (selectedPattern) {
+                    case 'FULL':
+                        isActive = true;
+                        break;
+                    case 'DIAMOND':
+                        // Distance from center <= radius
+                        if (Math.abs(c - centerC) + Math.abs(r - centerR) <= 2) {
+                            isActive = true;
+                        }
+                        break;
+                    case 'PYRAMID':
+                        // Width increases with row index
+                        if (Math.abs(c - centerC) <= r) {
+                            isActive = true;
+                        }
+                        break;
+                    case 'CHECKERBOARD':
+                        if ((c + r) % 2 === 0) {
+                            isActive = true;
+                        }
+                        break;
+                    case 'COLUMNS':
+                        if (c % 2 === 0) {
+                            isActive = true;
+                        }
+                        break;
+                    case 'FRAME':
+                        // Outer edge or center point
+                        if (r === 0 || r === BRICK_ROW_COUNT - 1 || c === 0 || c === BRICK_COLUMN_COUNT - 1 || (c === centerC && r === centerR)) {
+                            isActive = true;
+                        }
+                        break;
+                    default:
+                        isActive = true;
+                }
+
+                this.bricks[c][r].status = isActive ? 1 : 0;
+                this.bricks[c][r].isBonus = false;
+                this.bricks[c][r].bonusType = null;
+                this.bricks[c][r].isBomb = false;
+
+                // Only assign specials if brick is active
+                if (isActive) {
+                    // 5% chance of being a bonus brick
+                    // 5% chance of being a bomb brick (independent)
+                    const rand = Math.random();
+                    if (rand < 0.05) {
+                        this.bricks[c][r].isBonus = true;
+                        this.bricks[c][r].bonusType = Math.random() < 0.5 ? 'LIFE' : 'POINTS';
+                    } else if (rand < 0.10) {
+                        this.bricks[c][r].isBomb = true;
+                    }
                 }
             }
         }
