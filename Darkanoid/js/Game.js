@@ -224,7 +224,7 @@ export class Game {
 
             if (collisionResult.allClear) {
                 this.level++;
-                this.lives++;
+                // this.lives++; // Maybe too OP with bonus lives
                 this.bricks.reset();
                 this.ball.reset(); // Reset ball to paddle
                 this.ball.onPaddle = true;

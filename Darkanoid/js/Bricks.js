@@ -38,7 +38,7 @@ export class Bricks {
                 const rand = Math.random();
                 if (rand < 0.05) {
                     this.bricks[c][r].isBonus = true;
-                    this.bricks[c][r].bonusType = Math.random() < 0.5 ? 'POINTS' : 'LIFE';
+                    this.bricks[c][r].bonusType = Math.random() < 0.5 ? 'LIFE' : 'POINTS';
                 } else if (rand < 0.10) {
                     this.bricks[c][r].isBomb = true;
                 }
