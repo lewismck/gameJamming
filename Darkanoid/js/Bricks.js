@@ -39,7 +39,7 @@ export class Bricks {
                 if (rand < 0.05) {
                     this.bricks[c][r].isBonus = true;
                     this.bricks[c][r].bonusType = Math.random() < 0.5 ? 'LIFE' : 'POINTS';
-                } else if (rand < 0.10) {
+                } else if (rand < 0.5) {
                     this.bricks[c][r].isBomb = true;
                 }
             }
@@ -148,9 +148,6 @@ export class Bricks {
         let hit = false;
         let scoreIncrement = 0;
         let allClear = false;
-        let clearedCount = 0;
-        let totalBricks = BRICK_ROW_COUNT * BRICK_COLUMN_COUNT;
-
 
         let hitInfo = null;
         let bonusHit = false;
@@ -190,17 +187,24 @@ export class Bricks {
                         if (b.isBomb) {
                             const explosionResult = this.triggerExplosion(c, r);
                             scoreIncrement += explosionResult.scoreAdded;
-                            clearedCount += explosionResult.count;
                             isBomb = true;
                         }
                     }
-                } else {
-                    clearedCount++;
                 }
             }
         }
 
-        if (clearedCount + scoreIncrement === totalBricks) {
+        // Check for all clear by counting active bricks
+        let activeBrickCount = 0;
+        for (let c = 0; c < BRICK_COLUMN_COUNT; c++) {
+            for (let r = 0; r < BRICK_ROW_COUNT; r++) {
+                if (this.bricks[c][r].status === 1) {
+                    activeBrickCount++;
+                }
+            }
+        }
+
+        if (activeBrickCount === 0) {
             allClear = true;
         }
 
