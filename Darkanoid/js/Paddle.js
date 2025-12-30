@@ -20,13 +20,7 @@ export class Paddle {
         // Pointer/Touch movement (Absolute)
         if (input.pointerX !== null) {
             this.x = input.pointerX - this.width / 2;
-            input.pointerX = null; // Consume the event step? Or just sync? 
-            // In original script.js, mouseMove directly sets paddleX.
-            // But here we might want to sync.
-            // Actually, if we set it every frame based on last pointer position, it sticks.
-            // If the user stops moving mouse, pointerX remains valid? 
-            // Input.js updates pointerX only on move. 
-            // Correct behavior: If pointer moved, update paddle.
+            input.pointerX = null;
         }
 
         // Keyboard movement (Relative)

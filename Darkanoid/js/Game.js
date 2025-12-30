@@ -35,6 +35,7 @@ export class Game {
         this.level = 1;
         this.difficulty = 'normal';
         this.lastAdvanceTime = 0;
+        this.rainbowFlashTimer = 0;
 
         // Components
         this.input = new Input(this.canvas);
@@ -221,6 +222,16 @@ export class Game {
                 this.ball.onPaddle = true;
                 this.lastAdvanceTime = Date.now(); // Reset timer for next level
             }
+
+            if (collisionResult.bonusHit) {
+                // 50% chance for Extra Life vs 50 Points
+                if (Math.random() < 0.2) {
+                    this.lives++;
+                } else {
+                    this.score += 50;
+                }
+                this.triggerRainbowFlash();
+            }
         }
 
         // Advance Mechanism
@@ -277,6 +288,15 @@ export class Game {
                 }
             }
         }
+
+        // Update Flash Timer
+        if (this.rainbowFlashTimer > 0) {
+            this.rainbowFlashTimer--;
+        }
+    }
+
+    triggerRainbowFlash() {
+        this.rainbowFlashTimer = 20; // Flash for 20 frames (~1/3 second)
     }
 
     draw() {
@@ -298,6 +318,13 @@ export class Game {
         this.ctx.fillText('Lives: ' + this.lives, this.width - 65, 20);
 
         this.updateMobileControlsUI();
+
+        // Rainbow Flash Overlay
+        if (this.rainbowFlashTimer > 0) {
+            const hue = (Date.now() / 2) % 360;
+            this.ctx.fillStyle = `hsla(${hue}, 100%, 50%, 0.3)`;
+            this.ctx.fillRect(0, 0, this.width, this.height);
+        }
     }
 
     loop() {

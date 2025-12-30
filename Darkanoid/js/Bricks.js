@@ -23,7 +23,7 @@ export class Bricks {
         for (let c = 0; c < BRICK_COLUMN_COUNT; c++) {
             this.bricks[c] = [];
             for (let r = 0; r < BRICK_ROW_COUNT; r++) {
-                this.bricks[c][r] = { x: 0, y: 0, status: 1 };
+                this.bricks[c][r] = { x: 0, y: 0, status: 1, isBonus: false };
             }
         }
     }
@@ -33,6 +33,8 @@ export class Bricks {
         for (let c = 0; c < BRICK_COLUMN_COUNT; c++) {
             for (let r = 0; r < BRICK_ROW_COUNT; r++) {
                 this.bricks[c][r].status = 1;
+                // 5% chance of being a bonus brick
+                this.bricks[c][r].isBonus = Math.random() < 0.05;
             }
         }
         this.resize(); // Ensure positions are reset
@@ -58,15 +60,21 @@ export class Bricks {
     }
 
     draw(ctx) {
-        // Ensure positions are up to date (resize usually called on event, but safe to trust stored x/y if updated)
         for (let c = 0; c < BRICK_COLUMN_COUNT; c++) {
             for (let r = 0; r < BRICK_ROW_COUNT; r++) {
                 if (this.bricks[c][r].status === 1) {
                     const b = this.bricks[c][r];
-                    const hue = (r * 40) % 360;
+                    let color;
+
+                    if (b.isBonus) {
+                        color = '#FFD700'; // Gold
+                    } else {
+                        const hue = (r * 40) % 360;
+                        color = `hsl(${hue}, 70%, 50%)`;
+                    }
+
                     ctx.beginPath();
                     ctx.rect(b.x, b.y, this.brickWidth, BRICK_HEIGHT);
-                    const color = `hsl(${hue}, 70%, 50%)`;
 
                     // Glow effect
                     ctx.shadowBlur = 10;
@@ -106,7 +114,9 @@ export class Bricks {
         let clearedCount = 0;
         let totalBricks = BRICK_ROW_COUNT * BRICK_COLUMN_COUNT;
 
+
         let hitInfo = null;
+        let bonusHit = false;
 
         // First count active for allClear check later? 
         // Or just count collisions.
@@ -121,12 +131,23 @@ export class Bricks {
                         scoreIncrement++;
                         hit = true;
 
+                        if (b.isBonus) {
+                            bonusHit = true;
+                        }
+
                         // Capture hit info for explosion
-                        const hue = (r * 40) % 360;
+                        let color;
+                        if (b.isBonus) {
+                            color = '#FFD700';
+                        } else {
+                            const hue = (r * 40) % 360;
+                            color = `hsl(${hue}, 70%, 50%)`;
+                        }
+
                         hitInfo = {
                             x: b.x + this.brickWidth / 2,
                             y: b.y + BRICK_HEIGHT / 2,
-                            color: `hsl(${hue}, 70%, 50%)`
+                            color: color
                         };
                     }
                 } else {
@@ -141,7 +162,7 @@ export class Bricks {
             allClear = true;
         }
 
-        return { hit, scoreIncrement, allClear, hitInfo };
+        return { hit, scoreIncrement, allClear, hitInfo, bonusHit };
     }
 
     shiftDown() {
