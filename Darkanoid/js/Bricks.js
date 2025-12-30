@@ -23,7 +23,7 @@ export class Bricks {
         for (let c = 0; c < BRICK_COLUMN_COUNT; c++) {
             this.bricks[c] = [];
             for (let r = 0; r < BRICK_ROW_COUNT; r++) {
-                this.bricks[c][r] = { x: 0, y: 0, status: 1, isBonus: false };
+                this.bricks[c][r] = { x: 0, y: 0, status: 1, isBonus: false, bonusType: null };
             }
         }
     }
@@ -35,6 +35,9 @@ export class Bricks {
                 this.bricks[c][r].status = 1;
                 // 5% chance of being a bonus brick
                 this.bricks[c][r].isBonus = Math.random() < 0.05;
+                if (this.bricks[c][r].isBonus) {
+                    this.bricks[c][r].bonusType = Math.random() < 0.5 ? 'POINTS' : 'LIFE';
+                }
             }
         }
         this.resize(); // Ensure positions are reset
@@ -117,9 +120,7 @@ export class Bricks {
 
         let hitInfo = null;
         let bonusHit = false;
-
-        // First count active for allClear check later? 
-        // Or just count collisions.
+        let bonusType = null;
 
         for (let c = 0; c < BRICK_COLUMN_COUNT; c++) {
             for (let r = 0; r < BRICK_ROW_COUNT; r++) {
@@ -133,6 +134,7 @@ export class Bricks {
 
                         if (b.isBonus) {
                             bonusHit = true;
+                            bonusType = b.bonusType;
                         }
 
                         // Capture hit info for explosion
@@ -162,7 +164,7 @@ export class Bricks {
             allClear = true;
         }
 
-        return { hit, scoreIncrement, allClear, hitInfo, bonusHit };
+        return { hit, scoreIncrement, allClear, hitInfo, bonusHit, bonusType };
     }
 
     shiftDown() {

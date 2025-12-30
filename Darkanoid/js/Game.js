@@ -224,11 +224,10 @@ export class Game {
             }
 
             if (collisionResult.bonusHit) {
-                // 50% chance for Extra Life vs 50 Points
-                if (Math.random() < 0.2) {
-                    this.lives++;
-                } else {
+                if (collisionResult.bonusType === 'POINTS') {
                     this.score += 50;
+                } else if (collisionResult.bonusType === 'LIFE') {
+                    this.lives++;
                 }
                 this.triggerRainbowFlash();
             }
