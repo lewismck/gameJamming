@@ -214,6 +214,12 @@ export class Game {
                 for (let i = 0; i < 8; i++) {
                     this.particles.push(new Particle(x, y, color));
                 }
+                if (collisionResult.isBomb) {
+                    //Extra particles for bombs
+                    for (let i = 0; i < 16; i++) {
+                        this.particles.push(new Particle(x, y, '#ffd2d2ff'));
+                    }
+                }
             }
 
             if (collisionResult.allClear) {
@@ -329,9 +335,13 @@ export class Game {
         // UI
         this.ctx.font = '16px Arial';
         this.ctx.fillStyle = '#fff';
-        this.ctx.fillText('Score: ' + this.score, 8, 20);
-        this.ctx.fillText('Level: ' + this.level, this.width / 2 - 20, 20);
-        this.ctx.fillText('Lives: ' + this.lives, this.width - 65, 20);
+        this.ctx.textAlign = 'left';
+        this.ctx.fillText('Score: ' + this.score, 15, 17);
+        this.ctx.textAlign = 'center';
+        this.ctx.fillText('Level: ' + this.level, this.width / 2, 17);
+        this.ctx.textAlign = 'right';
+        this.ctx.fillText('Lives: ' + this.lives, this.width - 15, 17);
+        this.ctx.textAlign = 'left';
 
         this.updateMobileControlsUI();
     }

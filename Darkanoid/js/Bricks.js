@@ -155,6 +155,7 @@ export class Bricks {
         let hitInfo = null;
         let bonusHit = false;
         let bonusType = null;
+        let isBomb = false;
 
         for (let c = 0; c < BRICK_COLUMN_COUNT; c++) {
             for (let r = 0; r < BRICK_ROW_COUNT; r++) {
@@ -190,6 +191,7 @@ export class Bricks {
                             const explosionResult = this.triggerExplosion(c, r);
                             scoreIncrement += explosionResult.scoreAdded;
                             clearedCount += explosionResult.count;
+                            isBomb = true;
                         }
                     }
                 } else {
@@ -198,13 +200,11 @@ export class Bricks {
             }
         }
 
-        // This logic is slightly flawed because it counts already cleared bricks + just cleared one.
-        // We need to know if ALL are cleared.
         if (clearedCount + scoreIncrement === totalBricks) {
             allClear = true;
         }
 
-        return { hit, scoreIncrement, allClear, hitInfo, bonusHit, bonusType };
+        return { hit, scoreIncrement, allClear, hitInfo, bonusHit, bonusType, isBomb };
     }
 
     shiftDown() {
