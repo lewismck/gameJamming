@@ -170,7 +170,7 @@ export class Game {
 
     resize() {
         const container = document.getElementById('game-container');
-        if (!container) return; // safety
+        if (!container) return;
 
         const containerWidth = container.clientWidth;
         const containerHeight = container.clientHeight;
