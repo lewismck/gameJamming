@@ -291,12 +291,16 @@ export class Game {
 
         // Update Flash Timer
         if (this.rainbowFlashTimer > 0) {
-            this.rainbowFlashTimer--;
+            this.canvas.classList.add('rainbow-border-active');
+            setTimeout(() => {
+                this.canvas.classList.remove('rainbow-border-active');
+            }, this.rainbowFlashTimer);
+            this.rainbowFlashTimer = 0;
         }
     }
 
     triggerRainbowFlash() {
-        this.rainbowFlashTimer = 20; // Flash for 20 frames (~1/3 second)
+        this.rainbowFlashTimer = 600;
     }
 
     draw() {
@@ -318,13 +322,6 @@ export class Game {
         this.ctx.fillText('Lives: ' + this.lives, this.width - 65, 20);
 
         this.updateMobileControlsUI();
-
-        // Rainbow Flash Overlay
-        if (this.rainbowFlashTimer > 0) {
-            const hue = (Date.now() / 2) % 360;
-            this.ctx.fillStyle = `hsla(${hue}, 100%, 50%, 0.3)`;
-            this.ctx.fillRect(0, 0, this.width, this.height);
-        }
     }
 
     loop() {

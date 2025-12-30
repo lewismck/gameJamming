@@ -223,3 +223,50 @@ canvas {
     background-color: rgba(0, 254, 255, 0.5);
     transform: translateX(-50%) scale(0.95);
 }
+
+@keyframes rainbowBorderPulse {
+    0% {
+        border-color: #FF0000;
+        box-shadow: 0 0 8px #FF0000;
+    }
+
+    14% {
+        border-color: #FF7F00;
+        box-shadow: 0 0 10px #FF7F00;
+    }
+
+    28% {
+        border-color: #FFFF00;
+        box-shadow: 0 0 12px #FFFF00;
+    }
+
+    42% {
+        border-color: #00FF00;
+        box-shadow: 0 0 10px #00FF00;
+    }
+
+    57% {
+        border-color: #0000FF;
+        box-shadow: 0 0 12px #0000FF;
+    }
+
+    71% {
+        border-color: #4B0082;
+        box-shadow: 0 0 10px #4B0082;
+    }
+
+    85% {
+        border-color: #9400D3;
+        box-shadow: 0 0 8px #9400D3;
+    }
+
+    100% {
+        border-color: #FF0000;
+        box-shadow: 0 0 8px #FF0000;
+    }
+}
+
+.rainbow-border-active {
+    animation: rainbowBorderPulse 2s linear infinite;
+    border-width: 3px;
+}
