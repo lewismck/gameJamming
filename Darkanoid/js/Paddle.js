@@ -71,4 +71,8 @@ export class Paddle {
         ctx.fill();
         ctx.restore();
     }
+
+    getY() {
+        return this.canvas.height - this.height;
+    }
 }

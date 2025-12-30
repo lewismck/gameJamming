@@ -200,8 +200,6 @@ export class Game {
         // Bricks Collision
         const collisionResult = this.bricks.checkCollision(this.ball);
         if (collisionResult.hit) {
-            // Handle potentially multiple bricks hit in one frame (though unlikely with simple physics)
-            // If scoreIncrement > 1, treating them as sequential combo hits.
             for (let i = 0; i < collisionResult.scoreIncrement; i++) {
                 this.combo++;
                 this.score += this.combo;
@@ -240,11 +238,6 @@ export class Game {
             this.lastAdvanceTime = Date.now();
         }
 
-        // Check if blocks reached player
-        if (this.bricks.getLowestY() >= this.paddle.y) {
-            this.gameOver();
-        }
-
         // Update Particles
         this.particles.forEach((p, index) => {
             p.update();
@@ -253,9 +246,11 @@ export class Game {
             }
         });
 
-        // Ball - Paddle/Floor Collision (Logic from script.js)
-        // If ball is moving up, we usually don't need to check paddle/floor, 
-        // but let's just check based on Y.
+        // Check if blocks reached player
+        if (this.bricks.getLowestY() >= this.paddle.getY()) {
+            this.gameOver();
+        }
+
         if (this.ball.y + this.ball.dy > this.height - BALL_RADIUS) {
             // Check paddle
             if (this.ball.x > this.paddle.x && this.ball.x < this.paddle.x + this.paddle.width) {

@@ -12,6 +12,6 @@ export const HUE_START = 0;
 export const HUE_STEP = 360 / BRICK_ROW_COUNT;
 
 // Advance Mechanic Intervals (ms)
-export const ADVANCE_INTERVAL_NORMAL = 60000;
-export const ADVANCE_INTERVAL_FAST = 45000;
-export const ADVANCE_INTERVAL_HARDCORE = 30000;
+export const ADVANCE_INTERVAL_NORMAL = 40000;
+export const ADVANCE_INTERVAL_FAST = 25000;
+export const ADVANCE_INTERVAL_HARDCORE = 20000;
