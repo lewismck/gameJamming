@@ -3,6 +3,7 @@ import { Paddle } from './Paddle.js';
 import { Ball } from './Ball.js';
 import { Bricks } from './Bricks.js';
 import { Particle } from './Particle.js';
+import { FloatingText } from './FloatingText.js';
 import { PADDLE_WIDTH, CANVAS_MIN_WIDTH, BALL_RADIUS, ADVANCE_INTERVAL_NORMAL, ADVANCE_INTERVAL_FAST, ADVANCE_INTERVAL_HARDCORE } from './Config.js';
 
 export class Game {
@@ -43,6 +44,7 @@ export class Game {
         this.ball = new Ball(this.canvas);
         this.bricks = new Bricks(this.canvas);
         this.particles = [];
+        this.floatingTexts = [];
 
         this._setupEvents();
 
@@ -226,8 +228,10 @@ export class Game {
             if (collisionResult.bonusHit) {
                 if (collisionResult.bonusType === 'POINTS') {
                     this.score += 50;
+                    this.floatingTexts.push(new FloatingText(collisionResult.hitInfo.x, collisionResult.hitInfo.y, '+50', '#FFD700'));
                 } else if (collisionResult.bonusType === 'LIFE') {
                     this.lives++;
+                    this.floatingTexts.push(new FloatingText(collisionResult.hitInfo.x, collisionResult.hitInfo.y, '+', '#00FF00'));
                 }
                 this.triggerRainbowFlash();
             }
@@ -253,6 +257,14 @@ export class Game {
             p.update();
             if (p.life <= 0) {
                 this.particles.splice(index, 1);
+            }
+        });
+
+        // Update Floating Texts
+        this.floatingTexts.forEach((ft, index) => {
+            ft.update();
+            if (ft.life <= 0) {
+                this.floatingTexts.splice(index, 1);
             }
         });
 
@@ -299,7 +311,7 @@ export class Game {
     }
 
     triggerRainbowFlash() {
-        this.rainbowFlashTimer = 600;
+        this.rainbowFlashTimer = 800;
     }
 
     draw() {
@@ -309,6 +321,7 @@ export class Game {
 
         this.bricks.draw(this.ctx);
         this.particles.forEach(p => p.draw(this.ctx));
+        this.floatingTexts.forEach(ft => ft.draw(this.ctx));
         this.ball.drawTrajectory(this.ctx, this.bricks);
         this.ball.draw(this.ctx);
         this.paddle.draw(this.ctx);
