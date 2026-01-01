@@ -243,6 +243,9 @@ export class Game {
             }
         }
 
+        // Update Bricks 
+        this.bricks.update();
+
         // Advance Mechanism
         let interval = 0;
         if (this.difficulty === 'normal' && this.level > 1) {

@@ -11,6 +11,7 @@ export const BRICK_OFFSET_TOP = 30;
 export const HUE_START = 0;
 export const HUE_STEP = 360 / BRICK_ROW_COUNT;
 
+export const BRICK_MOVEMENT_SPEED = 0.5;
 // Advance Mechanic Intervals (ms)
 export const ADVANCE_INTERVAL_NORMAL = 17000;
 export const ADVANCE_INTERVAL_FAST = 11000;

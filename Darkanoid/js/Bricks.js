@@ -4,7 +4,8 @@ import {
     BRICK_PADDING,
     BRICK_OFFSET_TOP,
     BRICK_HEIGHT,
-    ALL_BRICKS_PADDING
+    ALL_BRICKS_PADDING,
+    BRICK_MOVEMENT_SPEED
 } from './Config.js';
 
 export class Bricks {
@@ -23,7 +24,15 @@ export class Bricks {
         for (let c = 0; c < BRICK_COLUMN_COUNT; c++) {
             this.bricks[c] = [];
             for (let r = 0; r < BRICK_ROW_COUNT; r++) {
-                this.bricks[c][r] = { x: 0, y: 0, status: 1, isBonus: false, bonusType: null, isBomb: false };
+                this.bricks[c][r] = {
+                    x: 0,
+                    y: 0,
+                    status: 1,
+                    isBonus: false,
+                    bonusType: null,
+                    isBomb: false,
+                    dx: (Math.random() < 0.5 ? -1 : 1) * BRICK_MOVEMENT_SPEED
+                };
             }
         }
     }
@@ -97,8 +106,26 @@ export class Bricks {
                         this.bricks[c][r].isBomb = true;
                     }
                 }
+
+                // Randomize direction on reset
+                this.bricks[c][r].dx = (Math.random() < 0.5 ? -1 : 1) * BRICK_MOVEMENT_SPEED;
             }
         }
+
+        //CLEAR ALL BUT 4 BRICKS
+        // let count = 0;
+        // for (let c = 0; c < BRICK_COLUMN_COUNT; c++) {
+        //     for (let r = 0; r < BRICK_ROW_COUNT; r++) {
+        //         if (this.bricks[c][r].status === 1) {
+        //             if (count < 4) {
+        //                 count++;
+        //             } else {
+        //                 this.bricks[c][r].status = 0;
+        //             }
+        //         }
+        //     }
+        // }
+
         this.resize(); // Ensure positions are reset
     }
 
@@ -264,6 +291,67 @@ export class Bricks {
         }
 
         return { hit, scoreIncrement, allClear, hitInfo, bonusHit, bonusType, isBomb };
+    }
+
+    update() {
+        // Count active bricks
+        let activeBricks = [];
+        for (let c = 0; c < BRICK_COLUMN_COUNT; c++) {
+            for (let r = 0; r < BRICK_ROW_COUNT; r++) {
+                const b = this.bricks[c][r];
+                if (b.status === 1) {
+                    activeBricks.push(b);
+                }
+            }
+        }
+
+        // If 4 or fewer, move them
+        if (activeBricks.length <= 4 && activeBricks.length > 0) {
+            for (let i = 0; i < activeBricks.length; i++) {
+                const b = activeBricks[i];
+                b.x += b.dx;
+
+                // Wall collisions
+                if (b.x <= 0) {
+                    b.x = 0;
+                    b.dx = -b.dx; // bounce right
+                } else if (b.x + this.brickWidth >= this.canvas.width) {
+                    b.x = this.canvas.width - this.brickWidth;
+                    b.dx = -b.dx; // bounce left
+                }
+
+                // Brick collisions (check against other active bricks)
+                for (let j = 0; j < activeBricks.length; j++) {
+                    if (i === j) continue; // Don't check self
+                    const other = activeBricks[j];
+
+
+                    if (b.y < other.y + BRICK_HEIGHT && b.y + BRICK_HEIGHT > other.y) {
+                        // Y overlaps, check X
+                        if (b.x < other.x + this.brickWidth && b.x + this.brickWidth > other.x) {
+                            // Collision!
+                            if (b.dx > 0) { // moving right, hit left side of other??
+                                if (b.x < other.x) {
+                                    b.x = other.x - this.brickWidth - 1;
+                                } else {
+                                    b.x = other.x + this.brickWidth + 1;
+                                }
+                                b.dx = -b.dx;
+                                other.dx = -other.dx; // bounce other too for fun physics energy transfer?
+                            } else {
+                                if (b.x < other.x) {
+                                    b.x = other.x - this.brickWidth - 1;
+                                } else {
+                                    b.x = other.x + this.brickWidth + 1;
+                                }
+                                b.dx = -b.dx;
+                                other.dx = -other.dx;
+                            }
+                        }
+                    }
+                }
+            }
+        }
     }
 
     shiftDown() {
