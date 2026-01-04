@@ -108,7 +108,7 @@ export class Input {
         const deltaY = touchEndY - this.touchStartY;
 
         // Swipe UP (negative delta)
-        if (deltaY < -50) {
+        if (deltaY < -80) {
             if (this.onSwipeUp) this.onSwipeUp();
         }
     }
