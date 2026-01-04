@@ -78,7 +78,7 @@ export class Ball {
         ctx.beginPath();
         ctx.moveTo(ghostX, ghostY);
 
-        for (let step = 0; step < 200; step++) {
+        for (let step = 0; step < 100; step++) {
             ghostX += ghostDx;
             ghostY += ghostDy;
 
@@ -96,9 +96,6 @@ export class Ball {
             // We need to import or pass brick checking logic. 
             // For now, minimal AABB check matching current Bricks state
             let hitBrick = false;
-            // Accessing bricks data directly is tricky if not passed.
-            // Using bricksModule.checkCollisionPoint(x, y) might be better?
-            // Actually reusing the full logic is expensive.
             // Simplistic check:
             if (bricksModule && bricksModule.isBrickAt(ghostX, ghostY)) {
                 hitBrick = true;

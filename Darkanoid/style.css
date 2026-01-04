@@ -25,9 +25,22 @@ body {
 
 #info-text {
     display: flex;
-    align-items: center;
+    flex-direction: column;
     justify-content: center;
+    align-items: center;
+    text-align: center;
     font-family: 'Press Start 2P', cursive;
+}
+
+#game-over-text {
+    display: flex;
+    flex-direction: column;
+    justify-content: center;
+    align-items: center;
+    text-align: center;
+    font-family: 'Press Start 2P', cursive;
+    color: #fff;
+    font-size: 54px;
 }
 
 
@@ -68,6 +81,7 @@ canvas {
     justify-content: center;
     align-items: center;
     z-index: 10;
+    border-radius: 10px;
 }
 
 h1,
@@ -80,11 +94,15 @@ h1,
     letter-spacing: 4px;
 }
 
-.overlay p {
+/* .overlay p {
+    display: flex;
+    flex-direction: column;
+    justify-content: center;
+    align-items: center;
     font-size: 24px;
-    margin-bottom: 40px;
+    margin-bottom: 20px;
     color: #eee;
-}
+} */
 
 .overlay button {
     padding: 15px 40px;
@@ -102,7 +120,7 @@ h1,
 
 .overlay button.settings-btn {
     margin-top: 20px;
-    padding: 10px 30px;
+    padding: 20px 30px;
     font-size: 18px;
     border-color: #aaa;
     color: #aaa;
@@ -127,6 +145,7 @@ h1,
     display: flex;
     justify-content: center;
     padding-bottom: 20px;
+    padding-top: 20px;
 }
 
 #difficulty-selection .difficulty-btn {
