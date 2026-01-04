@@ -8,7 +8,7 @@ import { PADDLE_WIDTH, CANVAS_MIN_WIDTH, BALL_RADIUS, ADVANCE_INTERVAL_NORMAL, A
 
 export class Game {
     constructor() {
-        this.canvas = document.getElementById('gameCanvas');
+        this.canvas = document.getElementById('game-canvas');
         this.ctx = this.canvas.getContext('2d');
 
         // UI Elements
@@ -243,8 +243,7 @@ export class Game {
             }
         }
 
-        // Update Bricks 
-        this.bricks.update();
+        this.bricks.updateBrickPositions();
 
         // Advance Mechanism
         let interval = 0;

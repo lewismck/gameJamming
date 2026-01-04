@@ -293,7 +293,7 @@ export class Bricks {
         return { hit, scoreIncrement, allClear, hitInfo, bonusHit, bonusType, isBomb };
     }
 
-    update() {
+    updateBrickPositions() {
         // Count active bricks
         let activeBricks = [];
         for (let c = 0; c < BRICK_COLUMN_COUNT; c++) {

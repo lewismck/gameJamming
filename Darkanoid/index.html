@@ -5,13 +5,17 @@
     <meta charset="UTF-8">
     <meta name="viewport" content="width=device-width, initial-scale=1.0">
     <title>Darkanoid</title>
+    <link href="https://fonts.googleapis.com/css2?family=Press+Start+2P&family=Inter:wght@400;600;700&display=swap"
+        rel="stylesheet">
     <link rel="stylesheet" href="style.css">
 </head>
-
+<div id="cabinet-header">
+    <h1>DARKANOID</h1>
+</div>
 <div id="game-container">
     <div id="start-menu" class="overlay">
-        <h1>DARKANOID</h1>
-        <p id="info-text">Break the blocks. Don't let the ball fall.</p>
+        <p id="info-text">A totally unique brick breaker game!</p>
+        <p id="info-text">Break the bricks. Don't let the ball fall.</p>
         <div id="difficulty-selection">
             <button class="difficulty-btn selected" data-diff="normal">Normal</button>
             <button class="difficulty-btn" data-diff="fast">Fast</button>
@@ -21,8 +25,7 @@
         <button id="toggle-touch-start" class="settings-btn">Touch Controls: Auto</button>
     </div>
     <div id="game-over-screen" class="overlay" style="display: none;">
-        <h2>DARKANOID</h2>
-        <h1>GAME OVER</h1>
+        <h1 id="game-over-text">GAME OVER</h1>
         <p id="final-score">Final Score: 0</p>
         <button id="restart-button">PLAY AGAIN</button>
         <button id="toggle-touch-over" class="settings-btn">Touch Controls: Auto</button>
@@ -32,7 +35,7 @@
     <button id="btn-angle-left" class="angle-btn" style="display: none;">&lt;</button>
     <button id="btn-launch" class="launch-btn" style="display: none;">🚀</button>
     <button id="btn-angle-right" class="angle-btn" style="display: none;">&gt;</button>
-    <canvas id="gameCanvas"></canvas>
+    <canvas id="game-canvas"></canvas>
 </div>
 <script type="module" src="js/main.js"></script>
 </body>
