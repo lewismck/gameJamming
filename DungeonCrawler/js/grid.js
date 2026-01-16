@@ -82,7 +82,12 @@ export class Grid {
                     { x: current.x, y: current.y - 1 },
                     { x: current.x, y: current.y + 1 },
                     { x: current.x - 1, y: current.y },
-                    { x: current.x + 1, y: current.y }
+                    { x: current.x + 1, y: current.y },
+                    // Diagonals
+                    { x: current.x - 1, y: current.y - 1 },
+                    { x: current.x + 1, y: current.y - 1 },
+                    { x: current.x - 1, y: current.y + 1 },
+                    { x: current.x + 1, y: current.y + 1 }
                 ];
 
                 for (const n of neighbors) {
@@ -116,7 +121,12 @@ export class Grid {
                 { x: x, y: y - 1 },
                 { x: x, y: y + 1 },
                 { x: x - 1, y: y },
-                { x: x + 1, y: y }
+                { x: x + 1, y: y },
+                // Diagonals
+                { x: x - 1, y: y - 1 },
+                { x: x + 1, y: y - 1 },
+                { x: x - 1, y: y + 1 },
+                { x: x + 1, y: y + 1 }
             ];
 
             for (const n of neighbors) {
