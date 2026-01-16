@@ -68,7 +68,8 @@ header {
 
 .tile.start {
     background-color: #2ecc71;
-    opacity: 0.3; /* Subtle marker */
+    opacity: 0.3;
+    /* Subtle marker */
 }
 
 .tile.exit {
@@ -95,11 +96,15 @@ header {
 }
 
 /* Valid move highlight */
+.tile.valid-move {
+    box-shadow: inset 0 0 10px #3498db;
+}
+
 .tile.valid-move::after {
     content: '';
-    width: 30%;
-    height: 30%;
-    background-color: rgba(52, 152, 219, 0.5);
+    width: 20%;
+    height: 20%;
+    background-color: rgba(52, 152, 219, 0.8);
     border-radius: 50%;
 }
 

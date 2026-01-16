@@ -64,6 +64,78 @@ export class Grid {
         return null;
     }
 
+    getReachableTiles(startX, startY, maxDistance) {
+        const reachable = [];
+        const visited = new Set();
+        const queue = [{ x: startX, y: startY, dist: 0 }];
+        visited.add(`${startX},${startY}`);
+
+        while (queue.length > 0) {
+            const current = queue.shift();
+
+            if (current.dist > 0) {
+                reachable.push({ x: current.x, y: current.y, dist: current.dist });
+            }
+
+            if (current.dist < maxDistance) {
+                const neighbors = [
+                    { x: current.x, y: current.y - 1 },
+                    { x: current.x, y: current.y + 1 },
+                    { x: current.x - 1, y: current.y },
+                    { x: current.x + 1, y: current.y }
+                ];
+
+                for (const n of neighbors) {
+                    if (this.isValid(n.x, n.y) && !visited.has(`${n.x},${n.y}`)) {
+                        const tile = this.getTile(n.x, n.y);
+                        if (tile.type !== TILE_TYPES.WALL) {
+                            visited.add(`${n.x},${n.y}`);
+                            queue.push({ x: n.x, y: n.y, dist: current.dist + 1 });
+                        }
+                    }
+                }
+            }
+        }
+        return reachable;
+    }
+
+    getPath(startX, startY, targetX, targetY) {
+        // BFS to find path
+        const queue = [{ x: startX, y: startY, path: [] }];
+        const visited = new Set();
+        visited.add(`${startX},${startY}`);
+
+        while (queue.length > 0) {
+            const { x, y, path } = queue.shift();
+
+            if (x === targetX && y === targetY) {
+                return path;
+            }
+
+            const neighbors = [
+                { x: x, y: y - 1 },
+                { x: x, y: y + 1 },
+                { x: x - 1, y: y },
+                { x: x + 1, y: y }
+            ];
+
+            for (const n of neighbors) {
+                if (this.isValid(n.x, n.y) && !visited.has(`${n.x},${n.y}`)) {
+                    const tile = this.getTile(n.x, n.y);
+                    if (tile.type !== TILE_TYPES.WALL) {
+                        visited.add(`${n.x},${n.y}`);
+                        queue.push({
+                            x: n.x,
+                            y: n.y,
+                            path: [...path, { x: n.x, y: n.y }]
+                        });
+                    }
+                }
+            }
+        }
+        return null; // No path found
+    }
+
     isValid(x, y) {
         return x >= 0 && x < this.cols && y >= 0 && y < this.rows;
     }

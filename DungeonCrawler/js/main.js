@@ -23,6 +23,7 @@ class Game {
         this.renderGrid();
         this.updateUI();
         this.setupEventListeners();
+        this.showValidMoves();
     }
 
     setupEventListeners() {
@@ -32,6 +33,7 @@ class Game {
     endTurn() {
         // Player manually ends turn
         const nextTurn = this.turnManager.nextTurn();
+        this.clearValidMoves();
         this.updateUI();
         this.processTurnCycle();
     }
@@ -46,15 +48,15 @@ class Game {
                 this.turnManager.nextTurn();
                 this.updateUI();
 
-                // If we aren't back to player yet, process next
                 if (this.turnManager.currentTurn !== 'player') {
                     this.processTurnCycle();
                 } else {
                     // Back to player
                     this.player.resetMoves();
                     this.updateUI();
+                    this.showValidMoves();
                 }
-            }, 1000); // 1 second delay for visibility
+            }, 500); // delay for visibility
         }
     }
 
@@ -62,9 +64,23 @@ class Game {
         this.turnDisplay.textContent = `Turn: ${this.turnManager.currentTurn.charAt(0).toUpperCase() + this.turnManager.currentTurn.slice(1)}`;
         this.movesDisplay.textContent = `Moves: ${this.player.movesRemaining}`;
         this.endTurnBtn.disabled = this.turnManager.currentTurn !== 'player';
-
-        // Update valid moves visual? (Optional enhancement)
         this.renderPlayer();
+    }
+
+    clearValidMoves() {
+        const validTiles = document.querySelectorAll('.valid-move');
+        validTiles.forEach(el => el.classList.remove('valid-move'));
+    }
+
+    showValidMoves() {
+        this.clearValidMoves();
+        if (this.turnManager.currentTurn !== 'player' || !this.player.hasMoves()) return;
+
+        const reachable = this.grid.getReachableTiles(this.player.x, this.player.y, this.player.movesRemaining);
+        reachable.forEach(t => {
+            const el = document.querySelector(`.tile[data-x="${t.x}"][data-y="${t.y}"]`);
+            if (el) el.classList.add('valid-move');
+        });
     }
 
     renderGrid() {
@@ -99,31 +115,35 @@ class Game {
         }
     }
 
-    handleTileClick(x, y) {
+    async handleTileClick(x, y) {
         if (this.turnManager.currentTurn !== 'player') return;
         if (!this.player.hasMoves()) return;
 
-        // Calculate distance
-        const dx = Math.abs(x - this.player.x);
-        const dy = Math.abs(y - this.player.y);
+        // Check if clicked tile is a valid move
+        const tileEl = document.querySelector(`.tile[data-x="${x}"][data-y="${y}"]`);
+        if (!tileEl.classList.contains('valid-move')) return;
 
-        // Orthogonal movement only for now (1 step)
-        if ((dx + dy === 1)) {
-            const targetTile = this.grid.getTile(x, y);
-            if (targetTile.type !== TILE_TYPES.WALL) {
-                this.player.move(x - this.player.x, y - this.player.y);
+        const path = this.grid.getPath(this.player.x, this.player.y, x, y);
+        if (path) {
+            // Execute path
+            for (const step of path) {
+                await new Promise(resolve => setTimeout(resolve, 200)); // Animation delay
+                this.player.move(step.x - this.player.x, step.y - this.player.y);
                 this.updateUI();
 
-                // Check exit condition
-                if (targetTile.type === TILE_TYPES.EXIT) {
+                const currentTile = this.grid.getTile(this.player.x, this.player.y);
+                if (currentTile.type === TILE_TYPES.EXIT) {
                     // Simple win alert for prototype
                     setTimeout(() => {
                         if (confirm('Level Complete! Play again?')) {
                             location.reload();
                         }
                     }, 100);
+                    return;
                 }
             }
+            // Re-calculate valid moves after full movement
+            this.showValidMoves();
         }
     }
 }
