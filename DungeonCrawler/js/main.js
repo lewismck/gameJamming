@@ -242,7 +242,8 @@ class Game {
             // ELSE -> SELECT IT
             this.selectTile(x, y, tileEl);
         } else {
-            // Attack Mode Click (Placeholder for now, maybe just select?)
+            if (!this.player.hasMoves()) return;
+            // Attack Mode Click
             const tileEl = document.querySelector(`.tile[data-x="${x}"][data-y="${y}"]`);
             if (tileEl.classList.contains('valid-attack')) {
                 // Select attack target
@@ -291,7 +292,6 @@ class Game {
             } else {
                 this.attackResult.textContent = `${damage} Damage`;
                 this.attackResult.style.color = '#e74c3c'; // Red
-                // this.spawnSparks(this.selectedAttackTarget.x, this.selectedAttackTarget.y);
                 didDealDamage = true;
                 sparksX = this.selectedAttackTarget.x;
                 sparksY = this.selectedAttackTarget.y;
