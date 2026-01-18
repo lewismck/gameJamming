@@ -155,8 +155,10 @@ header h1 {
     box-shadow: 0 0 10px #f1c40f;
 }
 
-.tile:hover {
-    filter: brightness(1.2);
+@media (hover: hover) {
+    .tile:hover {
+        filter: brightness(1.2);
+    }
 }
 
 .entity {
@@ -201,9 +203,9 @@ header h1 {
 .tile.selected-target {
     background-color: rgba(46, 204, 113, 0.3);
     box-shadow: inset 0 0 15px #2ecc71;
+    z-index: 50;
 }
 
-/* Mobile Tooltip - Shift it up/down to be visible */
 .tooltip {
     position: absolute;
     bottom: 120%;
@@ -215,7 +217,7 @@ header h1 {
     border-radius: 4px;
     font-size: 0.8rem;
     white-space: nowrap;
-    z-index: 100;
+    z-index: 200;
     pointer-events: none;
 }
 
