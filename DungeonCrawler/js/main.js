@@ -16,6 +16,7 @@ class Game {
         this.movesDisplay = document.getElementById('moves-left');
         this.moveBtn = document.getElementById('move-btn');
         this.endTurnBtn = document.getElementById('end-turn-btn');
+        this.overlay = document.getElementById('level-complete-overlay');
 
         this.selectedTarget = null; // {x, y, path, cost}
         this.init();
@@ -25,6 +26,21 @@ class Game {
         this.renderGrid();
         this.updateUI();
         this.setupEventListeners();
+        this.showValidMoves();
+    }
+
+    restartLevel() {
+        // Create new grid (new dungeon)
+        this.grid = new Grid(ROWS, COLS);
+        // Reset player to start position
+        this.player = new Player(this.grid.startPos.x, this.grid.startPos.y);
+        // Reset turn manager if needed (starts at player anyway)
+        this.turnManager = new TurnManager();
+
+        // Re-render
+        this.renderGrid();
+        this.updateUI();
+        this.clearSelection();
         this.showValidMoves();
     }
 
@@ -182,12 +198,17 @@ class Game {
 
             const currentTile = this.grid.getTile(this.player.x, this.player.y);
             if (currentTile.type === TILE_TYPES.EXIT) {
-                // Simple win alert for prototype
+                // Use Overlay Transition
+                this.overlay.classList.add('active');
+
+                // Wait for fade in, then regenerate behind scenes
                 setTimeout(() => {
-                    if (confirm('Level Complete! Play again?')) {
-                        location.reload();
-                    }
-                }, 100);
+                    this.restartLevel();
+                    // Wait a bit more then fade out
+                    setTimeout(() => {
+                        this.overlay.classList.remove('active');
+                    }, 400);
+                }, 750);
                 return;
             }
         }
