@@ -345,6 +345,24 @@ class Game {
                 sparksY = this.selectedAttackTarget.y;
             }
 
+            // Apply Damage to Enemy
+            if (didDealDamage) {
+                const enemy = this.enemies.find(e => e.x === sparksX && e.y === sparksY);
+                if (enemy) {
+                    enemy.takeDamage(damage);
+                    console.log(`Enemy hit for ${damage}. Health: ${enemy.health}`);
+
+                    if (enemy.isDead()) {
+                        console.log("Enemy died!");
+                        // Remove from array
+                        this.enemies = this.enemies.filter(e => e !== enemy);
+                        // Trigger bigger explosion / removal visual
+                        // For now we just rely on render update, but maybe extra sparks?
+                        this.spawnSparks(sparksX, sparksY); // Extra sparks for kill?
+                    }
+                }
+            }
+
             // 6. Wait before hiding
             setTimeout(() => {
                 this.attackOverlay.classList.remove('active');
@@ -354,6 +372,10 @@ class Game {
                     this.player.movesRemaining--;
                     this.updateUI();
                 }
+
+                // Re-render to show dead enemy removed
+                this.renderGrid();
+                this.updateUI();
 
                 this.clearSelection();
                 this.selectedAttackTarget = null;

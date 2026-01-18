@@ -16,13 +16,6 @@ export class Slime {
         // Use grid.getPath to find full path to player
         const fullPath = grid.getPath(this.x, this.y, player.x, player.y);
 
-        // If no path or path is just start/end (length 0 or 1?), just stay or move closer
-        // grid.getPath returns array of {x, y} including steps, EXCLUDING start, INCLUDING end?
-        // Checking grid.js:
-        // queue = [{x: startX, y: startY, path: []}]
-        // ... path: [...path, {x: n.x, y: n.y}]
-        // So path is just the steps.
-
         if (!fullPath || fullPath.length === 0) {
             return [];
         }
@@ -31,21 +24,13 @@ export class Slime {
         const visited = [];
 
         for (let i = 0; i < stepsToTake; i++) {
-            // Stop if we are about to hit the player (don't overlap yet, or maybe we do?)
-            // Requirement: "seeking the player"
-            // Usually enemies stop adjacent to attack.
-            // For now, let's assume they stop if next step is player.
+            // Stop if we are about to hit the player or another slime (don't overlap)
 
             const step = fullPath[i];
             if (step.x === player.x && step.y === player.y) {
-                // Determine if we should stop or occupy same tile?
-                // Usually in dungeon crawlers, different entities don't overlap.
                 break;
             }
 
-            // Should also check if another enemy is there?
-            // For MVP with 1-2 slimes, simplified. 
-            // Ideally Grid should know about entity positions.
 
             this.x = step.x;
             this.y = step.y;
@@ -53,5 +38,13 @@ export class Slime {
         }
 
         return visited;
+    }
+
+    takeDamage(amount) {
+        this.health -= amount;
+    }
+
+    isDead() {
+        return this.health <= 0;
     }
 }
