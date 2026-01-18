@@ -18,8 +18,18 @@
         <div id="game-grid"></div>
 
         <div id="ui-controls">
+            <div id="action-tabs">
+                <button class="tab-btn active" data-mode="move">Move</button>
+                <button class="tab-btn" data-mode="attack">Attack</button>
+            </div>
+
             <div id="moves-left">Moves: 3</div>
-            <button id="move-btn" disabled>Move</button>
+
+            <div id="action-buttons">
+                <button id="move-btn" disabled>Move</button>
+                <button id="attack-btn" class="hidden" disabled>Sword</button>
+            </div>
+
             <button id="end-turn-btn">End Turn</button>
         </div>
     </div>

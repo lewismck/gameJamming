@@ -17,8 +17,12 @@ class Game {
         this.moveBtn = document.getElementById('move-btn');
         this.endTurnBtn = document.getElementById('end-turn-btn');
         this.overlay = document.getElementById('level-complete-overlay');
+        this.attackBtn = document.getElementById('attack-btn');
+        this.tabBtns = document.querySelectorAll('.tab-btn');
 
-        this.selectedTarget = null; // {x, y, path, cost}
+        this.currentMode = 'move'; // 'move' | 'attack'
+        this.selectedTarget = null; // {x, y, path, cost} for move
+        this.selectedAttackTarget = null; // {x,y} for attack
         this.init();
     }
 
@@ -47,6 +51,35 @@ class Game {
     setupEventListeners() {
         this.endTurnBtn.addEventListener('click', () => this.endTurn());
         this.moveBtn.addEventListener('click', () => this.executeMove());
+
+        this.tabBtns.forEach(btn => {
+            btn.addEventListener('click', (e) => this.switchMode(e.target.dataset.mode));
+        });
+    }
+
+    switchMode(mode) {
+        if (this.currentMode === mode) return;
+
+        this.currentMode = mode;
+
+        // Update Tabs
+        this.tabBtns.forEach(btn => {
+            btn.classList.toggle('active', btn.dataset.mode === mode);
+        });
+
+        // Update Buttons
+        if (mode === 'move') {
+            this.moveBtn.classList.remove('hidden');
+            this.attackBtn.classList.add('hidden');
+        } else {
+            this.moveBtn.classList.add('hidden');
+            this.attackBtn.classList.remove('hidden');
+        }
+
+        // Reset Selections & Highlights
+        this.clearSelection();
+        this.clearValidMoves();
+        this.showValidMoves(); // Re-calculates based on mode
     }
 
     endTurn() {
@@ -88,8 +121,14 @@ class Game {
     }
 
     clearValidMoves() {
+        // Clear Move Highlights
         const validTiles = document.querySelectorAll('.valid-move');
         validTiles.forEach(el => el.classList.remove('valid-move'));
+
+        // Clear Attack Highlights
+        const attackTiles = document.querySelectorAll('.valid-attack');
+        attackTiles.forEach(el => el.classList.remove('valid-attack'));
+
         this.clearSelection();
     }
 
@@ -106,11 +145,43 @@ class Game {
         this.clearValidMoves();
         if (this.turnManager.currentTurn !== 'player' || !this.player.hasMoves()) return;
 
-        const reachable = this.grid.getReachableTiles(this.player.x, this.player.y, this.player.movesRemaining);
-        reachable.forEach(t => {
-            const el = document.querySelector(`.tile[data-x="${t.x}"][data-y="${t.y}"]`);
-            if (el) el.classList.add('valid-move');
-        });
+        if (this.currentMode === 'move') {
+            const reachable = this.grid.getReachableTiles(this.player.x, this.player.y, this.player.movesRemaining);
+            reachable.forEach(t => {
+                const el = document.querySelector(`.tile[data-x="${t.x}"][data-y="${t.y}"]`);
+                if (el) el.classList.add('valid-move');
+            });
+        } else if (this.currentMode === 'attack') {
+            const attackable = this.getAttackableTiles();
+            attackable.forEach(t => {
+                const el = document.querySelector(`.tile[data-x="${t.x}"][data-y="${t.y}"]`);
+                if (el) el.classList.add('valid-attack');
+            });
+        }
+    }
+
+    getAttackableTiles() {
+        const tiles = [];
+        // All adjacent squares (including diagonals)
+        for (let dy = -1; dy <= 1; dy++) {
+            for (let dx = -1; dx <= 1; dx++) {
+                if (dx === 0 && dy === 0) continue;
+
+                const tx = this.player.x + dx;
+                const ty = this.player.y + dy;
+
+                if (this.grid.isValid(tx, ty)) {
+                    const tile = this.grid.getTile(tx, ty);
+                    // traversable squares only as per request? 
+                    // "highlight all traversable squares in a 1 square radius"
+                    // Assuming walls are not traversable.
+                    if (tile.type !== TILE_TYPES.WALL) {
+                        tiles.push({ x: tx, y: ty });
+                    }
+                }
+            }
+        }
+        return tiles;
     }
 
     renderGrid() {
@@ -147,20 +218,34 @@ class Game {
 
     handleTileClick(x, y) {
         if (this.turnManager.currentTurn !== 'player') return;
-        if (!this.player.hasMoves()) return;
 
-        // Check if clicked tile is a valid move
-        const tileEl = document.querySelector(`.tile[data-x="${x}"][data-y="${y}"]`);
-        if (!tileEl.classList.contains('valid-move')) return;
+        if (this.currentMode === 'move') {
+            if (!this.player.hasMoves()) return;
 
-        // CHECK IF ALREADY SELECTED -> EXECUTE
-        if (this.selectedTarget && this.selectedTarget.x === x && this.selectedTarget.y === y) {
-            this.executeMove();
-            return;
+            // Check if clicked tile is a valid move
+            const tileEl = document.querySelector(`.tile[data-x="${x}"][data-y="${y}"]`);
+            if (!tileEl.classList.contains('valid-move')) return;
+
+            // CHECK IF ALREADY SELECTED -> EXECUTE
+            if (this.selectedTarget && this.selectedTarget.x === x && this.selectedTarget.y === y) {
+                this.executeMove();
+                return;
+            }
+
+            // ELSE -> SELECT IT
+            this.selectTile(x, y, tileEl);
+        } else {
+            // Attack Mode Click (Placeholder for now, maybe just select?)
+            const tileEl = document.querySelector(`.tile[data-x="${x}"][data-y="${y}"]`);
+            if (tileEl.classList.contains('valid-attack')) {
+                // For now just enable the button strictly, or do nothing as per "gameplay logic later"
+                // But generally users like feedback.
+                // Let's at least select it visually if we were adding selection logic.
+                // For this task, we focus on UI.
+                // Enable button maybe?
+                this.attackBtn.disabled = false;
+            }
         }
-
-        // ELSE -> SELECT IT
-        this.selectTile(x, y, tileEl);
     }
 
     selectTile(x, y, tileEl) {
