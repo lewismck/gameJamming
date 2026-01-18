@@ -23,6 +23,12 @@ class Game {
         this.currentMode = 'move'; // 'move' | 'attack'
         this.selectedTarget = null; // {x, y, path, cost} for move
         this.selectedAttackTarget = null; // {x,y} for attack
+
+        // Attack UI Elements
+        this.attackOverlay = document.getElementById('attack-overlay');
+        this.d20Dice = document.getElementById('d20-dice');
+        this.attackResult = document.getElementById('attack-result');
+
         this.init();
     }
 
@@ -51,6 +57,7 @@ class Game {
     setupEventListeners() {
         this.endTurnBtn.addEventListener('click', () => this.endTurn());
         this.moveBtn.addEventListener('click', () => this.executeMove());
+        this.attackBtn.addEventListener('click', () => this.handleAttackClick());
 
         this.tabBtns.forEach(btn => {
             btn.addEventListener('click', (e) => this.switchMode(e.target.dataset.mode));
@@ -238,13 +245,121 @@ class Game {
             // Attack Mode Click (Placeholder for now, maybe just select?)
             const tileEl = document.querySelector(`.tile[data-x="${x}"][data-y="${y}"]`);
             if (tileEl.classList.contains('valid-attack')) {
-                // For now just enable the button strictly, or do nothing as per "gameplay logic later"
-                // But generally users like feedback.
-                // Let's at least select it visually if we were adding selection logic.
-                // For this task, we focus on UI.
-                // Enable button maybe?
+                // Select attack target
+                this.selectedAttackTarget = { x, y };
+
+                // Visual feedback
+                // Remove previous selected-target
+                document.querySelectorAll('.selected-target').forEach(el => el.classList.remove('selected-target'));
+                tileEl.classList.add('selected-target');
+
                 this.attackBtn.disabled = false;
             }
+        }
+    }
+
+    handleAttackClick() {
+        if (!this.selectedAttackTarget) return;
+
+        // Start Attack Sequence
+        this.performAttackSequence();
+    }
+
+    performAttackSequence() {
+        // 1. Show Overlay
+        this.attackOverlay.classList.add('active');
+        this.attackResult.textContent = ''; // Clear previous text
+        this.attackResult.style.color = '#fff';
+
+        // 2. Start Spinning
+        this.d20Dice.classList.add('spinning');
+        var didDealDamage = false;
+        var sparksX = null;
+        var sparksY = null;
+
+        // 3. Wait for spin
+        setTimeout(() => {
+            // 4. Calculate Damage (0-4)
+            const damage = Math.floor(Math.random() * 5); // 0, 1, 2, 3, 4
+
+            // 5. Stop Spin & Show Result
+            this.d20Dice.classList.remove('spinning');
+
+            if (damage === 0) {
+                this.attackResult.textContent = 'Miss';
+                this.attackResult.style.color = '#bdc3c7'; // Grey
+            } else {
+                this.attackResult.textContent = `${damage} Damage`;
+                this.attackResult.style.color = '#e74c3c'; // Red
+                this.spawnSparks(this.selectedAttackTarget.x, this.selectedAttackTarget.y);
+                // didDealDamage = true;
+                // console.log(didDealDamage);
+                // console.log(this.selectedAttackTarget.x);
+                // console.log(this.selectedAttackTarget.y);
+                // sparksX = this.selectedAttackTarget.x;
+                // sparksY = this.selectedAttackTarget.y;
+            }
+
+            // 6. Wait before hiding
+            setTimeout(() => {
+                this.attackOverlay.classList.remove('active');
+
+                // Consume a move action
+                if (this.player.movesRemaining > 0) {
+                    this.player.movesRemaining--;
+                    this.updateUI();
+                }
+
+                this.clearSelection();
+                this.selectedAttackTarget = null;
+                this.attackBtn.disabled = true;
+                this.showValidMoves();
+
+            }, 600);
+
+        }, 700);
+
+        // if (didDealDamage) {
+        //     spawnSparks(sparksX, sparksY);
+        // }
+    }
+
+    spawnSparks(x, y) {
+        const tileEl = document.querySelector(`.tile[data-x="${x}"][data-y="${y}"]`);
+        console.log(tileEl);
+        if (!tileEl) return;
+
+        const rect = tileEl.getBoundingClientRect();
+        const centerX = rect.left + rect.width / 2;
+        const centerY = rect.top + rect.height / 2;
+
+        for (let i = 0; i < 15; i++) {
+            const spark = document.createElement('div');
+            spark.classList.add('spark');
+
+            // Random direction
+            const angle = Math.random() * Math.PI * 2;
+            const velocity = 50 + Math.random() * 50; // Distance
+            const tx = Math.cos(angle) * velocity;
+            const ty = Math.sin(angle) * velocity;
+
+            spark.style.setProperty('--tx', `${tx}px`);
+            spark.style.setProperty('--ty', `${ty}px`);
+
+            // Center on tile (need to account for scroll/position if absolute to body, 
+            // but sparks might be better appended to the tile or grid container?)
+            // Appending to tile is easiest for relative positioning if tile has relative.
+            // Tile has `position: relative` in CSS.
+
+            spark.style.left = '50%';
+            spark.style.top = '50%';
+
+            tileEl.appendChild(spark);
+
+            // Cleanup
+            spark.addEventListener('animationend', () => {
+                spark.remove();
+            });
         }
     }
 
