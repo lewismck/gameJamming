@@ -378,6 +378,9 @@ class Game {
                         // Add XP
                         this.player.xp += 10;
                         console.log(`Enemy Killed! +10 XP. Total: ${this.player.xp}`);
+
+                        // Floating Text
+                        this.spawnFloatingText(sparksX, sparksY, "+10 XP", "#f1c40f");
                     }
                 }
             }
@@ -406,6 +409,23 @@ class Game {
                 this.spawnSparks(sparksX, sparksY);
             }
         }, 400);
+    }
+
+    spawnFloatingText(x, y, text, color = "#fff") {
+        const tileEl = document.querySelector(`.tile[data-x="${x}"][data-y="${y}"]`);
+        if (!tileEl) return;
+
+        const floatEl = document.createElement('div');
+        floatEl.classList.add('floating-text');
+        floatEl.textContent = text;
+        floatEl.style.color = color;
+
+        tileEl.appendChild(floatEl);
+
+        // Cleanup after animation
+        floatEl.addEventListener('animationend', () => {
+            floatEl.remove();
+        });
     }
 
     spawnSparks(x, y) {
