@@ -20,7 +20,7 @@ export class Grid {
         for (let y = 0; y < this.rows; y++) {
             const row = [];
             for (let x = 0; x < this.cols; x++) {
-                row.push({ x, y, type: TILE_TYPES.FLOOR, entity: null });
+                row.push({ x, y, type: TILE_TYPES.FLOOR, entity: null, slimeTrailTurns: 0 });
             }
             this.tiles.push(row);
         }
@@ -62,6 +62,26 @@ export class Grid {
             return this.tiles[y][x];
         }
         return null;
+    }
+
+    addSlimeTrail(x, y) {
+        if (this.isValid(x, y)) {
+            // Lasts for current turn + 2 more turns = 3 cycles?
+            // "stays on the tile for 2 more turns"
+            this.tiles[y][x].slimeTrailTurns = 3;
+        }
+    }
+
+    processEnvironment() {
+        // Decay slime trails
+        for (let y = 0; y < this.rows; y++) {
+            for (let x = 0; x < this.cols; x++) {
+                const tile = this.tiles[y][x];
+                if (tile.slimeTrailTurns > 0) {
+                    tile.slimeTrailTurns--;
+                }
+            }
+        }
     }
 
     getReachableTiles(startX, startY, maxDistance) {

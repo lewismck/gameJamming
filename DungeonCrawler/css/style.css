@@ -461,3 +461,17 @@ button:disabled {
         opacity: 0;
     }
 }
+
+.enemy.slime {
+    background-color: #2ecc71;
+    /* Green slime */
+    box-shadow: 0 0 5px #2ecc71;
+    border-radius: 50% 50% 10% 10%;
+    /* Droopy shape */
+}
+
+.tile.slime-trail {
+    background-color: rgba(46, 204, 113, 0.4);
+    /* Green tint on floor */
+    box-shadow: inset 0 0 10px #2ecc71;
+}

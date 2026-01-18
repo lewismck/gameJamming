@@ -1,6 +1,7 @@
 import { Grid, TILE_TYPES } from './grid.js';
 import { Player } from './player.js';
 import { TurnManager } from './turnManager.js';
+import { Slime } from './slime.js';
 
 const ROWS = 11;
 const COLS = 9;
@@ -10,6 +11,7 @@ class Game {
         this.grid = new Grid(ROWS, COLS);
         this.player = new Player(this.grid.startPos.x, this.grid.startPos.y);
         this.turnManager = new TurnManager();
+        this.enemies = [];
 
         this.gridContainer = document.getElementById('game-grid');
         this.turnDisplay = document.getElementById('turn-display');
@@ -33,6 +35,7 @@ class Game {
     }
 
     init() {
+        this.spawnEnemies();
         this.renderGrid();
         this.updateUI();
         this.setupEventListeners();
@@ -44,6 +47,9 @@ class Game {
         this.grid = new Grid(ROWS, COLS);
         // Reset player to start position
         this.player = new Player(this.grid.startPos.x, this.grid.startPos.y);
+
+        this.spawnEnemies();
+
         // Reset turn manager if needed (starts at player anyway)
         this.turnManager = new TurnManager();
 
@@ -101,6 +107,14 @@ class Game {
         if (this.turnManager.currentTurn !== 'player') {
             const current = this.turnManager.currentTurn;
             console.log(`Processing ${current} turn...`);
+
+            if (current === 'environment') {
+                this.grid.processEnvironment();
+                this.renderGrid();
+            } else if (current === 'enemy') {
+                this.moveEnemies();
+                this.renderGrid();
+            }
 
             // Artificial delay for Environment and Enemy turns
             setTimeout(() => {
@@ -197,6 +211,9 @@ class Game {
             row.forEach(tile => {
                 const div = document.createElement('div');
                 div.classList.add('tile', tile.type);
+                if (tile.slimeTrailTurns > 0) {
+                    div.classList.add('slime-trail');
+                }
                 div.dataset.x = tile.x;
                 div.dataset.y = tile.y;
                 div.addEventListener('click', () => this.handleTileClick(tile.x, tile.y));
@@ -204,6 +221,7 @@ class Game {
             });
         });
         this.renderPlayer();
+        this.renderEnemies();
     }
 
     renderPlayer() {
@@ -411,6 +429,61 @@ class Game {
         // Re-calculate valid moves after full movement
         this.clearSelection();
         this.showValidMoves();
+    }
+
+    spawnEnemies() {
+        this.enemies = [];
+        const numSlimes = Math.floor(Math.random() * 2) + 1; // 1 or 2
+
+        for (let i = 0; i < numSlimes; i++) {
+            let placed = false;
+            while (!placed) {
+                const x = Math.floor(Math.random() * COLS);
+                const y = Math.floor(Math.random() * ROWS);
+
+                // Check basics: valid, not wall, not start, not exit
+                if (!this.grid.isValid(x, y)) continue;
+                const tile = this.grid.getTile(x, y);
+                if (tile.type !== TILE_TYPES.FLOOR) continue; // Only floor, avoids walls/exit/start (if they are types)
+
+                // Check conflicts: player
+                if (x === this.player.x && y === this.player.y) continue;
+
+                // Check conflicts: other enemies
+                const overlap = this.enemies.some(e => e.x === x && e.y === y);
+                if (overlap) continue;
+
+                // Place
+                this.enemies.push(new Slime(x, y));
+                placed = true;
+            }
+        }
+    }
+
+    moveEnemies() {
+        this.enemies.forEach(enemy => {
+            const pathTaken = enemy.move(this.grid, this.player);
+            // Leave trails
+            pathTaken.forEach(pos => {
+                this.grid.addSlimeTrail(pos.x, pos.y);
+            });
+        });
+    }
+
+    renderEnemies() {
+        // Remove existing enemies
+        document.querySelectorAll('.enemy').forEach(el => el.remove());
+
+        this.enemies.forEach(enemy => {
+            const tiles = document.querySelectorAll('.tile');
+            const idx = enemy.y * COLS + enemy.x;
+            const tileEl = tiles[idx];
+            if (tileEl) {
+                const div = document.createElement('div');
+                div.classList.add('entity', 'enemy', 'slime');
+                tileEl.appendChild(div);
+            }
+        });
     }
 }
 
