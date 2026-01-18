@@ -291,13 +291,10 @@ class Game {
             } else {
                 this.attackResult.textContent = `${damage} Damage`;
                 this.attackResult.style.color = '#e74c3c'; // Red
-                this.spawnSparks(this.selectedAttackTarget.x, this.selectedAttackTarget.y);
-                // didDealDamage = true;
-                // console.log(didDealDamage);
-                // console.log(this.selectedAttackTarget.x);
-                // console.log(this.selectedAttackTarget.y);
-                // sparksX = this.selectedAttackTarget.x;
-                // sparksY = this.selectedAttackTarget.y;
+                // this.spawnSparks(this.selectedAttackTarget.x, this.selectedAttackTarget.y);
+                didDealDamage = true;
+                sparksX = this.selectedAttackTarget.x;
+                sparksY = this.selectedAttackTarget.y;
             }
 
             // 6. Wait before hiding
@@ -315,16 +312,15 @@ class Game {
                 this.attackBtn.disabled = true;
                 this.showValidMoves();
 
-            }, 600);
-
-        }, 700);
-
-        // if (didDealDamage) {
-        //     spawnSparks(sparksX, sparksY);
-        // }
+            }, 300);
+            if (didDealDamage) {
+                this.spawnSparks(sparksX, sparksY);
+            }
+        }, 500);
     }
 
     spawnSparks(x, y) {
+        console.log("called spawnSparks at " + x + ", " + y);
         const tileEl = document.querySelector(`.tile[data-x="${x}"][data-y="${y}"]`);
         console.log(tileEl);
         if (!tileEl) return;
