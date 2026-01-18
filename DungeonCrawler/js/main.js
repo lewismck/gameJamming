@@ -437,10 +437,41 @@ class Game {
             this.selectedTarget = { x, y, path, cost: path.length };
             tileEl.classList.add('selected-target');
 
+            // Calculate potential damage
+            let potentialDamage = 0;
+            // path includes the steps to take. path[0] is the first step away from player.
+            path.forEach(step => {
+                let stepDamage = false;
+
+                // 1. Check Enemy
+                const enemyOnTile = this.enemies.find(e => e.x === step.x && e.y === step.y);
+                if (enemyOnTile) {
+                    stepDamage = true;
+                }
+
+                // 2. Check Slime Trail
+                if (!stepDamage) {
+                    const tile = this.grid.getTile(step.x, step.y);
+                    if (tile && tile.slimeTrailTurns > 0) {
+                        stepDamage = true;
+                    }
+                }
+
+                if (stepDamage) {
+                    potentialDamage += 1;
+                }
+            });
+
             // Add Tooltip
             const tooltip = document.createElement('div');
             tooltip.classList.add('tooltip');
-            tooltip.textContent = `${path.length} movement`;
+
+            let tooltipText = `${path.length} movement`;
+            if (potentialDamage > 0) {
+                tooltipText += ` <span class="damage-tooltip">+ ${potentialDamage} damage</span>`;
+            }
+
+            tooltip.innerHTML = tooltipText;
             tileEl.appendChild(tooltip);
 
             this.moveBtn.disabled = false;

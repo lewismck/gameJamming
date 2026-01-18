@@ -221,6 +221,10 @@ header h1 {
     pointer-events: none;
 }
 
+.damage-tooltip {
+    color: #e74c3c;
+}
+
 .tooltip::after {
     content: '';
     position: absolute;
