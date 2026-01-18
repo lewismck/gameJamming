@@ -5,6 +5,8 @@ export class Player {
         this.maxMoves = 3;
         this.movesRemaining = this.maxMoves;
         this.health = 3;
+        this.xp = 0;
+        this.dungeonsCleared = 0;
     }
 
     resetMoves() {

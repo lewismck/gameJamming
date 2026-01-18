@@ -44,12 +44,27 @@ class Game {
         this.showValidMoves();
     }
 
-    restartLevel() {
+    restartLevel(keepStats = false) {
         this.gameOverOverlay.classList.remove('active');
+
+        // Store stats if keeping them
+        let currentXp = 0;
+        let currentDungeons = 0;
+        if (keepStats && this.player) {
+            currentXp = this.player.xp;
+            currentDungeons = this.player.dungeonsCleared;
+        }
+
         // Create new grid (new dungeon)
         this.grid = new Grid(ROWS, COLS);
         // Reset player to start position
         this.player = new Player(this.grid.startPos.x, this.grid.startPos.y);
+
+        // Restore stats
+        if (keepStats) {
+            this.player.xp = currentXp;
+            this.player.dungeonsCleared = currentDungeons;
+        }
 
         this.spawnEnemies();
 
@@ -67,7 +82,7 @@ class Game {
         this.endTurnBtn.addEventListener('click', () => this.endTurn());
         this.moveBtn.addEventListener('click', () => this.executeMove());
         this.attackBtn.addEventListener('click', () => this.handleAttackClick());
-        this.gameOverOverlay.addEventListener('click', () => this.restartLevel());
+        this.gameOverOverlay.addEventListener('click', () => this.restartLevel(false));
 
         this.tabBtns.forEach(btn => {
             btn.addEventListener('click', (e) => this.switchMode(e.target.dataset.mode));
@@ -359,6 +374,10 @@ class Game {
                         // Trigger bigger explosion / removal visual
                         // For now we just rely on render update, but maybe extra sparks?
                         this.spawnSparks(sparksX, sparksY); // Extra sparks for kill?
+
+                        // Add XP
+                        this.player.xp += 10;
+                        console.log(`Enemy Killed! +10 XP. Total: ${this.player.xp}`);
                     }
                 }
             }
@@ -504,13 +523,7 @@ class Game {
                 console.log("Player hit enemy! Taken 1 damage.");
             }
 
-            // 2. Check Slime Trail Collision (if not already hit by enemy? rules say "crossing slime blobs OR slimed tiles")
-            // Assuming cumulative or single? "crossing slime blobs or slimed tiles will do 1 damage" implies 1 instance per tile step.
-            // If enemy is on tile, tile might also have slime trail. 
-            // Let's assume max 1 damage per tile step to avoid double jeopardy instantly? 
-            // OR maybe both? 
-            // "crossing slime blobs or slimed tiles will do 1 damage" -> ambiguous. 
-            // Safest: 1 damage per tile move event if either condition met.
+            // 2. Check slime trail collision
             if (!tookDamage && currentTile.slimeTrailTurns > 0) {
                 this.player.takeDamage(1);
                 tookDamage = true;
@@ -530,7 +543,12 @@ class Game {
 
                 // Wait for fade in, then regenerate behind scenes
                 setTimeout(() => {
-                    this.restartLevel();
+                    // Level Complete Awards
+                    this.player.xp += 100;
+                    this.player.dungeonsCleared += 1;
+                    console.log(`Dungeon Cleared! +100 XP. Total: ${this.player.xp}, Cleared: ${this.player.dungeonsCleared}`);
+
+                    this.restartLevel(true);
                     // Wait a bit more then fade out
                     setTimeout(() => {
                         this.overlay.classList.remove('active');
@@ -600,6 +618,13 @@ class Game {
     }
 
     handlePlayerDeath() {
+        const statsContainer = document.getElementById('game-over-stats');
+        if (statsContainer) {
+            statsContainer.innerHTML = `
+                <p>Total XP: ${this.player.xp}</p>
+                <p>Dungeons Cleared: ${this.player.dungeonsCleared}</p>
+            `;
+        }
         this.gameOverOverlay.classList.add('active');
     }
 }
