@@ -312,11 +312,11 @@ class Game {
                 this.attackBtn.disabled = true;
                 this.showValidMoves();
 
-            }, 300);
+            }, 250);
             if (didDealDamage) {
                 this.spawnSparks(sparksX, sparksY);
             }
-        }, 500);
+        }, 400);
     }
 
     spawnSparks(x, y) {
