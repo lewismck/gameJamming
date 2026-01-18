@@ -1,7 +1,6 @@
 :root {
     --grid-rows: 11;
     --grid-cols: 9;
-    --tile-size: 50px;
     --bg-color: #1a1a1a;
     --text-color: #f0f0f0;
     --accent-color: #e74c3c;
@@ -9,44 +8,121 @@
     --grey-color: #555;
     --grid-gap: 2px;
     --attack-color: #d35400;
-    /* Darker orange/red for attack */
 }
 
+* {
+    box-sizing: border-box;
+    -webkit-tap-highlight-color: transparent;
+}
+
+html,
 body {
+    margin: 0;
+    padding: 0;
+    width: 100%;
+    height: 100%;
+    overflow: hidden;
+    /* Prevent scrolling */
     background-color: var(--bg-color);
     color: var(--text-color);
     font-family: 'Segoe UI', Tahoma, Geneva, Verdana, sans-serif;
     display: flex;
     justify-content: center;
     align-items: center;
-    min-height: 100vh;
-    margin: 0;
 }
 
 #game-container {
+    width: 100%;
+    height: 100%;
+    max-width: 1000px;
     display: flex;
     flex-direction: column;
     align-items: center;
-    gap: 20px;
+    justify-content: space-between;
+
+    /* Handle Safe Areas for Notches/Home Indicator */
+    padding-top: max(10px, env(safe-area-inset-top));
+    padding-bottom: max(10px, env(safe-area-inset-bottom));
+    padding-left: max(10px, env(safe-area-inset-left));
+    padding-right: max(10px, env(safe-area-inset-right));
+
+    position: relative;
 }
 
 header {
     text-align: center;
+    flex-shrink: 0;
+    margin-bottom: 5px;
+}
+
+header h1 {
+    margin: 0;
+    font-size: 1.5rem;
+}
+
+#turn-display {
+    font-size: 1rem;
+    color: #ccc;
+}
+
+/* responsive grid container */
+#grid-wrapper {
+    flex-grow: 1;
+    display: flex;
+    justify-content: center;
+    align-items: center;
+    width: 100%;
+    min-height: 0;
+    /* Important for flex child squishing */
+    padding: 5px;
 }
 
 #game-grid {
     display: grid;
-    grid-template-columns: repeat(var(--grid-cols), var(--tile-size));
-    grid-template-rows: repeat(var(--grid-rows), var(--tile-size));
+    /* Aspect ratio triggers responsive sizing */
+    aspect-ratio: 9 / 11;
+    height: 100%;
+    max-height: 100%;
+    max-width: 100%;
+
+    grid-template-columns: repeat(var(--grid-cols), 1fr);
+    grid-template-rows: repeat(var(--grid-rows), 1fr);
     gap: var(--grid-gap);
+
     background-color: #333;
     border: 4px solid #444;
     padding: 4px;
+    /* Ensure it doesn't overflow parent */
+    object-fit: contain;
 }
 
+/* If the width is the limiting factor (portrait thin), height adjusts automatically via aspect-ratio. 
+   If height is limiting, it scales down. 
+   We need explicit handling because CSS Grid doesn't auto-contain like img. */
+
+@media (min-aspect-ratio: 9/11) {
+
+    /* Screen is wider than grid ratio -> Height is limiting factor */
+    #game-grid {
+        height: 100%;
+        width: auto;
+    }
+}
+
+@media (max-aspect-ratio: 9/11) {
+
+    /* Screen is narrower -> Width is limiting factor */
+    #game-grid {
+        width: 100%;
+        height: auto;
+    }
+}
+
+
 .tile {
-    width: var(--tile-size);
-    height: var(--tile-size);
+    width: 100%;
+    height: 100%;
+    /* Fill the grid cell */
     background-color: #2a2a2a;
     display: flex;
     justify-content: center;
@@ -60,7 +136,6 @@ header {
     background-color: #333;
 }
 
-/* Floor pattern checkboard effect for better visibility */
 .tile.floor:nth-child(odd) {
     background-color: #383838;
 }
@@ -73,7 +148,6 @@ header {
 .tile.start {
     background-color: #2ecc71;
     opacity: 0.3;
-    /* Subtle marker */
 }
 
 .tile.exit {
@@ -99,12 +173,7 @@ header {
     box-shadow: 0 0 5px #3498db;
 }
 
-/* Valid move highlight */
-.tile.valid-move {
-    box-shadow: inset 0 0 10px #3498db;
-}
-
-/* Valid move highlight */
+/* Valid move/attack highlights */
 .tile.valid-move {
     box-shadow: inset 0 0 10px #3498db;
 }
@@ -117,17 +186,30 @@ header {
     border-radius: 50%;
 }
 
+.tile.valid-attack {
+    box-shadow: inset 0 0 10px var(--accent-color);
+}
+
+.tile.valid-attack::after {
+    content: '';
+    width: 20%;
+    height: 20%;
+    background-color: rgba(231, 76, 60, 0.8);
+    transform: rotate(45deg);
+}
+
 .tile.selected-target {
     background-color: rgba(46, 204, 113, 0.3);
     box-shadow: inset 0 0 15px #2ecc71;
 }
 
+/* Mobile Tooltip - Shift it up/down to be visible */
 .tooltip {
     position: absolute;
-    bottom: 110%;
+    bottom: 120%;
     left: 50%;
     transform: translateX(-50%);
-    background-color: rgba(0, 0, 0, 0.8);
+    background-color: rgba(0, 0, 0, 0.9);
     color: white;
     padding: 4px 8px;
     border-radius: 4px;
@@ -145,69 +227,87 @@ header {
     margin-left: -4px;
     border-width: 4px;
     border-style: solid;
-    border-color: rgba(0, 0, 0, 0.8) transparent transparent transparent;
+    border-color: rgba(0, 0, 0, 0.9) transparent transparent transparent;
 }
 
+
+/* UI Controls Refactoring */
 #ui-controls {
     display: flex;
-    gap: 20px;
-    gap: 20px;
-    align-items: center;
     flex-direction: column;
-    /* Stack tabs and controls */
+    gap: 10px;
+    align-items: center;
+    width: 100%;
+    flex-shrink: 0;
+    padding: 10px 0;
+    background: rgba(0, 0, 0, 0.2);
+    /* faint bg for containment */
+    border-radius: 8px;
 }
 
 #action-tabs {
     display: flex;
-    gap: 10px;
+    gap: 5px;
     background: #333;
-    padding: 5px;
+    padding: 3px;
     border-radius: 8px;
+    width: 90%;
+    justify-content: center;
 }
 
 .tab-btn {
+    flex: 1;
     background: transparent;
     border-bottom: 2px solid transparent;
-    border-radius: 0;
+    border-radius: 4px;
+    /* Slightly rounded */
     color: #888;
-    padding: 8px 16px;
+    padding: 10px 0;
+    text-align: center;
+    font-size: 0.95rem;
 }
 
 .tab-btn.active {
     color: white;
+    background-color: rgba(255, 255, 255, 0.05);
     border-bottom: 2px solid var(--move-color);
-    /* Starts as move color, JS can update? Or just use white/accent */
-    border-bottom-color: white;
+}
+
+#moves-left {
+    font-weight: bold;
+    font-size: 1.1rem;
 }
 
 #action-buttons {
     display: flex;
     gap: 10px;
+    width: 90%;
 }
 
-/* Hidden utility */
-.hidden {
-    display: none !important;
+#action-buttons button {
+    flex: 1;
 }
 
 button {
-    padding: 10px 20px;
+    padding: 12px 20px;
+    /* Larger touch target */
     color: white;
     border: none;
-    border-radius: 4px;
+    border-radius: 6px;
     cursor: pointer;
     font-size: 1rem;
-    transition: transform 0.1s;
+    transition: transform 0.05s;
+    font-weight: 600;
+}
+
+button:active {
+    transform: scale(0.96);
 }
 
 button#end-turn-btn {
     background-color: var(--accent-color);
+    width: 90%;
 }
-
-button:hover {
-    transform: scale(1.05);
-}
-
 
 button#move-btn {
     background-color: var(--move-color);
@@ -217,37 +317,66 @@ button#attack-btn {
     background-color: var(--attack-color);
 }
 
-
-button#move-btn:disabled {
-    background-color: var(--grey-color);
+button:disabled {
+    background-color: var(--grey-color) !important;
     cursor: not-allowed;
-    transform: none;
+    opacity: 0.6;
 }
 
-button#attack-btn:disabled {
-    background-color: var(--grey-color);
-    cursor: not-allowed;
-    transform: none;
+.hidden {
+    display: none !important;
 }
 
-/* Valid Attack Highlight */
-.tile.valid-attack {
-    box-shadow: inset 0 0 10px var(--accent-color);
+/* Landscape Mode (Mobile & Desktop) */
+@media (orientation: landscape) {
+    #game-container {
+        flex-direction: row;
+        align-items: center;
+        padding-top: max(5px, env(safe-area-inset-top));
+        padding-bottom: max(5px, env(safe-area-inset-bottom));
+        padding-left: max(20px, env(safe-area-inset-left));
+        padding-right: max(20px, env(safe-area-inset-right));
+        gap: 20px;
+    }
+
+    header {
+        position: absolute;
+        top: max(10px, env(safe-area-inset-top));
+        left: max(20px, env(safe-area-inset-left));
+        text-align: left;
+    }
+
+    header h1 {
+        font-size: 1.2rem;
+    }
+
+    #grid-wrapper {
+        height: 90vh;
+        width: auto;
+        justify-content: flex-end;
+        /* Push towards center/right */
+        flex-grow: 1;
+    }
+
+    #game-grid {
+        /* In landscape, height is limiting */
+        height: 100%;
+        width: auto;
+        aspect-ratio: 9/11;
+    }
+
+    #ui-controls {
+        width: 300px;
+        /* Fixed width panel */
+        height: auto;
+        justify-content: center;
+        background: transparent;
+    }
 }
 
-.tile.valid-attack::after {
-    content: '';
-    width: 20%;
-    height: 20%;
-    background-color: rgba(231, 76, 60, 0.8);
-    border-radius: 50%;
-    /* Or maybe a different shape for attack? */
-    transform: rotate(45deg);
-    border-radius: 0;
-    /* Diamond shape for attack */
-}
-
-#level-complete-overlay {
+/* Overlays */
+#level-complete-overlay,
+#attack-overlay {
     position: fixed;
     top: 0;
     left: 0;
@@ -255,59 +384,30 @@ button#attack-btn:disabled {
     height: 100%;
     background-color: rgba(0, 0, 0, 0.85);
     display: flex;
+    flex-direction: column;
     justify-content: center;
     align-items: center;
     z-index: 1000;
     opacity: 0;
     pointer-events: none;
-    transition: opacity 1s ease-in-out;
-}
-
-#level-complete-overlay.active {
-    opacity: 1;
-    pointer-events: all;
-}
-
-#level-complete-overlay h2 {
-    color: #f1c40f;
-    font-size: 3rem;
-    text-shadow: 0 0 20px #f1c40f;
-    font-family: 'Segoe UI', serif;
-}
-
-/* Attack Overlay */
-#attack-overlay {
-    position: fixed;
-    top: 0;
-    left: 0;
-    width: 100%;
-    height: 100%;
-    background-color: rgba(0, 0, 0, 0.7);
-    display: flex;
-    flex-direction: column;
-    justify-content: center;
-    align-items: center;
-    z-index: 2000;
-    opacity: 0;
-    pointer-events: none;
     transition: opacity 0.3s;
 }
 
+#level-complete-overlay.active,
 #attack-overlay.active {
     opacity: 1;
     pointer-events: all;
 }
 
 .d20-container {
-    width: 150px;
-    height: 150px;
-    margin-bottom: 20px;
+    width: 30vmin;
+    height: 30vmin;
+    margin-bottom: 2rem;
 }
 
 #d20-dice {
     width: 100%;
     height: 100%;
-    /* white dice */
     filter: brightness(0) invert(1);
 }
 
@@ -330,15 +430,13 @@ button#attack-btn:disabled {
 }
 
 #attack-result {
-    font-size: 3rem;
+    font-size: 8vmin;
     font-weight: bold;
     text-shadow: 2px 2px 4px #000;
     font-family: 'Segoe UI', serif;
-    min-height: 3.5rem;
-    /* Reserve space */
+    min-height: 12vmin;
 }
 
-/* Spark Particles */
 .spark {
     position: absolute;
     width: 6px;
@@ -347,7 +445,6 @@ button#attack-btn:disabled {
     border-radius: 50%;
     pointer-events: none;
     z-index: 100;
-    /* CSS Vars --tx, --ty for movement */
     animation: spark-explode 0.6s ease-out forwards;
 }
 
