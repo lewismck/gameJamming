@@ -5,6 +5,8 @@
     --bg-color: #1a1a1a;
     --text-color: #f0f0f0;
     --accent-color: #e74c3c;
+    --move-color: #7074e2;
+    --grey-color: #555;
     --grid-gap: 2px;
 }
 
@@ -100,12 +102,48 @@ header {
     box-shadow: inset 0 0 10px #3498db;
 }
 
+/* Valid move highlight */
+.tile.valid-move {
+    box-shadow: inset 0 0 10px #3498db;
+}
+
 .tile.valid-move::after {
     content: '';
     width: 20%;
     height: 20%;
     background-color: rgba(52, 152, 219, 0.8);
     border-radius: 50%;
+}
+
+.tile.selected-target {
+    background-color: rgba(46, 204, 113, 0.3);
+    box-shadow: inset 0 0 15px #2ecc71;
+}
+
+.tooltip {
+    position: absolute;
+    bottom: 110%;
+    left: 50%;
+    transform: translateX(-50%);
+    background-color: rgba(0, 0, 0, 0.8);
+    color: white;
+    padding: 4px 8px;
+    border-radius: 4px;
+    font-size: 0.8rem;
+    white-space: nowrap;
+    z-index: 100;
+    pointer-events: none;
+}
+
+.tooltip::after {
+    content: '';
+    position: absolute;
+    top: 100%;
+    left: 50%;
+    margin-left: -4px;
+    border-width: 4px;
+    border-style: solid;
+    border-color: rgba(0, 0, 0, 0.8) transparent transparent transparent;
 }
 
 #ui-controls {
@@ -116,7 +154,6 @@ header {
 
 button {
     padding: 10px 20px;
-    background-color: var(--accent-color);
     color: white;
     border: none;
     border-radius: 4px;
@@ -125,16 +162,21 @@ button {
     transition: transform 0.1s;
 }
 
+button#end-turn-btn {
+    background-color: var(--accent-color);
+}
+
 button:hover {
     transform: scale(1.05);
 }
 
-button:active {
-    transform: scale(0.95);
+
+button#move-btn {
+    background-color: var(--move-color);
 }
 
-button:disabled {
-    background-color: #555;
+button#move-btn:disabled {
+    background-color: var(--grey-color);
     cursor: not-allowed;
     transform: none;
 }

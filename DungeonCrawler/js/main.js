@@ -14,8 +14,10 @@ class Game {
         this.gridContainer = document.getElementById('game-grid');
         this.turnDisplay = document.getElementById('turn-display');
         this.movesDisplay = document.getElementById('moves-left');
+        this.moveBtn = document.getElementById('move-btn');
         this.endTurnBtn = document.getElementById('end-turn-btn');
 
+        this.selectedTarget = null; // {x, y, path, cost}
         this.init();
     }
 
@@ -28,6 +30,7 @@ class Game {
 
     setupEventListeners() {
         this.endTurnBtn.addEventListener('click', () => this.endTurn());
+        this.moveBtn.addEventListener('click', () => this.executeMove());
     }
 
     endTurn() {
@@ -64,12 +67,23 @@ class Game {
         this.turnDisplay.textContent = `Turn: ${this.turnManager.currentTurn.charAt(0).toUpperCase() + this.turnManager.currentTurn.slice(1)}`;
         this.movesDisplay.textContent = `Moves: ${this.player.movesRemaining}`;
         this.endTurnBtn.disabled = this.turnManager.currentTurn !== 'player';
+        this.moveBtn.disabled = !this.selectedTarget || this.turnManager.currentTurn !== 'player';
         this.renderPlayer();
     }
 
     clearValidMoves() {
         const validTiles = document.querySelectorAll('.valid-move');
         validTiles.forEach(el => el.classList.remove('valid-move'));
+        this.clearSelection();
+    }
+
+    clearSelection() {
+        this.selectedTarget = null;
+        document.querySelectorAll('.selected-target, .tooltip').forEach(el => {
+            el.classList.remove('selected-target');
+            if (el.classList.contains('tooltip')) el.remove();
+        });
+        this.moveBtn.disabled = true;
     }
 
     showValidMoves() {
@@ -115,7 +129,7 @@ class Game {
         }
     }
 
-    async handleTileClick(x, y) {
+    handleTileClick(x, y) {
         if (this.turnManager.currentTurn !== 'player') return;
         if (!this.player.hasMoves()) return;
 
@@ -123,28 +137,63 @@ class Game {
         const tileEl = document.querySelector(`.tile[data-x="${x}"][data-y="${y}"]`);
         if (!tileEl.classList.contains('valid-move')) return;
 
+        // CHECK IF ALREADY SELECTED -> EXECUTE
+        if (this.selectedTarget && this.selectedTarget.x === x && this.selectedTarget.y === y) {
+            this.executeMove();
+            return;
+        }
+
+        // ELSE -> SELECT IT
+        this.selectTile(x, y, tileEl);
+    }
+
+    selectTile(x, y, tileEl) {
+        this.clearSelection();
+
         const path = this.grid.getPath(this.player.x, this.player.y, x, y);
         if (path) {
-            // Execute path
-            for (const step of path) {
-                await new Promise(resolve => setTimeout(resolve, 200)); // Animation delay
-                this.player.move(step.x - this.player.x, step.y - this.player.y);
-                this.updateUI();
+            this.selectedTarget = { x, y, path, cost: path.length };
+            tileEl.classList.add('selected-target');
 
-                const currentTile = this.grid.getTile(this.player.x, this.player.y);
-                if (currentTile.type === TILE_TYPES.EXIT) {
-                    // Simple win alert for prototype
-                    setTimeout(() => {
-                        if (confirm('Level Complete! Play again?')) {
-                            location.reload();
-                        }
-                    }, 100);
-                    return;
-                }
-            }
-            // Re-calculate valid moves after full movement
-            this.showValidMoves();
+            // Add Tooltip
+            const tooltip = document.createElement('div');
+            tooltip.classList.add('tooltip');
+            tooltip.textContent = `${path.length} movement`;
+            tileEl.appendChild(tooltip);
+
+            this.moveBtn.disabled = false;
         }
+    }
+
+    async executeMove() {
+        if (!this.selectedTarget) return;
+
+        const path = this.selectedTarget.path;
+
+        // Hide tooltip before moving
+        const tooltips = document.querySelectorAll('.tooltip');
+        tooltips.forEach(t => t.remove());
+
+        // Execute path
+        for (const step of path) {
+            await new Promise(resolve => setTimeout(resolve, 200)); // Animation delay
+            this.player.move(step.x - this.player.x, step.y - this.player.y);
+            this.updateUI();
+
+            const currentTile = this.grid.getTile(this.player.x, this.player.y);
+            if (currentTile.type === TILE_TYPES.EXIT) {
+                // Simple win alert for prototype
+                setTimeout(() => {
+                    if (confirm('Level Complete! Play again?')) {
+                        location.reload();
+                    }
+                }, 100);
+                return;
+            }
+        }
+        // Re-calculate valid moves after full movement
+        this.clearSelection();
+        this.showValidMoves();
     }
 }
 
