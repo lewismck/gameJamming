@@ -247,6 +247,22 @@ header h1 {
     border-radius: 8px;
 }
 
+.health-container {
+    display: flex;
+    gap: 5px;
+    width: 90%;
+    justify-content: center;
+    margin-bottom: 5px;
+}
+
+.health-pip {
+    flex: 1;
+    height: 8px;
+    background-color: #e74c3c;
+    border-radius: 2px;
+    box-shadow: 0 0 5px #e74c3c;
+}
+
 #action-tabs {
     display: flex;
     gap: 5px;
@@ -378,7 +394,8 @@ button:disabled {
 
 /* Overlays */
 #level-complete-overlay,
-#attack-overlay {
+#attack-overlay,
+#game-over-overlay {
     position: fixed;
     top: 0;
     left: 0;
@@ -396,9 +413,36 @@ button:disabled {
 }
 
 #level-complete-overlay.active,
-#attack-overlay.active {
+#attack-overlay.active,
+#game-over-overlay.active {
     opacity: 1;
     pointer-events: all;
+}
+
+#game-over-overlay h2 {
+    color: #e74c3c;
+    font-size: 3rem;
+    text-shadow: 0 0 20px #c0392b;
+    margin-bottom: 10px;
+}
+
+#game-over-overlay p {
+    color: #ccc;
+    animation: pulse 1.5s infinite;
+}
+
+@keyframes pulse {
+    0% {
+        opacity: 0.5;
+    }
+
+    50% {
+        opacity: 1;
+    }
+
+    100% {
+        opacity: 0.5;
+    }
 }
 
 .d20-container {

@@ -4,6 +4,7 @@ export class Player {
         this.y = startY;
         this.maxMoves = 3;
         this.movesRemaining = this.maxMoves;
+        this.health = 3;
     }
 
     resetMoves() {
@@ -22,5 +23,14 @@ export class Player {
             return true;
         }
         return false;
+    }
+
+    takeDamage(amount) {
+        this.health -= amount;
+        if (this.health < 0) this.health = 0;
+    }
+
+    isDead() {
+        return this.health <= 0;
     }
 }

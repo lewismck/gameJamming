@@ -31,6 +31,8 @@ class Game {
         this.d20Dice = document.getElementById('d20-dice');
         this.attackResult = document.getElementById('attack-result');
 
+        this.gameOverOverlay = document.getElementById('game-over-overlay');
+
         this.init();
     }
 
@@ -43,6 +45,7 @@ class Game {
     }
 
     restartLevel() {
+        this.gameOverOverlay.classList.remove('active');
         // Create new grid (new dungeon)
         this.grid = new Grid(ROWS, COLS);
         // Reset player to start position
@@ -64,6 +67,7 @@ class Game {
         this.endTurnBtn.addEventListener('click', () => this.endTurn());
         this.moveBtn.addEventListener('click', () => this.executeMove());
         this.attackBtn.addEventListener('click', () => this.handleAttackClick());
+        this.gameOverOverlay.addEventListener('click', () => this.restartLevel());
 
         this.tabBtns.forEach(btn => {
             btn.addEventListener('click', (e) => this.switchMode(e.target.dataset.mode));
@@ -110,10 +114,25 @@ class Game {
 
             if (current === 'environment') {
                 this.grid.processEnvironment();
+
+                // CHECK DAMAGE FROM SLIME TRAIL (End of Player turn/Start of Env turn)
+                // "If the player remains on a slimed tile at the end of their turn each environment turn they should take 1 damage."
+                const tile = this.grid.getTile(this.player.x, this.player.y);
+                if (tile && tile.slimeTrailTurns > 0) {
+                    this.player.takeDamage(1);
+                    console.log("Player took 1 damage from slime trail!");
+                }
+
                 this.renderGrid();
             } else if (current === 'enemy') {
                 this.moveEnemies();
                 this.renderGrid();
+            }
+
+            // Check Death
+            if (this.player.isDead()) {
+                this.handlePlayerDeath();
+                return;
             }
 
             // Artificial delay for Environment and Enemy turns
@@ -138,6 +157,17 @@ class Game {
         this.movesDisplay.textContent = `Moves: ${this.player.movesRemaining}`;
         this.endTurnBtn.disabled = this.turnManager.currentTurn !== 'player';
         this.moveBtn.disabled = !this.selectedTarget || this.turnManager.currentTurn !== 'player';
+
+        // Update Health Pips
+        const pips = document.querySelectorAll('.health-pip');
+        pips.forEach((pip, index) => {
+            if (index < this.player.health) {
+                pip.style.visibility = 'visible';
+            } else {
+                pip.style.visibility = 'hidden';
+            }
+        });
+
         this.renderPlayer();
     }
 
@@ -408,9 +438,39 @@ class Game {
         for (const step of path) {
             await new Promise(resolve => setTimeout(resolve, 200)); // Animation delay
             this.player.move(step.x - this.player.x, step.y - this.player.y);
+
+            // CHECK INSTANT RELOCATION DAMAGE (Slime Trail OR Enemy Collision)
+            const currentTile = this.grid.getTile(this.player.x, this.player.y);
+            let tookDamage = false;
+
+            // 1. Check Enemy Collision
+            const enemyOnTile = this.enemies.find(e => e.x === this.player.x && e.y === this.player.y);
+            if (enemyOnTile) {
+                this.player.takeDamage(1);
+                tookDamage = true;
+                console.log("Player hit enemy! Taken 1 damage.");
+            }
+
+            // 2. Check Slime Trail Collision (if not already hit by enemy? rules say "crossing slime blobs OR slimed tiles")
+            // Assuming cumulative or single? "crossing slime blobs or slimed tiles will do 1 damage" implies 1 instance per tile step.
+            // If enemy is on tile, tile might also have slime trail. 
+            // Let's assume max 1 damage per tile step to avoid double jeopardy instantly? 
+            // OR maybe both? 
+            // "crossing slime blobs or slimed tiles will do 1 damage" -> ambiguous. 
+            // Safest: 1 damage per tile move event if either condition met.
+            if (!tookDamage && currentTile.slimeTrailTurns > 0) {
+                this.player.takeDamage(1);
+                tookDamage = true;
+                console.log("Player hit slime trail! Taken 1 damage.");
+            }
+
             this.updateUI();
 
-            const currentTile = this.grid.getTile(this.player.x, this.player.y);
+            if (this.player.isDead()) {
+                this.handlePlayerDeath();
+                return; // Stop moving
+            }
+
             if (currentTile.type === TILE_TYPES.EXIT) {
                 // Use Overlay Transition
                 this.overlay.classList.add('active');
@@ -484,6 +544,10 @@ class Game {
                 tileEl.appendChild(div);
             }
         });
+    }
+
+    handlePlayerDeath() {
+        this.gameOverOverlay.classList.add('active');
     }
 }
 
