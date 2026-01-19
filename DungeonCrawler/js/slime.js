@@ -6,6 +6,7 @@ export class Slime {
         this.y = y;
         this.health = 3;
         this.moveRange = 2;
+        this.xpValue = 10;
     }
 
     // Returns array of tiles visited (including new position) to leave trails

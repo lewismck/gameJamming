@@ -343,6 +343,7 @@ class Game {
         var sparksX = null;
         var sparksY = null;
         var enemyKilled = false;
+        var xpGained = 0;
 
         // 3. Wait for spin
         setTimeout(() => {
@@ -372,7 +373,8 @@ class Game {
                         // Remove from array
                         this.enemies = this.enemies.filter(e => e !== enemy);
                         // Add XP
-                        this.player.xp += 10;
+                        xpGained += enemy.xpValue;
+                        this.player.xp += xpGained;
                         enemyKilled = true;
                     }
                 }
@@ -396,7 +398,7 @@ class Game {
                     this.spawnSparks(sparksX, sparksY);
                 }
                 if (enemyKilled) {
-                    this.spawnFloatingText(sparksX, sparksY, "+10 XP", "#f1c40f");
+                    this.spawnFloatingText(sparksX, sparksY, `+${xpGained} XP`, "#f1c40f");
                 }
 
                 this.clearSelection();
