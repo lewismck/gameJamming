@@ -50,9 +50,11 @@ class Game {
         // Store stats if keeping them
         let currentXp = 0;
         let currentDungeons = 0;
+        let currentHealth = 3;
         if (keepStats && this.player) {
             currentXp = this.player.xp;
             currentDungeons = this.player.dungeonsCleared;
+            currentHealth = this.player.health;
         }
 
         // Create new grid (new dungeon)
@@ -64,6 +66,7 @@ class Game {
         if (keepStats) {
             this.player.xp = currentXp;
             this.player.dungeonsCleared = currentDungeons;
+            this.player.health = currentHealth;
         }
 
         this.spawnEnemies();
@@ -135,7 +138,6 @@ class Game {
                 const tile = this.grid.getTile(this.player.x, this.player.y);
                 if (tile && tile.slimeTrailTurns > 0) {
                     this.player.takeDamage(1);
-                    console.log("Player took 1 damage from slime trail!");
                 }
 
                 this.renderGrid();
@@ -163,7 +165,7 @@ class Game {
                     this.updateUI();
                     this.showValidMoves();
                 }
-            }, 500); // delay for visibility
+            }, 300); // delay for visibility
         }
     }
 
@@ -340,6 +342,7 @@ class Game {
         var didDealDamage = false;
         var sparksX = null;
         var sparksY = null;
+        var enemyKilled = false;
 
         // 3. Wait for spin
         setTimeout(() => {
@@ -365,22 +368,12 @@ class Game {
                 const enemy = this.enemies.find(e => e.x === sparksX && e.y === sparksY);
                 if (enemy) {
                     enemy.takeDamage(damage);
-                    console.log(`Enemy hit for ${damage}. Health: ${enemy.health}`);
-
                     if (enemy.isDead()) {
-                        console.log("Enemy died!");
                         // Remove from array
                         this.enemies = this.enemies.filter(e => e !== enemy);
-                        // Trigger bigger explosion / removal visual
-                        // For now we just rely on render update, but maybe extra sparks?
-                        this.spawnSparks(sparksX, sparksY); // Extra sparks for kill?
-
                         // Add XP
                         this.player.xp += 10;
-                        console.log(`Enemy Killed! +10 XP. Total: ${this.player.xp}`);
-
-                        // Floating Text
-                        this.spawnFloatingText(sparksX, sparksY, "+10 XP", "#f1c40f");
+                        enemyKilled = true;
                     }
                 }
             }
@@ -398,6 +391,13 @@ class Game {
                 // Re-render to show dead enemy removed
                 this.renderGrid();
                 this.updateUI();
+                //Damage indicators
+                if (didDealDamage) {
+                    this.spawnSparks(sparksX, sparksY);
+                }
+                if (enemyKilled) {
+                    this.spawnFloatingText(sparksX, sparksY, "+10 XP", "#f1c40f");
+                }
 
                 this.clearSelection();
                 this.selectedAttackTarget = null;
@@ -405,9 +405,6 @@ class Game {
                 this.showValidMoves();
 
             }, 250);
-            if (didDealDamage) {
-                this.spawnSparks(sparksX, sparksY);
-            }
         }, 400);
     }
 
@@ -429,9 +426,7 @@ class Game {
     }
 
     spawnSparks(x, y) {
-        console.log("called spawnSparks at " + x + ", " + y);
         const tileEl = document.querySelector(`.tile[data-x="${x}"][data-y="${y}"]`);
-        console.log(tileEl);
         if (!tileEl) return;
 
         const rect = tileEl.getBoundingClientRect();
@@ -450,11 +445,6 @@ class Game {
 
             spark.style.setProperty('--tx', `${tx}px`);
             spark.style.setProperty('--ty', `${ty}px`);
-
-            // Center on tile (need to account for scroll/position if absolute to body, 
-            // but sparks might be better appended to the tile or grid container?)
-            // Appending to tile is easiest for relative positioning if tile has relative.
-            // Tile has `position: relative` in CSS.
 
             spark.style.left = '50%';
             spark.style.top = '50%';
@@ -540,14 +530,12 @@ class Game {
             if (enemyOnTile) {
                 this.player.takeDamage(1);
                 tookDamage = true;
-                console.log("Player hit enemy! Taken 1 damage.");
             }
 
             // 2. Check slime trail collision
             if (!tookDamage && currentTile.slimeTrailTurns > 0) {
                 this.player.takeDamage(1);
                 tookDamage = true;
-                console.log("Player hit slime trail! Taken 1 damage.");
             }
 
             this.updateUI();
@@ -566,7 +554,6 @@ class Game {
                     // Level Complete Awards
                     this.player.xp += 100;
                     this.player.dungeonsCleared += 1;
-                    console.log(`Dungeon Cleared! +100 XP. Total: ${this.player.xp}, Cleared: ${this.player.dungeonsCleared}`);
 
                     this.restartLevel(true);
                     // Wait a bit more then fade out
