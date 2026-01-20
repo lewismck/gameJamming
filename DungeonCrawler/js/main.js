@@ -138,6 +138,7 @@ class Game {
                 const tile = this.grid.getTile(this.player.x, this.player.y);
                 if (tile && tile.slimeTrailTurns > 0) {
                     this.player.takeDamage(1);
+                    this.triggerDamageFlash(this.player.x, this.player.y);
                 }
 
                 this.renderGrid();
@@ -542,6 +543,11 @@ class Game {
 
             this.updateUI();
 
+            // Damage Flash
+            if (tookDamage) {
+                this.triggerDamageFlash(step.x, step.y);
+            }
+
             if (this.player.isDead()) {
                 this.handlePlayerDeath();
                 return; // Stop moving
@@ -625,6 +631,28 @@ class Game {
             }
         });
     }
+
+
+    triggerDamageFlash(x, y) {
+        const playerEl = document.querySelector('.entity.player');
+        const healthContainer = document.querySelector('.health-container');
+        this.spawnFloatingText(x, y, '-1', 'red');
+
+        if (playerEl) {
+            playerEl.classList.remove('damage-flash'); // reset if already active
+            void playerEl.offsetWidth; // trigger reflow
+            playerEl.classList.add('damage-flash');
+            setTimeout(() => playerEl.classList.remove('damage-flash'), 400);
+        }
+
+        if (healthContainer) {
+            healthContainer.classList.remove('damage-flash');
+            void healthContainer.offsetWidth;
+            healthContainer.classList.add('damage-flash');
+            setTimeout(() => healthContainer.classList.remove('damage-flash'), 400);
+        }
+    }
+
 
     handlePlayerDeath() {
         const statsContainer = document.getElementById('game-over-stats');
