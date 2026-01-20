@@ -295,40 +295,44 @@ class Game {
         // Clear existing info tooltips immediately on any click
         this.clearInfoTooltips();
 
+        let actionTaken = false;
+
         if (this.currentMode === 'move') {
-            if (!this.player.hasMoves()) return;
+            if (this.player.hasMoves()) {
+                // Check if clicked tile is a valid move
+                const tileEl = document.querySelector(`.tile[data-x="${x}"][data-y="${y}"]`);
 
-            // Check if clicked tile is a valid move
-            const tileEl = document.querySelector(`.tile[data-x="${x}"][data-y="${y}"]`);
-
-            // IF VALID MOVE -> Selection Logic
-            if (tileEl.classList.contains('valid-move')) {
-                // CHECK IF ALREADY SELECTED -> EXECUTE
-                if (this.selectedTarget && this.selectedTarget.x === x && this.selectedTarget.y === y) {
-                    this.executeMove();
-                    return;
+                // IF VALID MOVE -> Selection Logic
+                if (tileEl && tileEl.classList.contains('valid-move')) {
+                    // CHECK IF ALREADY SELECTED -> EXECUTE
+                    if (this.selectedTarget && this.selectedTarget.x === x && this.selectedTarget.y === y) {
+                        this.executeMove();
+                        return;
+                    }
+                    // ELSE -> SELECT IT
+                    this.selectTile(x, y, tileEl);
+                    actionTaken = true;
                 }
-                // ELSE -> SELECT IT
-                this.selectTile(x, y, tileEl);
-                return;
             }
         } else {
-            if (!this.player.hasMoves()) return;
             // Attack Mode Click
-            const tileEl = document.querySelector(`.tile[data-x="${x}"][data-y="${y}"]`);
-            if (tileEl.classList.contains('valid-attack')) {
-                // Select attack target
-                this.selectedAttackTarget = { x, y };
+            if (this.player.hasMoves()) {
+                const tileEl = document.querySelector(`.tile[data-x="${x}"][data-y="${y}"]`);
+                if (tileEl && tileEl.classList.contains('valid-attack')) {
+                    // Select attack target
+                    this.selectedAttackTarget = { x, y };
 
-                // Visual feedback
-                // Remove previous selected-target
-                document.querySelectorAll('.selected-target').forEach(el => el.classList.remove('selected-target'));
-                tileEl.classList.add('selected-target');
+                    // Visual feedback
+                    document.querySelectorAll('.selected-target').forEach(el => el.classList.remove('selected-target'));
+                    tileEl.classList.add('selected-target');
 
-                this.attackBtn.disabled = false;
-                return;
+                    this.attackBtn.disabled = false;
+                    actionTaken = true;
+                }
             }
         }
+
+        if (actionTaken) return;
 
         // FALLBACK: Show Info Tooltip (if not handled above)
         // Check if we clicked something interesting
