@@ -302,18 +302,19 @@ class Game {
     }
 
     drawPlayerSprite(ctx, w, h) {
-        // Vibrant Palette
-        const skinColor = '#f1c27d';
-        const tunicColor = '#3498db'; // Heroic Blue
-        const metalColor = '#ecf0f1'; // Bright Silver
-        const bladeColor = '#dfe6e9'; // White-ish Silver
-        const goldColor = '#f1c40f';  // Bright Gold
-        const outlineColor = '#2c3e50'; // Dark Navy outline
+        // colour options
+        const skinColour = '#f1c27d';
+        const tunicColour = '#3498db';
+        const metalColour = '#ecf0f1';
+        const bladeColour = '#dfe6e9';
+        const goldColour = '#f1c40f';
+        const outlineColour = '#2c3e50';
+        const bronzeColour = '#d35400';
 
         ctx.clearRect(0, 0, w, h);
 
         // Setup Outline
-        ctx.strokeStyle = outlineColor;
+        ctx.strokeStyle = outlineColour;
         ctx.lineWidth = 2.5;
         ctx.lineJoin = 'round';
 
@@ -326,19 +327,19 @@ class Game {
         ctx.rotate(20 * Math.PI / 180); // Little more angle
 
         // Blade
-        ctx.fillStyle = bladeColor;
+        ctx.fillStyle = bladeColour;
         ctx.fillRect(-4, -35, 8, 55);
         ctx.strokeRect(-4, -35, 8, 55); // Outline
 
         // Guard
-        ctx.fillStyle = goldColor;
+        ctx.fillStyle = goldColour;
         ctx.fillRect(-10, 20, 20, 4);
         ctx.strokeRect(-10, 20, 20, 4); // Outline
 
         ctx.restore();
 
         // 2. Body (Tunic) - Squat Rectangle
-        ctx.fillStyle = tunicColor;
+        ctx.fillStyle = bronzeColour;
         const bodyW = w * 0.35; // Slightly wider
         const bodyH = h * 0.3;
         this.roundRect(ctx, centerX - bodyW / 2, centerY, bodyW, bodyH, 5, true, true);
@@ -355,21 +356,21 @@ class Game {
         ctx.quadraticCurveTo(-20, 0, -16, -20);
         ctx.closePath();
 
-        ctx.fillStyle = metalColor;
+        ctx.fillStyle = bronzeColour;
         ctx.fill();
         ctx.stroke(); // Outline
 
         // Shield Emblem (Gold circle)
         ctx.beginPath();
         ctx.arc(0, 0, 10, 0, Math.PI * 2);
-        ctx.strokeStyle = goldColor;
+        ctx.strokeStyle = goldColour;
         ctx.lineWidth = 4;
         // ctx.fillStyle = goldColor;
         // ctx.fill();
         ctx.stroke();
 
         // Reset stroke for other elements
-        ctx.strokeStyle = outlineColor;
+        ctx.strokeStyle = outlineColour;
         ctx.lineWidth = 2.5;
 
         ctx.restore();
@@ -382,22 +383,22 @@ class Game {
         // Skin
         ctx.beginPath();
         ctx.arc(headX, headY, headR, 0, Math.PI * 2);
-        ctx.fillStyle = skinColor;
-        ctx.strokeStyle = outlineColor;
+        ctx.fillStyle = skinColour;
+        ctx.strokeStyle = outlineColour;
         ctx.fill();
         ctx.stroke();
 
         // Helmet Band (Forehead)
         ctx.beginPath();
         ctx.arc(headX, headY, headR + 1, Math.PI, 2 * Math.PI); // Top half
-        ctx.strokeStyle = goldColor;
+        ctx.strokeStyle = bronzeColour;
         ctx.lineWidth = 5;
-        ctx.fillStyle = outlineColor;
+        ctx.fillStyle = outlineColour;
         ctx.fill();
         ctx.stroke();
 
         // Reset stroke
-        ctx.strokeStyle = outlineColor;
+        ctx.strokeStyle = outlineColour;
         ctx.lineWidth = 2.5;
     }
 

@@ -227,6 +227,7 @@ canvas.player-canvas {
     height: 100%;
     /* Pointer events pass through so grid handling works if needed, though click usually bubbles from tile */
     pointer-events: none;
+    /* filter: drop-shadow(0 0 4px #e67e22) drop-shadow(0 0 2px #d35400); */
 }
 
 @keyframes player-idle {
