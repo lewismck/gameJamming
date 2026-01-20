@@ -578,17 +578,122 @@ button:disabled {
 }
 
 .enemy.slime {
-    background-color: #2ecc71;
-    /* Green slime */
-    box-shadow: 0 0 5px #63bb88;
-    border-radius: 50% 50% 10% 10%;
-    /* Droopy shape */
+    background: radial-gradient(circle at 30% 30%, #4cd137, #2ecc71);
+    box-shadow:
+        0 0 5px #27ae60,
+        inset 2px 2px 5px rgba(255, 255, 255, 0.4),
+        inset -2px -2px 5px rgba(0, 0, 0, 0.2);
+    border-radius: 50% 50% 45% 45%;
+    /* Slightly more organic blob shape */
+    position: absolute;
+    /* Already in .entity but ensuring context */
+    overflow: visible;
+    /* Allow eyes to pop if needed, though they are inside */
+    animation: slime-bob 2s infinite ease-in-out;
+}
+
+/* Slime Eyes */
+.enemy.slime::before,
+.enemy.slime::after {
+    content: '';
+    position: absolute;
+    top: 35%;
+    width: 12%;
+    height: 12%;
+    background-color: #2c3e50;
+    /* Dark eyes */
+    border-radius: 50%;
+    animation: slime-blink 4s infinite;
+}
+
+.enemy.slime::before {
+    left: 25%;
+}
+
+.enemy.slime::after {
+    right: 25%;
+}
+
+@keyframes slime-bob {
+
+    0%,
+    100% {
+        transform: scale(1, 1) translateY(0);
+    }
+
+    50% {
+        transform: scale(1.05, 0.95) translateY(3px);
+        /* Squish and down */
+    }
+}
+
+@keyframes slime-blink {
+
+    0%,
+    96%,
+    100% {
+        transform: scaleY(1);
+    }
+
+    98% {
+        transform: scaleY(0.1);
+    }
 }
 
 .tile.slime-trail {
-    background-color: rgba(46, 204, 113, 0.4);
-    /* Green tint on floor */
-    box-shadow: inset 0 0 10px #2ecc71;
+    background-color: transparent;
+    /* Remove full fill */
+    box-shadow: none;
+    z-index: 1;
+    /* Above floor (0), below entity (10) */
+}
+
+/* The Goo Puddle */
+.tile.slime-trail::before {
+    content: '';
+    position: absolute;
+    width: 80%;
+    height: 80%;
+    top: 10%;
+    left: 10%;
+    background: radial-gradient(ellipse at center,
+            rgba(46, 204, 113, 0.7) 0%,
+            rgba(46, 204, 113, 0.4) 60%,
+            rgba(46, 204, 113, 0) 100%);
+    border-radius: 60% 40% 50% 70% / 50% 60% 30% 60%;
+    /* Organic shape */
+    filter: blur(1px);
+    animation: puddle-pulse 4s infinite ease-in-out;
+}
+
+/* Bubbles */
+.tile.slime-trail::after {
+    content: '';
+    position: absolute;
+    width: 100%;
+    height: 100%;
+    top: 0;
+    left: 0;
+    background-image:
+        radial-gradient(rgba(255, 255, 255, 0.4) 1px, transparent 1px),
+        radial-gradient(rgba(255, 255, 255, 0.2) 1px, transparent 1px);
+    background-size: 20px 20px, 30px 30px;
+    background-position: 5px 5px, 15px 15px;
+    opacity: 0.6;
+}
+
+@keyframes puddle-pulse {
+
+    0%,
+    100% {
+        transform: scale(1);
+        opacity: 0.8;
+    }
+
+    50% {
+        transform: scale(1.05);
+        opacity: 1;
+    }
 }
 
 .floating-text {
