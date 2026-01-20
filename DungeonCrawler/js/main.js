@@ -285,8 +285,155 @@ class Game {
         if (tileEl) {
             const playerDiv = document.createElement('div');
             playerDiv.classList.add('entity', 'player');
+
+            // Create Canvas
+            const canvas = document.createElement('canvas');
+            canvas.classList.add('player-canvas');
+            // higher res for retina support if needed, but keeping it simple 100x100 for drawing
+            canvas.width = 100;
+            canvas.height = 100;
+
+            const ctx = canvas.getContext('2d');
+            this.drawPlayerSprite(ctx, 100, 100);
+
+            playerDiv.appendChild(canvas);
             tileEl.appendChild(playerDiv);
         }
+    }
+
+    drawPlayerSprite(ctx, w, h) {
+        // Vibrant Palette
+        const skinColor = '#f1c27d';
+        const tunicColor = '#3498db'; // Heroic Blue
+        const metalColor = '#ecf0f1'; // Bright Silver
+        const bladeColor = '#dfe6e9'; // White-ish Silver
+        const goldColor = '#f1c40f';  // Bright Gold
+        const outlineColor = '#2c3e50'; // Dark Navy outline
+
+        ctx.clearRect(0, 0, w, h);
+
+        // Setup Outline
+        ctx.strokeStyle = outlineColor;
+        ctx.lineWidth = 2.5;
+        ctx.lineJoin = 'round';
+
+        const centerX = w / 2;
+        const centerY = h / 2;
+
+        // 1. Sword (Behind Body, rotated)
+        ctx.save();
+        ctx.translate(centerX + w * 0.35, centerY - h * 0.2);
+        ctx.rotate(20 * Math.PI / 180); // Little more angle
+
+        // Blade
+        ctx.fillStyle = bladeColor;
+        ctx.fillRect(-4, -35, 8, 55);
+        ctx.strokeRect(-4, -35, 8, 55); // Outline
+
+        // Guard
+        ctx.fillStyle = goldColor;
+        ctx.fillRect(-10, 20, 20, 4);
+        ctx.strokeRect(-10, 20, 20, 4); // Outline
+
+        ctx.restore();
+
+        // 2. Body (Tunic) - Squat Rectangle
+        ctx.fillStyle = tunicColor;
+        const bodyW = w * 0.35; // Slightly wider
+        const bodyH = h * 0.3;
+        this.roundRect(ctx, centerX - bodyW / 2, centerY, bodyW, bodyH, 5, true, true);
+
+        // 3. Shield (Heater Shape) - Left Side
+        ctx.save();
+        ctx.translate(centerX - w * 0.3, centerY - h * 0.05); // Slightly lower
+
+        ctx.beginPath();
+        // Heater shield drawing
+        ctx.moveTo(-16, -20);
+        ctx.lineTo(16, -20);
+        ctx.quadraticCurveTo(20, 0, 0, 28);
+        ctx.quadraticCurveTo(-20, 0, -16, -20);
+        ctx.closePath();
+
+        ctx.fillStyle = metalColor;
+        ctx.fill();
+        ctx.stroke(); // Outline
+
+        // Shield Emblem (Gold circle)
+        ctx.beginPath();
+        ctx.arc(0, 0, 10, 0, Math.PI * 2);
+        ctx.strokeStyle = goldColor;
+        ctx.lineWidth = 4;
+        // ctx.fillStyle = goldColor;
+        // ctx.fill();
+        ctx.stroke();
+
+        // Reset stroke for other elements
+        ctx.strokeStyle = outlineColor;
+        ctx.lineWidth = 2.5;
+
+        ctx.restore();
+
+        // 4. Head
+        const headR = w * 0.24;
+        const headX = centerX;
+        const headY = centerY - h * 0.2;
+
+        // Skin
+        ctx.beginPath();
+        ctx.arc(headX, headY, headR, 0, Math.PI * 2);
+        ctx.fillStyle = skinColor;
+        ctx.strokeStyle = outlineColor;
+        ctx.fill();
+        ctx.stroke();
+
+        // Helmet Band (Forehead)
+        ctx.beginPath();
+        ctx.arc(headX, headY, headR + 1, Math.PI, 2 * Math.PI); // Top half
+        ctx.strokeStyle = goldColor;
+        ctx.lineWidth = 5;
+        ctx.fillStyle = outlineColor;
+        ctx.fill();
+        ctx.stroke();
+
+        // Reset stroke
+        ctx.strokeStyle = outlineColor;
+        ctx.lineWidth = 2.5;
+    }
+
+    roundRect(ctx, x, y, width, height, radius, fill, stroke) {
+        if (typeof stroke === 'undefined') {
+            stroke = true;
+        }
+        if (typeof radius === 'undefined') {
+            radius = 5;
+        }
+        if (typeof radius === 'number') {
+            radius = { tl: radius, tr: radius, br: radius, bl: radius };
+        } else {
+            var defaultRadius = { tl: 0, tr: 0, br: 0, bl: 0 };
+            for (var side in defaultRadius) {
+                radius[side] = radius[side] || defaultRadius[side];
+            }
+        }
+        ctx.beginPath();
+        ctx.moveTo(x + radius.tl, y);
+        ctx.lineTo(x + width - radius.tr, y);
+        ctx.quadraticCurveTo(x + width, y, x + width, y + radius.tr);
+        ctx.lineTo(x + width, y + height - radius.br);
+        ctx.quadraticCurveTo(x + width, y + height, x + width - radius.br, y + height);
+        ctx.lineTo(x + radius.bl, y + height);
+        ctx.quadraticCurveTo(x, y + height, x, y + height - radius.bl);
+        ctx.lineTo(x, y + radius.tl);
+        ctx.quadraticCurveTo(x, y, x + radius.tl, y);
+        ctx.closePath();
+        if (fill) {
+            ctx.fill();
+        }
+        if (stroke) {
+            ctx.stroke();
+        }
+
     }
 
     handleTileClick(x, y) {
