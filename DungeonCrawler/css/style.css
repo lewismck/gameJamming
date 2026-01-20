@@ -267,6 +267,12 @@ header h1 {
     color: #e74c3c;
 }
 
+.info-tooltip {
+    /* Identical to base tooltip for now, but separates logic */
+    z-index: 250;
+    /* Higher than standard move tooltip? or same? */
+}
+
 .tooltip::after {
     content: '';
     position: absolute;

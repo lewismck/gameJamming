@@ -292,21 +292,26 @@ class Game {
     handleTileClick(x, y) {
         if (this.turnManager.currentTurn !== 'player') return;
 
+        // Clear existing info tooltips immediately on any click
+        this.clearInfoTooltips();
+
         if (this.currentMode === 'move') {
             if (!this.player.hasMoves()) return;
 
             // Check if clicked tile is a valid move
             const tileEl = document.querySelector(`.tile[data-x="${x}"][data-y="${y}"]`);
-            if (!tileEl.classList.contains('valid-move')) return;
 
-            // CHECK IF ALREADY SELECTED -> EXECUTE
-            if (this.selectedTarget && this.selectedTarget.x === x && this.selectedTarget.y === y) {
-                this.executeMove();
+            // IF VALID MOVE -> Selection Logic
+            if (tileEl.classList.contains('valid-move')) {
+                // CHECK IF ALREADY SELECTED -> EXECUTE
+                if (this.selectedTarget && this.selectedTarget.x === x && this.selectedTarget.y === y) {
+                    this.executeMove();
+                    return;
+                }
+                // ELSE -> SELECT IT
+                this.selectTile(x, y, tileEl);
                 return;
             }
-
-            // ELSE -> SELECT IT
-            this.selectTile(x, y, tileEl);
         } else {
             if (!this.player.hasMoves()) return;
             // Attack Mode Click
@@ -321,8 +326,65 @@ class Game {
                 tileEl.classList.add('selected-target');
 
                 this.attackBtn.disabled = false;
+                return;
             }
         }
+
+        // FALLBACK: Show Info Tooltip (if not handled above)
+        // Check if we clicked something interesting
+        const tileEl = document.querySelector(`.tile[data-x="${x}"][data-y="${y}"]`);
+        if (tileEl) {
+            // Determine content
+            let infoText = "";
+
+            // 1. Enemy
+            const enemy = this.enemies.find(e => e.x === x && e.y === y);
+            if (enemy) {
+                infoText = enemy.name;
+            } else {
+                // 2. Tile content
+                const tile = this.grid.getTile(x, y);
+                if (tile) {
+                    if (tile.slimeTrailTurns > 0) {
+                        infoText = "Slimed tile";
+                    } else if (tile.type === TILE_TYPES.EXIT) {
+                        infoText = "Exit";
+                    } else if (tile.type === TILE_TYPES.START) {
+                        infoText = "Start";
+                    } else if (tile.type === TILE_TYPES.WALL) {
+                        infoText = "Wall";
+                    } else if (tile.type === TILE_TYPES.FLOOR) {
+                        infoText = "Floor";
+                    }
+                }
+            }
+
+            if (infoText) {
+                this.showInfoTooltip(tileEl, infoText);
+            }
+        }
+    }
+
+    clearInfoTooltips() {
+        if (this.infoTooltipTimeout) {
+            clearTimeout(this.infoTooltipTimeout);
+            this.infoTooltipTimeout = null;
+        }
+        document.querySelectorAll('.info-tooltip').forEach(el => el.remove());
+    }
+
+    showInfoTooltip(tileEl, text) {
+        this.clearInfoTooltips();
+
+        const tooltip = document.createElement('div');
+        tooltip.classList.add('tooltip', 'info-tooltip');
+        tooltip.textContent = text;
+        tileEl.appendChild(tooltip);
+
+        this.infoTooltipTimeout = setTimeout(() => {
+            tooltip.remove();
+            this.infoTooltipTimeout = null;
+        }, 600);
     }
 
     handleAttackClick() {
