@@ -4,7 +4,8 @@ export const TILE_TYPES = {
     FLOOR: 'floor',
     WALL: 'wall',
     START: 'start',
-    EXIT: 'exit'
+    EXIT: 'exit',
+    SPIKE_WALL: 'spike-wall'
 };
 
 export class Grid {
@@ -38,6 +39,7 @@ export class Grid {
 
     generateWalls() {
         // Add random walls, avoiding start and exit
+        const wallCandidates = [];
         for (let y = 0; y < this.rows; y++) {
             for (let x = 0; x < this.cols; x++) {
                 if ((x === this.startPos.x && y === this.startPos.y) ||
@@ -46,8 +48,23 @@ export class Grid {
                 // 20% chance of wall
                 if (Math.random() < 0.2) {
                     this.setTileType(x, y, TILE_TYPES.WALL);
+                    wallCandidates.push({ x, y });
                 }
             }
+        }
+
+        // Convert approx 2 walls to Spike Walls
+        // We Shuffle the candidates then pick first 2
+        for (let i = wallCandidates.length - 1; i > 0; i--) {
+            const j = Math.floor(Math.random() * (i + 1));
+            [wallCandidates[i], wallCandidates[j]] = [wallCandidates[j], wallCandidates[i]];
+        }
+
+        const numSpikeWalls = Math.min(2, wallCandidates.length);
+        for (let i = 0; i < numSpikeWalls; i++) {
+            const w = wallCandidates[i];
+            console.log('generating spike wall: ' + w.x + ', ' + w.y);
+            this.setTileType(w.x, w.y, TILE_TYPES.SPIKE_WALL);
         }
     }
 
@@ -113,7 +130,7 @@ export class Grid {
                 for (const n of neighbors) {
                     if (this.isValid(n.x, n.y) && !visited.has(`${n.x},${n.y}`)) {
                         const tile = this.getTile(n.x, n.y);
-                        if (tile.type !== TILE_TYPES.WALL) {
+                        if (tile.type !== TILE_TYPES.WALL && tile.type !== TILE_TYPES.SPIKE_WALL) {
                             visited.add(`${n.x},${n.y}`);
                             queue.push({ x: n.x, y: n.y, dist: current.dist + 1 });
                         }
@@ -152,7 +169,7 @@ export class Grid {
             for (const n of neighbors) {
                 if (this.isValid(n.x, n.y) && !visited.has(`${n.x},${n.y}`)) {
                     const tile = this.getTile(n.x, n.y);
-                    if (tile.type !== TILE_TYPES.WALL) {
+                    if (tile.type !== TILE_TYPES.WALL && tile.type !== TILE_TYPES.SPIKE_WALL) {
                         visited.add(`${n.x},${n.y}`);
                         queue.push({
                             x: n.x,

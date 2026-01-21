@@ -132,6 +132,10 @@ class Game {
 
             if (current === 'environment') {
                 this.grid.processEnvironment();
+                this.renderGrid();
+
+                // Activate Spike Walls
+                this.activateSpikeWalls();
 
                 // CHECK DAMAGE FROM SLIME TRAIL (End of Player turn/Start of Env turn)
                 // "If the player remains on a slimed tile at the end of their turn each environment turn they should take 1 damage."
@@ -140,8 +144,6 @@ class Game {
                     this.player.takeDamage(1);
                     this.triggerDamageFlash(this.player.x, this.player.y);
                 }
-
-                this.renderGrid();
             } else if (current === 'enemy') {
                 this.moveEnemies();
                 this.renderGrid();
@@ -166,7 +168,7 @@ class Game {
                     this.updateUI();
                     this.showValidMoves();
                 }
-            }, 300); // delay for visibility
+            }, 700); // delay for visibility
         }
     }
 
@@ -505,6 +507,8 @@ class Game {
                         infoText = "Start";
                     } else if (tile.type === TILE_TYPES.WALL) {
                         infoText = "Wall";
+                    } else if (tile.type === TILE_TYPES.SPIKE_WALL) {
+                        infoText = "Spike Wall";
                     } else if (tile.type === TILE_TYPES.FLOOR) {
                         infoText = "Floor";
                     }
@@ -623,6 +627,63 @@ class Game {
 
             }, 250);
         }, 400);
+    }
+
+    activateSpikeWalls() {
+        // Find all spike walls
+        const spikeWalls = [];
+        for (let y = 0; y < ROWS; y++) {
+            for (let x = 0; x < COLS; x++) {
+                const tile = this.grid.getTile(x, y);
+                if (tile.type === TILE_TYPES.SPIKE_WALL) {
+                    spikeWalls.push(tile);
+                }
+            }
+        }
+
+        spikeWalls.forEach(wall => {
+            const neighbors = [
+                { x: wall.x, y: wall.y - 1 },
+                { x: wall.x, y: wall.y + 1 },
+                { x: wall.x - 1, y: wall.y },
+                { x: wall.x + 1, y: wall.y }
+            ];
+
+            neighbors.forEach(n => {
+                if (this.grid.isValid(n.x, n.y)) {
+                    // Visuals
+                    const tileEl = document.querySelector(`.tile[data-x="${n.x}"][data-y="${n.y}"]`);
+                    if (tileEl) {
+                        tileEl.classList.add('spiked');
+                        // Remove class after animation
+                        setTimeout(() => {
+                            tileEl.classList.remove('spiked');
+                        }, 600);
+                    }
+
+                    // Damage Logic
+                    let damaged = false;
+                    // Player?
+                    if (this.player.x === n.x && this.player.y === n.y) {
+                        this.player.takeDamage(1);
+                        damaged = true;
+                    }
+                    // Enemy?
+                    const enemy = this.enemies.find(e => e.x === n.x && e.y === n.y);
+                    if (enemy) {
+                        enemy.takeDamage(1);
+                        if (enemy.isDead()) {
+                            this.enemies = this.enemies.filter(e => e !== enemy);
+                            this.player.xp += enemy.xpValue;
+                        }
+                    }
+
+                    if (damaged) {
+                        this.triggerDamageFlash(n.x, n.y);
+                    }
+                }
+            });
+        });
     }
 
     spawnFloatingText(x, y, text, color = "#fff") {
@@ -793,7 +854,7 @@ class Game {
 
     spawnEnemies() {
         this.enemies = [];
-        const numSlimes = Math.floor(Math.random() * 2) + 1; // 1 or 2
+        const numSlimes = Math.floor(Math.random() * 3) + 1;
 
         for (let i = 0; i < numSlimes; i++) {
             let placed = false;

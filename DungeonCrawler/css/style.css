@@ -147,6 +147,64 @@ header h1 {
     border: 1px solid #000;
 }
 
+.tile.spike-wall {
+    background-color: #444;
+    box-shadow: inset 0 0 15px #000;
+    border-radius: 5px;
+    border: 2px solid #8B0000;
+    /* Dark Red border */
+    background-image: radial-gradient(circle, #555 10%, transparent 10%);
+    background-size: 10px 10px;
+    /* Studded look */
+}
+
+/* Activated Spikes on Floor */
+.tile.spiked::after {
+    content: '';
+    position: absolute;
+    top: 50%;
+    left: 50%;
+    transform: translate(-50%, -50%);
+    width: 70%;
+    height: 70%;
+    background-color: transparent;
+    /* Spikes representation */
+    background-image:
+        conic-gradient(from 0deg at 50% 50%,
+            transparent 0deg,
+            #bdc3c7 15deg,
+            transparent 30deg,
+            transparent 90deg,
+            #bdc3c7 105deg,
+            transparent 120deg,
+            transparent 180deg,
+            #bdc3c7 195deg,
+            transparent 210deg,
+            transparent 270deg,
+            #bdc3c7 285deg,
+            transparent 300deg);
+    pointer-events: none;
+    z-index: 5;
+    animation: spike-poke 0.5s ease-out forwards;
+}
+
+@keyframes spike-poke {
+    0% {
+        transform: translate(-50%, -50%) scale(0);
+        opacity: 0;
+    }
+
+    50% {
+        transform: translate(-50%, -50%) scale(1.2);
+        opacity: 1;
+    }
+
+    100% {
+        transform: translate(-50%, -50%) scale(1);
+        opacity: 1;
+    }
+}
+
 .tile.start {
     background-color: #2ecc71;
     opacity: 0.3;
