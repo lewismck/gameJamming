@@ -469,6 +469,12 @@ class Game {
             if (this.player.hasMoves()) {
                 const tileEl = document.querySelector(`.tile[data-x="${x}"][data-y="${y}"]`);
                 if (tileEl && tileEl.classList.contains('valid-attack')) {
+                    // CHECK IF ALREADY SELECTED -> EXECUTE
+                    if (this.selectedAttackTarget && this.selectedAttackTarget.x === x && this.selectedAttackTarget.y === y) {
+                        this.handleAttackClick();
+                        return;
+                    }
+
                     // Select attack target
                     this.selectedAttackTarget = { x, y };
 
