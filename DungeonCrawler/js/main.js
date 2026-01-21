@@ -676,6 +676,7 @@ class Game {
                             this.enemies = this.enemies.filter(e => e !== enemy);
                             this.player.xp += enemy.xpValue;
                         }
+                        this.spawnFloatingText(n.x, n.y, "1 Damage", "#e74c3c");
                     }
 
                     if (damaged) {
