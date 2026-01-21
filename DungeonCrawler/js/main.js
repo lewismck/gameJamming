@@ -2,6 +2,7 @@ import { Grid, TILE_TYPES } from './grid.js';
 import { Player } from './player.js';
 import { TurnManager } from './turnManager.js';
 import { Slime } from './slime.js';
+import { Spellcaster } from './spellcaster.js';
 
 const ROWS = 11;
 const COLS = 9;
@@ -861,18 +862,29 @@ class Game {
 
     spawnEnemies() {
         this.enemies = [];
-        const numSlimes = Math.floor(Math.random() * 3) + 1;
 
-        for (let i = 0; i < numSlimes; i++) {
+        // 1. Spawn Slimes (1-3)
+        const numSlimes = Math.floor(Math.random() * 3) + 1;
+        this.spawnEntityType(Slime, numSlimes);
+
+        // 2. Spawn Spellcasters (1-2)
+        const numSpellcasters = Math.floor(Math.random() * 2) + 1; // 1 or 2
+        this.spawnEntityType(Spellcaster, numSpellcasters);
+    }
+
+    spawnEntityType(TypeClass, count) {
+        for (let i = 0; i < count; i++) {
             let placed = false;
-            while (!placed) {
+            let attempts = 0;
+            while (!placed && attempts < 50) {
+                attempts++;
                 const x = Math.floor(Math.random() * COLS);
                 const y = Math.floor(Math.random() * ROWS);
 
                 // Check basics: valid, not wall, not start, not exit
                 if (!this.grid.isValid(x, y)) continue;
                 const tile = this.grid.getTile(x, y);
-                if (tile.type !== TILE_TYPES.FLOOR) continue; // Only floor, avoids walls/exit/start (if they are types)
+                if (tile.type !== TILE_TYPES.FLOOR) continue;
 
                 // Check conflicts: player
                 if (x === this.player.x && y === this.player.y) continue;
@@ -882,7 +894,7 @@ class Game {
                 if (overlap) continue;
 
                 // Place
-                this.enemies.push(new Slime(x, y));
+                this.enemies.push(new TypeClass(x, y));
                 placed = true;
             }
         }
@@ -890,12 +902,102 @@ class Game {
 
     moveEnemies() {
         this.enemies.forEach(enemy => {
-            const pathTaken = enemy.move(this.grid, this.player);
-            // Leave trails
-            pathTaken.forEach(pos => {
-                this.grid.addSlimeTrail(pos.x, pos.y);
-            });
+            const result = enemy.move(this.grid, this.player, this.enemies);
+
+            // Handle different return types (Slime returns array, Spellcaster returns object)
+
+            let pathTaken = [];
+
+            if (Array.isArray(result)) {
+                // Legacy Slime return
+                pathTaken = result;
+            } else {
+                // New Object Return (Spellcaster)
+                pathTaken = result.path;
+
+                if (result.attack) {
+                    setTimeout(() => {
+                        this.visualizeBeam(result.attack);
+                        if (result.attack.hit) {
+                            // Floating Text for damage
+                            this.spawnFloatingText(
+                                result.attack.targetX,
+                                result.attack.targetY,
+                                `${result.attack.damage} Dmg`,
+                                "#e74c3c"
+                            );
+                            this.triggerDamageFlash(result.attack.targetX, result.attack.targetY);
+
+                            // Check for friendly fire kills
+                            if (result.attack.targetType === 'enemy') {
+                                const targetEnemy = this.enemies.find(e => e.x === result.attack.targetX && e.y === result.attack.targetY);
+                                if (targetEnemy && targetEnemy.isDead()) {
+                                    // Mark for removal (cleanup happens next render mostly, or immediate filter)
+                                    // We filter dead enemies at end of process cycle or specifically here?
+                                    // Let's filter now to be safe, or just let cycle handle it.
+                                    // processTurnCycle checks player death, but we are inside moveEnemies.
+                                }
+                            }
+                        }
+                    }, 50);
+                }
+            }
+
+            // Leave trails if it's a slime (or has ability to leave trails)
+            if (enemy instanceof Slime && pathTaken.length > 0) {
+                pathTaken.forEach(pos => {
+                    this.grid.addSlimeTrail(pos.x, pos.y);
+                });
+            }
         });
+
+        // Cleanup dead enemies from friendly fire
+        this.enemies = this.enemies.filter(e => !e.isDead());
+    }
+
+    visualizeBeam(attack) {
+        // Draw beam from source to target
+        // We know it's a straight line
+        const dx = Math.sign(attack.targetX - attack.sourceX);
+        const dy = Math.sign(attack.targetY - attack.sourceY);
+
+        let cx = attack.sourceX + dx;
+        let cy = attack.sourceY + dy;
+
+        while (cx !== attack.targetX || cy !== attack.targetY) {
+            // Beam segments
+            this.spawnBeamSegment(cx, cy, dx, dy);
+            cx += dx;
+            cy += dy;
+        }
+        // Hit effect on target
+        this.spawnBeamSegment(attack.targetX, attack.targetY, dx, dy, true);
+    }
+
+    spawnBeamSegment(x, y, dx, dy, isHit = false) {
+        const tileEl = document.querySelector(`.tile[data-x="${x}"][data-y="${y}"]`);
+        if (!tileEl) return;
+
+        const beam = document.createElement('div');
+        beam.classList.add('beam-segment');
+
+        // Rotate based on direction
+        if (dx !== 0) {
+            beam.classList.add('horizontal');
+        } else {
+            beam.classList.add('vertical');
+        }
+
+        if (isHit) {
+            beam.classList.add('beam-hit');
+        }
+
+        tileEl.appendChild(beam);
+
+        // Remove after animation
+        setTimeout(() => {
+            beam.remove();
+        }, 500);
     }
 
     renderEnemies() {
@@ -908,7 +1010,7 @@ class Game {
             const tileEl = tiles[idx];
             if (tileEl) {
                 const div = document.createElement('div');
-                div.classList.add('entity', 'enemy', 'slime');
+                const typeClass = enemy.type || 'slime'; div.classList.add('entity', 'enemy', typeClass);
                 tileEl.appendChild(div);
             }
         });
