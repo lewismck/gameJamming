@@ -10,8 +10,9 @@ export class Slime {
         this.name = 'Slime';
     }
 
-    // Returns array of tiles visited (including new position) to leave trails
-    move(grid, player) {
+    // Returns object with path taken and any attacks made
+    // { path: [{x,y}], attack: null }
+    move(grid, player, enemies) {
         // Simple pathfinding to player
         // We only move 2 steps max
 
@@ -19,7 +20,7 @@ export class Slime {
         const fullPath = grid.getPath(this.x, this.y, player.x, player.y);
 
         if (!fullPath || fullPath.length === 0) {
-            return [];
+            return { path: [], attack: null };
         }
 
         const stepsToTake = Math.min(this.moveRange, fullPath.length);
@@ -39,7 +40,7 @@ export class Slime {
             visited.push({ x: this.x, y: this.y });
         }
 
-        return visited;
+        return { path: visited, attack: null };
     }
 
     takeDamage(amount) {

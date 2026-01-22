@@ -904,43 +904,31 @@ class Game {
         this.enemies.forEach(enemy => {
             const result = enemy.move(this.grid, this.player, this.enemies);
 
-            // Handle different return types (Slime returns array, Spellcaster returns object)
+            // Unified return type: { path: [], attack: object|null }
+            const pathTaken = result.path;
 
-            let pathTaken = [];
+            if (result.attack) {
+                setTimeout(() => {
+                    this.visualizeBeam(result.attack);
+                    if (result.attack.hit) {
+                        // Floating Text for damage
+                        this.spawnFloatingText(
+                            result.attack.targetX,
+                            result.attack.targetY,
+                            `${result.attack.damage} Dmg`,
+                            "#e74c3c"
+                        );
+                        this.triggerDamageFlash(result.attack.targetX, result.attack.targetY);
 
-            if (Array.isArray(result)) {
-                // Legacy Slime return
-                pathTaken = result;
-            } else {
-                // New Object Return (Spellcaster)
-                pathTaken = result.path;
-
-                if (result.attack) {
-                    setTimeout(() => {
-                        this.visualizeBeam(result.attack);
-                        if (result.attack.hit) {
-                            // Floating Text for damage
-                            this.spawnFloatingText(
-                                result.attack.targetX,
-                                result.attack.targetY,
-                                `${result.attack.damage} Dmg`,
-                                "#e74c3c"
-                            );
-                            this.triggerDamageFlash(result.attack.targetX, result.attack.targetY);
-
-                            // Check for friendly fire kills
-                            if (result.attack.targetType === 'enemy') {
-                                const targetEnemy = this.enemies.find(e => e.x === result.attack.targetX && e.y === result.attack.targetY);
-                                if (targetEnemy && targetEnemy.isDead()) {
-                                    // Mark for removal (cleanup happens next render mostly, or immediate filter)
-                                    // We filter dead enemies at end of process cycle or specifically here?
-                                    // Let's filter now to be safe, or just let cycle handle it.
-                                    // processTurnCycle checks player death, but we are inside moveEnemies.
-                                }
+                        // Check for friendly fire kills
+                        if (result.attack.targetType === 'enemy') {
+                            const targetEnemy = this.enemies.find(e => e.x === result.attack.targetX && e.y === result.attack.targetY);
+                            if (targetEnemy && targetEnemy.isDead()) {
+                                // Cleanup handled by filter below primarily
                             }
                         }
-                    }, 50);
-                }
+                    }
+                }, 50);
             }
 
             // Leave trails if it's a slime (or has ability to leave trails)
