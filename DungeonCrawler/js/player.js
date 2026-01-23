@@ -6,7 +6,10 @@ export class Player {
         this.movesRemaining = this.maxMoves;
         this.health = 3;
         this.xp = 0;
+
         this.dungeonsCleared = 0;
+        this.maxFireballCharges = 1;
+        this.fireballCharges = this.maxFireballCharges;
     }
 
     resetMoves() {

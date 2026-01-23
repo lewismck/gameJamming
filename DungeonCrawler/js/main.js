@@ -55,10 +55,14 @@ class Game {
         let currentXp = 0;
         let currentDungeons = 0;
         let currentHealth = 3;
+        let currentMaxFireball = 1;
         if (keepStats && this.player) {
             currentXp = this.player.xp;
             currentDungeons = this.player.dungeonsCleared;
+
             currentHealth = this.player.health;
+            // Increment max charges on dungeon clear
+            currentMaxFireball = this.player.maxFireballCharges + 1;
         }
 
         // Create new grid (new dungeon)
@@ -71,6 +75,8 @@ class Game {
             this.player.xp = currentXp;
             this.player.dungeonsCleared = currentDungeons;
             this.player.health = currentHealth;
+            this.player.maxFireballCharges = currentMaxFireball;
+            this.player.fireballCharges = currentMaxFireball;
         }
 
         this.spawnEnemies();
@@ -255,6 +261,9 @@ class Game {
             this.attackBtn.classList.remove('active-weapon');
             this.fireballBtn.classList.add('active-weapon');
         }
+
+        // Update Fireball Text with Charges
+        this.fireballBtn.textContent = `Fireball x${this.player.fireballCharges}`;
     }
 
     handleWeaponClick(weaponType) {
@@ -694,6 +703,14 @@ class Game {
     }
 
     performFireballAttack() {
+        if (this.player.fireballCharges <= 0) {
+            this.spawnFloatingText(this.player.x, this.player.y, "No Charges!", "#c9ceceff");
+            return;
+        }
+
+        this.player.fireballCharges--;
+        this.updateWeaponButtons();
+
         const damage = 2;
         const targetX = this.selectedAttackTarget.x;
         const targetY = this.selectedAttackTarget.y;
