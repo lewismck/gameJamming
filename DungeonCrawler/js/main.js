@@ -31,6 +31,9 @@ class Game {
         this.attackOverlay = document.getElementById('attack-overlay');
         this.d20Dice = document.getElementById('d20-dice');
         this.attackResult = document.getElementById('attack-result');
+        this.fireballBtn = document.getElementById('fireball-btn');
+
+        this.currentWeapon = 'sword'; // 'sword' | 'fireball'
 
         this.gameOverOverlay = document.getElementById('game-over-overlay');
 
@@ -85,7 +88,8 @@ class Game {
     setupEventListeners() {
         this.endTurnBtn.addEventListener('click', () => this.endTurn());
         this.moveBtn.addEventListener('click', () => this.executeMove());
-        this.attackBtn.addEventListener('click', () => this.handleAttackClick());
+        this.attackBtn.addEventListener('click', () => this.handleWeaponClick('sword'));
+        this.fireballBtn.addEventListener('click', () => this.handleWeaponClick('fireball'));
         this.gameOverOverlay.addEventListener('click', () => this.restartLevel(false));
 
         this.tabBtns.forEach(btn => {
@@ -107,9 +111,14 @@ class Game {
         if (mode === 'move') {
             this.moveBtn.classList.remove('hidden');
             this.attackBtn.classList.add('hidden');
+            this.fireballBtn.classList.add('hidden');
         } else {
             this.moveBtn.classList.add('hidden');
             this.attackBtn.classList.remove('hidden');
+            this.fireballBtn.classList.remove('hidden');
+
+            // Set initial active state
+            this.updateWeaponButtons();
         }
 
         // Reset Selections & Highlights
@@ -211,6 +220,9 @@ class Game {
             if (el.classList.contains('tooltip')) el.remove();
         });
         this.moveBtn.disabled = true;
+        // Don't strictly disable attack buttons here, as they are needed for switching
+        // But we want to indicate they are not "Ready to Fire".
+        // Let's assume handleWeaponClick checks 'selectedAttackTarget'.
     }
 
     showValidMoves() {
@@ -232,7 +244,63 @@ class Game {
         }
     }
 
+    updateWeaponButtons() {
+        if (this.currentMode !== 'attack') return;
+
+        // Visual feedback for selected weapon
+        if (this.currentWeapon === 'sword') {
+            this.attackBtn.classList.add('active-weapon');
+            this.fireballBtn.classList.remove('active-weapon');
+        } else {
+            this.attackBtn.classList.remove('active-weapon');
+            this.fireballBtn.classList.add('active-weapon');
+        }
+    }
+
+    handleWeaponClick(weaponType) {
+        if (this.currentMode !== 'attack') return;
+
+        // 1. Switch Weapon if different
+        if (this.currentWeapon !== weaponType) {
+            this.currentWeapon = weaponType;
+            this.updateWeaponButtons();
+
+            // Allow Fireball button to be enabled even if no target, so we can switch to it
+            // Actually, we want them enabled so we can click them to switch.
+            // But we also want them disabled as "Fire" buttons if no target.
+            // This is tricky with one button doing both.
+            // Solution: Always enable them for switching. Logic inside checks if we can fire.
+            // But visually we want "Disabled" look if cannot fire?
+            // Let's rely on `updateWeaponState` to handle the "Disabled" attribute logic for firing...
+            // BUT wait, if it's disabled, we can't click it to switch!
+            // Change: Don't disable the buttons for switching. Only validity check on fire.
+            // OR: Keep them enabled, but style them as disabled if invalid target?
+
+            // Let's just reset selection and show new ranges
+            this.clearSelection();
+            this.showValidMoves();
+            return;
+        }
+
+        // 2. Same Weapon -> Attempt to Fire
+        if (this.selectedAttackTarget) {
+            if (this.currentWeapon === 'sword') {
+                this.performSwordAttack();
+            } else {
+                this.performFireballAttack();
+            }
+        }
+    }
+
     getAttackableTiles() {
+        if (this.currentWeapon === 'sword') {
+            return this.getSwordTargets();
+        } else {
+            return this.getFireballTargets();
+        }
+    }
+
+    getSwordTargets() {
         const tiles = [];
         // All adjacent squares (including diagonals)
         for (let dy = -1; dy <= 1; dy++) {
@@ -244,15 +312,46 @@ class Game {
 
                 if (this.grid.isValid(tx, ty)) {
                     const tile = this.grid.getTile(tx, ty);
-                    // traversable squares only as per request? 
-                    // "highlight all traversable squares in a 1 square radius"
-                    // Assuming walls are not traversable.
                     if (tile.type !== TILE_TYPES.WALL) {
                         tiles.push({ x: tx, y: ty });
                     }
                 }
             }
         }
+        return tiles;
+    }
+
+    getFireballTargets() {
+        const tiles = [];
+        const directions = [
+            { dx: 0, dy: -1 }, // Up
+            { dx: 0, dy: 1 },  // Down
+            { dx: -1, dy: 0 }, // Left
+            { dx: 1, dy: 0 }   // Right
+        ];
+
+        directions.forEach(dir => {
+            let cx = this.player.x + dir.dx;
+            let cy = this.player.y + dir.dy;
+
+            while (this.grid.isValid(cx, cy)) {
+                const tile = this.grid.getTile(cx, cy);
+
+                // Wall blocks line of fire
+                if (tile.type === TILE_TYPES.WALL || tile.type === TILE_TYPES.SPIKE_WALL) break;
+
+                // Add to valid targets
+                tiles.push({ x: cx, y: cy });
+
+                // Enemy blocks line of fire (but is a valid target itself)
+                const enemy = this.enemies.find(e => e.x === cx && e.y === cy);
+                if (enemy) break;
+
+                cx += dir.dx;
+                cy += dir.dy;
+            }
+        });
+
         return tiles;
     }
 
@@ -472,7 +571,7 @@ class Game {
                 if (tileEl && tileEl.classList.contains('valid-attack')) {
                     // CHECK IF ALREADY SELECTED -> EXECUTE
                     if (this.selectedAttackTarget && this.selectedAttackTarget.x === x && this.selectedAttackTarget.y === y) {
-                        this.handleAttackClick();
+                        this.handleWeaponClick(this.currentWeapon);
                         return;
                     }
 
@@ -484,6 +583,7 @@ class Game {
                     tileEl.classList.add('selected-target');
 
                     this.attackBtn.disabled = false;
+                    this.fireballBtn.disabled = false;
                     actionTaken = true;
                 }
             }
@@ -550,14 +650,7 @@ class Game {
         }, 600);
     }
 
-    handleAttackClick() {
-        if (!this.selectedAttackTarget) return;
-
-        // Start Attack Sequence
-        this.performAttackSequence();
-    }
-
-    performAttackSequence() {
+    performSwordAttack() {
         // 1. Show Overlay
         this.attackOverlay.classList.add('active');
         this.attackResult.textContent = ''; // Clear previous text
@@ -590,51 +683,91 @@ class Game {
                 sparksY = this.selectedAttackTarget.y;
             }
 
-            // Apply Damage to Enemy
-            if (didDealDamage) {
-                const enemy = this.enemies.find(e => e.x === sparksX && e.y === sparksY);
-                if (enemy) {
-                    enemy.takeDamage(damage);
-                    if (enemy.isDead()) {
-                        // Remove from array
-                        this.enemies = this.enemies.filter(e => e !== enemy);
-                        // Add XP
-                        xpGained += enemy.xpValue;
-                        this.player.xp += xpGained;
-                        enemyKilled = true;
-                    }
-                }
-            }
+            this.finalizeAttack(damage, didDealDamage, sparksX, sparksY);
 
-            // 6. Wait before hiding
+            // 6. Wait before hiding overlay
             setTimeout(() => {
                 this.attackOverlay.classList.remove('active');
-
-                // Consume a move action
-                if (this.player.movesRemaining > 0) {
-                    this.player.movesRemaining--;
-                    this.updateUI();
-                }
-
-                // Re-render to show dead enemy removed
-                this.renderGrid();
-                this.updateUI();
-                //Damage indicators
-                if (didDealDamage) {
-                    this.spawnSparks(sparksX, sparksY);
-                }
-                if (enemyKilled) {
-                    this.spawnFloatingText(sparksX, sparksY, `+${xpGained} XP`, "#f1c40f");
-                }
-
-                this.clearSelection();
-                this.selectedAttackTarget = null;
-                this.attackBtn.disabled = true;
-                this.showValidMoves();
-
             }, 250);
+
         }, 400);
     }
+
+    performFireballAttack() {
+        const damage = 2;
+        const targetX = this.selectedAttackTarget.x;
+        const targetY = this.selectedAttackTarget.y;
+
+        // Visualize Beam
+        this.visualizeBeam({
+            allClear: false, // dummy
+            sourceX: this.player.x,
+            sourceY: this.player.y,
+            targetX: targetX,
+            targetY: targetY
+        });
+
+        // Delay slighty for impact
+        setTimeout(() => {
+            this.finalizeAttack(damage, true, targetX, targetY);
+        }, 300);
+    }
+
+    finalizeAttack(damage, didDealDamage, sparksX, sparksY) {
+        let enemyKilled = false;
+        let xpGained = 0;
+
+        // Apply Damage to Enemy
+        if (didDealDamage) {
+            const enemy = this.enemies.find(e => e.x === sparksX && e.y === sparksY);
+            if (enemy) {
+                enemy.takeDamage(damage);
+                if (enemy.isDead()) {
+                    // Remove from array
+                    this.enemies = this.enemies.filter(e => e !== enemy);
+                    // Add XP
+                    xpGained += enemy.xpValue;
+                    this.player.xp += xpGained;
+                    enemyKilled = true;
+                }
+            }
+        }
+
+        // Cleanup Logic (Unified)
+        // Consume a move action
+        if (this.player.movesRemaining > 0) {
+            this.player.movesRemaining--;
+            this.updateUI();
+        }
+
+        // Re-render to show dead enemy removed
+        this.renderGrid();
+        this.updateUI();
+
+        //Damage indicators
+        if (didDealDamage && sparksX !== null) {
+            this.spawnSparks(sparksX, sparksY);
+            // Floating Text
+            this.spawnFloatingText(sparksX, sparksY, `${damage} Dmg`, "#e74c3c");
+        }
+        if (enemyKilled) {
+            this.spawnFloatingText(sparksX, sparksY, `+${xpGained} XP`, "#f1c40f");
+        }
+
+        this.clearSelection();
+        this.selectedAttackTarget = null;
+
+        // Don't disable buttons if we want to allow switching, but usually we disable "Execute"
+        // But since we use one button, we should keep them enabled for switching?
+        // Actually the `updateUI` or `showValidMoves` usually resets things.
+        // Let's reset to "just switched" state effectively.
+        // But in `clearSelection` we disable `moveBtn`.
+        // We should ensure `attackBtn` and `fireballBtn` are interactive.
+
+        this.showValidMoves();
+    }
+
+
 
     activateSpikeWalls() {
         // Find all spike walls

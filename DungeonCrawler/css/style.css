@@ -941,3 +941,8 @@ button:disabled {
         transform: scale(2);
     }
 }
+.active-weapon {
+    border: 2px solid white !important;
+    box-shadow: 0 0 10px rgba(255, 255, 255, 0.5);
+    transform: scale(1.05);
+}
