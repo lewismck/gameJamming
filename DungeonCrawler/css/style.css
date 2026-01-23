@@ -8,6 +8,7 @@
     --grey-color: #555;
     --grid-gap: 2px;
     --attack-color: #d35400;
+    --fireball-color: #bb722e;
 }
 
 * {
@@ -503,6 +504,10 @@ button#attack-btn {
     background-color: var(--attack-color);
 }
 
+button#fireball-btn {
+    background-color: var(--fireball-color);
+}
+
 button:disabled {
     background-color: var(--grey-color) !important;
     cursor: not-allowed;
@@ -823,7 +828,9 @@ button:disabled {
     font-size: 1.2rem;
     color: #ccc;
     margin-bottom: 2rem;
-}/* Spellcaster Visuals */
+}
+
+/* Spellcaster Visuals */
 .enemy.spellcaster {
     background: radial-gradient(circle at 30% 30%, #9b59b6, #8e44ad);
     box-shadow:
@@ -941,6 +948,7 @@ button:disabled {
         transform: scale(2);
     }
 }
+
 .active-weapon {
     border: 2px solid white !important;
     box-shadow: 0 0 10px rgba(255, 255, 255, 0.5);
