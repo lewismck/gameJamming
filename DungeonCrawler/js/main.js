@@ -3,6 +3,7 @@ import { Player } from './player.js';
 import { TurnManager } from './turnManager.js';
 import { Slime } from './slime.js';
 import { Spellcaster } from './spellcaster.js';
+import { MovementManager } from './movementManager.js';
 
 const ROWS = 11;
 const COLS = 9;
@@ -12,6 +13,7 @@ class Game {
         this.grid = new Grid(ROWS, COLS);
         this.player = new Player(this.grid.startPos.x, this.grid.startPos.y);
         this.turnManager = new TurnManager();
+        this.movementManager = new MovementManager(this);
         this.enemies = [];
 
         this.gridContainer = document.getElementById('game-grid');
@@ -24,7 +26,8 @@ class Game {
         this.tabBtns = document.querySelectorAll('.tab-btn');
 
         this.currentMode = 'move'; // 'move' | 'attack'
-        this.selectedTarget = null; // {x, y, path, cost} for move
+
+        // this.selectedTarget is now in movementManager
         this.selectedAttackTarget = null; // {x,y} for attack
 
         // Attack UI Elements
@@ -45,7 +48,7 @@ class Game {
         this.renderGrid();
         this.updateUI();
         this.setupEventListeners();
-        this.showValidMoves();
+        this.movementManager.showValidMoves();
     }
 
     restartLevel(keepStats = false) {
@@ -85,13 +88,13 @@ class Game {
         // Re-render
         this.renderGrid();
         this.updateUI();
-        this.clearSelection();
-        this.showValidMoves();
+        this.movementManager.clearSelection();
+        this.movementManager.showValidMoves();
     }
 
     setupEventListeners() {
         this.endTurnBtn.addEventListener('click', () => this.endTurn());
-        this.moveBtn.addEventListener('click', () => this.executeMove());
+        this.moveBtn.addEventListener('click', () => this.movementManager.executeMove());
         this.attackBtn.addEventListener('click', () => this.handleWeaponClick('sword'));
         this.fireballBtn.addEventListener('click', () => this.handleWeaponClick('fireball'));
         this.gameOverOverlay.addEventListener('click', () => this.restartLevel(false));
@@ -126,16 +129,16 @@ class Game {
         }
 
         // Reset Selections & Highlights
-        this.clearSelection();
-        this.clearValidMoves();
-        this.showValidMoves(); // Re-calculates based on mode
+        this.movementManager.clearSelection();
+        this.movementManager.clearValidMoves();
+        this.movementManager.showValidMoves(); // Re-calculates based on mode
     }
 
     endTurn() {
         // Player manually ends turn
         const nextTurn = this.turnManager.nextTurn();
         this.endTurnBtn.classList.remove('end-turn-btn-highlight');
-        this.clearValidMoves();
+        this.movementManager.clearValidMoves();
         this.updateUI();
         this.processTurnCycle();
     }
@@ -181,7 +184,7 @@ class Game {
                     // Back to player
                     this.player.resetMoves();
                     this.updateUI();
-                    this.showValidMoves();
+                    this.movementManager.showValidMoves();
                 }
             }, 500); // delay for visibility
         }
@@ -191,7 +194,7 @@ class Game {
         this.turnDisplay.textContent = `Turn: ${this.turnManager.currentTurn.charAt(0).toUpperCase() + this.turnManager.currentTurn.slice(1)}`;
         this.movesDisplay.textContent = `Moves: ${this.player.movesRemaining}`;
         this.endTurnBtn.disabled = this.turnManager.currentTurn !== 'player';
-        this.moveBtn.disabled = !this.selectedTarget || this.turnManager.currentTurn !== 'player';
+        this.moveBtn.disabled = !this.movementManager.selectedTarget || this.turnManager.currentTurn !== 'player';
 
         // Update Health Pips
         const healthContainer = document.getElementById('health-display');
@@ -205,48 +208,7 @@ class Game {
         this.renderPlayer();
     }
 
-    clearValidMoves() {
-        // Clear Move Highlights
-        const validTiles = document.querySelectorAll('.valid-move');
-        validTiles.forEach(el => el.classList.remove('valid-move'));
 
-        // Clear Attack Highlights
-        const attackTiles = document.querySelectorAll('.valid-attack');
-        attackTiles.forEach(el => el.classList.remove('valid-attack'));
-
-        this.clearSelection();
-    }
-
-    clearSelection() {
-        this.selectedTarget = null;
-        document.querySelectorAll('.selected-target, .tooltip').forEach(el => {
-            el.classList.remove('selected-target');
-            if (el.classList.contains('tooltip')) el.remove();
-        });
-        this.moveBtn.disabled = true;
-        // Don't strictly disable attack buttons here, as they are needed for switching
-        // But we want to indicate they are not "Ready to Fire".
-        // Let's assume handleWeaponClick checks 'selectedAttackTarget'.
-    }
-
-    showValidMoves() {
-        this.clearValidMoves();
-        if (this.turnManager.currentTurn !== 'player' || !this.player.hasMoves()) return;
-
-        if (this.currentMode === 'move') {
-            const reachable = this.grid.getReachableTiles(this.player.x, this.player.y, this.player.movesRemaining);
-            reachable.forEach(t => {
-                const el = document.querySelector(`.tile[data-x="${t.x}"][data-y="${t.y}"]`);
-                if (el) el.classList.add('valid-move');
-            });
-        } else if (this.currentMode === 'attack') {
-            const attackable = this.getAttackableTiles();
-            attackable.forEach(t => {
-                const el = document.querySelector(`.tile[data-x="${t.x}"][data-y="${t.y}"]`);
-                if (el) el.classList.add('valid-attack');
-            });
-        }
-    }
 
     updateWeaponButtons() {
         if (this.currentMode !== 'attack') return;
@@ -272,20 +234,9 @@ class Game {
             this.currentWeapon = weaponType;
             this.updateWeaponButtons();
 
-            // Allow Fireball button to be enabled even if no target, so we can switch to it
-            // Actually, we want them enabled so we can click them to switch.
-            // But we also want them disabled as "Fire" buttons if no target.
-            // This is tricky with one button doing both.
-            // Solution: Always enable them for switching. Logic inside checks if we can fire.
-            // But visually we want "Disabled" look if cannot fire?
-            // Let's rely on `updateWeaponState` to handle the "Disabled" attribute logic for firing...
-            // BUT wait, if it's disabled, we can't click it to switch!
-            // Change: Don't disable the buttons for switching. Only validity check on fire.
-            // OR: Keep them enabled, but style them as disabled if invalid target?
-
             // Let's just reset selection and show new ranges
-            this.clearSelection();
-            this.showValidMoves();
+            this.movementManager.clearSelection();
+            this.movementManager.showValidMoves();
             return;
         }
 
@@ -562,12 +513,12 @@ class Game {
                 // IF VALID MOVE -> Selection Logic
                 if (tileEl && tileEl.classList.contains('valid-move')) {
                     // CHECK IF ALREADY SELECTED -> EXECUTE
-                    if (this.selectedTarget && this.selectedTarget.x === x && this.selectedTarget.y === y) {
-                        this.executeMove();
+                    if (this.movementManager.selectedTarget && this.movementManager.selectedTarget.x === x && this.movementManager.selectedTarget.y === y) {
+                        this.movementManager.executeMove();
                         return;
                     }
                     // ELSE -> SELECT IT
-                    this.selectTile(x, y, tileEl);
+                    this.movementManager.selectTile(x, y, tileEl);
                     actionTaken = true;
                 }
             }
@@ -774,10 +725,10 @@ class Game {
             this.spawnFloatingText(sparksX, sparksY, `+${xpGained} XP`, "#f1c40f");
         }
 
-        this.clearSelection();
+        this.movementManager.clearSelection();
         this.selectedAttackTarget = null;
 
-        this.showValidMoves();
+        this.movementManager.showValidMoves();
     }
 
 
@@ -890,131 +841,9 @@ class Game {
         }
     }
 
-    selectTile(x, y, tileEl) {
-        this.clearSelection();
 
-        const path = this.grid.getPath(this.player.x, this.player.y, x, y);
-        if (path) {
-            this.selectedTarget = { x, y, path, cost: path.length };
-            tileEl.classList.add('selected-target');
 
-            // Calculate potential damage
-            let potentialDamage = 0;
-            // path includes the steps to take. path[0] is the first step away from player.
-            path.forEach(step => {
-                let stepDamage = false;
 
-                // 1. Check Enemy
-                const enemyOnTile = this.enemies.find(e => e.x === step.x && e.y === step.y);
-                if (enemyOnTile) {
-                    stepDamage = true;
-                }
-
-                // 2. Check Slime Trail
-                if (!stepDamage) {
-                    const tile = this.grid.getTile(step.x, step.y);
-                    if (tile && tile.slimeTrailTurns > 0) {
-                        stepDamage = true;
-                    }
-                }
-
-                if (stepDamage) {
-                    potentialDamage += 1;
-                }
-            });
-
-            // Add Tooltip
-            const tooltip = document.createElement('div');
-            tooltip.classList.add('tooltip');
-
-            let tooltipText = `${path.length} movement`;
-            if (potentialDamage > 0) {
-                tooltipText += ` <span class="damage-tooltip">+ ${potentialDamage} damage</span>`;
-            }
-
-            tooltip.innerHTML = tooltipText;
-            tileEl.appendChild(tooltip);
-
-            this.moveBtn.disabled = false;
-        }
-    }
-
-    async executeMove() {
-        if (!this.selectedTarget) return;
-
-        const path = this.selectedTarget.path;
-
-        // Hide tooltip before moving
-        const tooltips = document.querySelectorAll('.tooltip');
-        tooltips.forEach(t => t.remove());
-
-        // Execute path
-        for (const step of path) {
-            await new Promise(resolve => setTimeout(resolve, 200)); // Animation delay
-            this.player.move(step.x - this.player.x, step.y - this.player.y);
-
-            // CHECK INSTANT RELOCATION DAMAGE (Slime Trail OR Enemy Collision)
-            const currentTile = this.grid.getTile(this.player.x, this.player.y);
-            let tookDamage = false;
-
-            // 1. Check Enemy Collision
-            const enemyOnTile = this.enemies.find(e => e.x === this.player.x && e.y === this.player.y);
-            if (enemyOnTile) {
-                this.player.takeDamage(1);
-                tookDamage = true;
-            }
-
-            // 2. Check slime trail collision
-            if (!tookDamage && currentTile.slimeTrailTurns > 0) {
-                this.player.takeDamage(1);
-                tookDamage = true;
-            }
-
-            this.updateUI();
-
-            // Damage Flash
-            if (tookDamage) {
-                this.triggerDamageFlash(step.x, step.y);
-            }
-
-            if (this.player.isDead()) {
-                this.handlePlayerDeath();
-                return; // Stop moving
-            }
-
-            if (currentTile.type === TILE_TYPES.EXIT) {
-                // Use Overlay Transition
-                this.overlay.classList.add('active');
-
-                // Wait for fade in, then regenerate behind scenes
-                setTimeout(() => {
-                    // Level Complete Awards
-                    this.player.xp += 100;
-                    this.player.dungeonsCleared += 1;
-
-                    this.restartLevel(true);
-                    // Wait a bit more then fade out
-                    setTimeout(() => {
-                        this.overlay.classList.remove('active');
-                    }, 400);
-                }, 750);
-                return;
-            }
-        }
-
-        // Check for Chest
-        const endTile = this.grid.getTile(this.player.x, this.player.y);
-        console.log(endTile);
-        if (endTile && endTile.type === TILE_TYPES.CHEST) {
-            console.log('open chest');
-            this.openChest(this.player.x, this.player.y);
-        }
-
-        // Re-calculate valid moves after full movement
-        this.updateUI();
-        this.clearSelection();
-        this.showValidMoves();
-    }
 
     spawnEnemies() {
         this.enemies = [];

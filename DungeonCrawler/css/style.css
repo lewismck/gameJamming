@@ -449,6 +449,10 @@ canvas.player-canvas {
     margin-bottom: 5px;
 }
 
+.empty-pip {
+    background-color: #752118;
+}
+
 .health-pip {
     flex: 1;
     height: 8px;
