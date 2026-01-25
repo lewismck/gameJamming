@@ -80,7 +80,7 @@ class Game {
             this.player.health = currentHealth;
         }
 
-        this.spawnEnemies();
+        this.spawnEnemies(currentDungeons);
 
         // Reset turn manager if needed (starts at player anyway)
         this.turnManager = new TurnManager();
@@ -851,15 +851,16 @@ class Game {
 
 
 
-    spawnEnemies() {
+    spawnEnemies(currentDungeon = 1) {
         this.enemies = [];
+        var currentDungeonOrMaxEnemyDensity = currentDungeon > 6 ? 6 : currentDungeon;
 
         // 1. Spawn Slimes (1-3)
-        const numSlimes = Math.floor(Math.random() * 3) + 1;
+        const numSlimes = Math.floor(Math.random() * 3 + currentDungeonOrMaxEnemyDensity) + 1;
         this.spawnEntityType(Slime, numSlimes);
 
         // 2. Spawn Spellcasters (1-2)
-        const numSpellcasters = Math.floor(Math.random() * 2) + 1; // 1 or 2
+        const numSpellcasters = Math.floor(Math.random() * 2 + currentDungeonOrMaxEnemyDensity) + 1; // 1 or 2
         this.spawnEntityType(Spellcaster, numSpellcasters);
     }
 
@@ -1018,27 +1019,18 @@ class Game {
 
     openChest(x, y) {
         const tile = this.grid.getTile(x, y);
-        console.log(tile);
         if (!tile || tile.type !== TILE_TYPES.CHEST) return;
 
         const content = tile.chestContent;
         let text = "";
         let color = "#f1c40f"; // Gold default
 
-        console.log(content);
         if (content === 'health') {
             this.player.health += 1;
-            console.log(this.player.health);
-            // Cap at some reasonable max? Let's say 5 for now, or just let it grow. 
-            // Implementation plan didn't specify cap, but infinite health is OP.
-            // Let's cap at 5 for balance if we wanted, but for now uncapped is fine 
-            // as dungeons get harder (theoretically). 
-            // Actually, let's keep it simple: just +1.
             text = "+1 Health";
             color = "#e74c3c";
         } else if (content === 'fireball') {
             this.player.fireballCharges += 1;
-            console.log(this.player.fireballCharges);
             text = "+1 Fireball";
             color = "#e67e22";
         }

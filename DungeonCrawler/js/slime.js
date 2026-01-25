@@ -27,12 +27,16 @@ export class Slime {
         const visited = [];
 
         for (let i = 0; i < stepsToTake; i++) {
-            // Stop if we are about to hit the player or another slime (don't overlap)
+            // Stop if we are about to hit the player
+            // Stop if we are about to hit another enemy
+
 
             const step = fullPath[i];
             if (step.x === player.x && step.y === player.y) {
                 break;
             }
+            const overlap = enemies.find(e => e.x === step.x && e.y === step.y && e !== this);
+            if (overlap) break;
 
 
             this.x = step.x;
