@@ -1,5 +1,5 @@
 export class Player {
-    constructor(startX, startY) {
+    constructor(startX, startY, fireballCharges = 1) {
         this.x = startX;
         this.y = startY;
         this.maxMoves = 3;
@@ -8,8 +8,7 @@ export class Player {
         this.xp = 0;
 
         this.dungeonsCleared = 0;
-        this.maxFireballCharges = 1;
-        this.fireballCharges = this.maxFireballCharges;
+        this.fireballCharges = fireballCharges;
     }
 
     resetMoves() {

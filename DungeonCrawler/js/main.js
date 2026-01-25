@@ -55,28 +55,26 @@ class Game {
         let currentXp = 0;
         let currentDungeons = 0;
         let currentHealth = 3;
-        let currentMaxFireball = 1;
+        let initialFireballCount = 1;
         if (keepStats && this.player) {
             currentXp = this.player.xp;
             currentDungeons = this.player.dungeonsCleared;
 
             currentHealth = this.player.health;
             // Increment max charges on dungeon clear
-            currentMaxFireball = this.player.maxFireballCharges + 1;
+            initialFireballCount = this.player.fireballCharges + 1;
         }
 
         // Create new grid (new dungeon)
         this.grid = new Grid(ROWS, COLS);
         // Reset player to start position
-        this.player = new Player(this.grid.startPos.x, this.grid.startPos.y);
+        this.player = new Player(this.grid.startPos.x, this.grid.startPos.y, initialFireballCount);
 
         // Restore stats
         if (keepStats) {
             this.player.xp = currentXp;
             this.player.dungeonsCleared = currentDungeons;
             this.player.health = currentHealth;
-            this.player.maxFireballCharges = currentMaxFireball;
-            this.player.fireballCharges = currentMaxFireball;
         }
 
         this.spawnEnemies();
