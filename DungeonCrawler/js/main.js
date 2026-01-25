@@ -205,6 +205,12 @@ class Game {
             healthContainer.appendChild(pip);
         }
 
+        // Add Number Indicator
+        const numberSpan = document.createElement('span');
+        numberSpan.classList.add('health-number');
+        numberSpan.textContent = `+${this.player.health}`;
+        healthContainer.appendChild(numberSpan);
+
         this.renderPlayer();
     }
 

@@ -446,6 +446,7 @@ canvas.player-canvas {
     gap: 5px;
     width: 90%;
     justify-content: center;
+    align-items: center;
     margin-bottom: 5px;
 }
 
@@ -459,6 +460,14 @@ canvas.player-canvas {
     background-color: #e74c3c;
     border-radius: 2px;
     box-shadow: 0 0 5px #e74c3c;
+}
+
+.health-number {
+    color: var(--accent-color);
+    font-weight: bold;
+    font-size: 1.1rem;
+    margin-left: 5px;
+    text-shadow: 0 0 5px rgba(231, 76, 60, 0.5);
 }
 
 .damage-flash {
