@@ -5,7 +5,8 @@ export const TILE_TYPES = {
     WALL: 'wall',
     START: 'start',
     EXIT: 'exit',
-    SPIKE_WALL: 'spike-wall'
+    SPIKE_WALL: 'spike-wall',
+    CHEST: 'chest'
 };
 
 export class Grid {
@@ -64,6 +65,38 @@ export class Grid {
         for (let i = 0; i < numSpikeWalls; i++) {
             const w = wallCandidates[i];
             this.setTileType(w.x, w.y, TILE_TYPES.SPIKE_WALL);
+        }
+
+        this.spawnChest();
+    }
+
+    spawnChest() {
+        // 50% chance
+        if (Math.random() < 0.5) return;
+
+        let placed = false;
+        let attempts = 0;
+
+        while (!placed && attempts < 50) {
+            attempts++;
+            const x = Math.floor(Math.random() * this.cols);
+            const y = Math.floor(Math.random() * this.rows);
+
+            // Must be valid, existing floor
+            if (!this.isValid(x, y)) continue;
+            const tile = this.getTile(x, y);
+
+            // Don't overwrite walls, start, exit
+            if (tile.type !== TILE_TYPES.FLOOR) continue;
+            if ((x === this.startPos.x && y === this.startPos.y) ||
+                (x === this.exitPos.x && y === this.exitPos.y)) continue;
+
+            // Place Chest
+            this.setTileType(x, y, TILE_TYPES.CHEST);
+            // Assign content
+            tile.chestContent = Math.random() < 0.5 ? 'health' : 'fireball';
+            placed = true;
+
         }
     }
 
