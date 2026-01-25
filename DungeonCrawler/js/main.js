@@ -136,6 +136,7 @@ class Game {
     endTurn() {
         // Player manually ends turn
         const nextTurn = this.turnManager.nextTurn();
+        this.endTurnBtn.classList.remove('end-turn-btn-highlight');
         this.clearValidMoves();
         this.updateUI();
         this.processTurnCycle();
@@ -184,7 +185,7 @@ class Game {
                     this.updateUI();
                     this.showValidMoves();
                 }
-            }, 700); // delay for visibility
+            }, 500); // delay for visibility
         }
     }
 
@@ -598,6 +599,9 @@ class Game {
             }
         }
 
+        if (!this.player.hasMoves()) {
+            this.endTurnBtn.classList.add('end-turn-btn-highlight');
+        }
         if (actionTaken) return;
 
         // FALLBACK: Show Info Tooltip (if not handled above)
@@ -773,13 +777,6 @@ class Game {
 
         this.clearSelection();
         this.selectedAttackTarget = null;
-
-        // Don't disable buttons if we want to allow switching, but usually we disable "Execute"
-        // But since we use one button, we should keep them enabled for switching?
-        // Actually the `updateUI` or `showValidMoves` usually resets things.
-        // Let's reset to "just switched" state effectively.
-        // But in `clearSelection` we disable `moveBtn`.
-        // We should ensure `attackBtn` and `fireballBtn` are interactive.
 
         this.showValidMoves();
     }

@@ -63,7 +63,6 @@ export class Grid {
         const numSpikeWalls = Math.min(2, wallCandidates.length);
         for (let i = 0; i < numSpikeWalls; i++) {
             const w = wallCandidates[i];
-            console.log('generating spike wall: ' + w.x + ', ' + w.y);
             this.setTileType(w.x, w.y, TILE_TYPES.SPIKE_WALL);
         }
     }
