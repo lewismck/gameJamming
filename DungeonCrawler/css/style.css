@@ -954,6 +954,90 @@ button:disabled {
     }
 }
 
+/* Gremlin Visuals */
+.enemy.gremlin {
+    background-color: #5d4037;
+    /* Brownish skin */
+    border-radius: 40% 40% 45% 45%;
+    box-shadow: inset 0 0 5px rgba(0, 0, 0, 0.5);
+    animation: gremlin-jitter 0.2s infinite steps(2);
+    z-index: 15;
+}
+
+/* Ears */
+.enemy.gremlin::before {
+    content: '';
+    position: absolute;
+    top: -15%;
+    left: -10%;
+    width: 120%;
+    height: 40%;
+    background: transparent;
+}
+
+/* .enemy.gremlin::before -> Eyes */
+.enemy.gremlin::before {
+    content: '';
+    position: absolute;
+    top: 35%;
+    left: 20%;
+    width: 20%;
+    height: 20%;
+    background-color: #e74c3c;
+    border-radius: 50%;
+    box-shadow: 18px 0 0 #e74c3c;
+    animation: gremlin-blink 3s infinite;
+}
+
+/* .enemy.gremlin::after -> Attempt ears */
+/* .enemy.gremlin::after {
+    content: '';
+    position: absolute;
+    top: -10%;
+    left: 50%;
+    transform: translateX(-50%);
+    width: 140%;
+    height: 40%;
+    background: transparent;
+    border-radius: 50%;
+    background-image:
+        linear-gradient(115deg, transparent 40%, #5d4037 40%),
+        linear-gradient(245deg, transparent 40%, #5d4037 40%);
+    background-size: 50% 100%;
+    background-position: left, right;
+    background-repeat: no-repeat;
+    z-index: -1;
+} */
+
+@keyframes gremlin-jitter {
+
+    0%,
+    100% {
+        transform: rotate(0deg) scale(1);
+    }
+
+    25% {
+        transform: rotate(-3deg) scale(1.05);
+    }
+
+    75% {
+        transform: rotate(3deg) scale(0.95);
+    }
+}
+
+@keyframes gremlin-blink {
+
+    0%,
+    90%,
+    100% {
+        transform: scaleY(1);
+    }
+
+    95% {
+        transform: scaleY(0.1);
+    }
+}
+
 /* Beam Attack Visuals */
 .beam-segment {
     position: absolute;

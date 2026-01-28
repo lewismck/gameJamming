@@ -3,6 +3,7 @@ import { Player } from './player.js';
 import { TurnManager } from './turnManager.js';
 import { Slime } from './slime.js';
 import { Spellcaster } from './spellcaster.js';
+import { Gremlin } from './gremlin.js';
 import { MovementManager } from './movementManager.js';
 
 const ROWS = 11;
@@ -901,10 +902,6 @@ class Game {
         }
     }
 
-
-
-
-
     spawnEnemies(currentDungeon = 1) {
         this.enemies = [];
         var currentDungeonOrMaxEnemyDensity = currentDungeon > 6 ? 6 : currentDungeon;
@@ -916,6 +913,9 @@ class Game {
         // 2. Spawn Spellcasters (1-2)
         const numSpellcasters = Math.floor(Math.random() * 2 + currentDungeonOrMaxEnemyDensity) + 1; // 1 or 2
         this.spawnEntityType(Spellcaster, numSpellcasters);
+
+        // 3. Spawn Gremlin (1 per dungeon)
+        this.spawnEntityType(Gremlin, 1);
     }
 
     spawnEntityType(TypeClass, count) {
