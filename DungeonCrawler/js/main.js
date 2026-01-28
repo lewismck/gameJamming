@@ -155,6 +155,9 @@ class Game {
                 // Activate Spike Walls
                 this.activateSpikeWalls();
 
+                // Activate Fire Pits
+                this.activateFirePits();
+
                 // CHECK DAMAGE FROM SLIME TRAIL (End of Player turn/Start of Env turn)
                 // "If the player remains on a slimed tile at the end of their turn each environment turn they should take 1 damage."
                 const tile = this.grid.getTile(this.player.x, this.player.y);
@@ -587,6 +590,8 @@ class Game {
                         infoText = "Floor";
                     } else if (tile.type === TILE_TYPES.CHEST) {
                         infoText = "Chest";
+                    } else if (tile.type === TILE_TYPES.FIRE_PIT) {
+                        infoText = "Fire Pit";
                     }
                 }
             }
@@ -794,6 +799,55 @@ class Game {
                     }
                 }
             });
+        });
+    }
+
+    activateFirePits() {
+        // Find all fire pits
+        const firePits = [];
+        for (let y = 0; y < ROWS; y++) {
+            for (let x = 0; x < COLS; x++) {
+                const tile = this.grid.getTile(x, y);
+                if (tile.type === TILE_TYPES.FIRE_PIT) {
+                    firePits.push(tile);
+                }
+            }
+        }
+
+        firePits.forEach(pit => {
+            // Visuals - Flare up
+            const tileEl = document.querySelector(`.tile[data-x="${pit.x}"][data-y="${pit.y}"]`);
+            if (tileEl) {
+                // Remove existing content temporarily if we want to show pure flames?
+                // Or just overlay flames. Let's add a class.
+                tileEl.classList.add('fire-active');
+
+                // Remove class after animation
+                setTimeout(() => {
+                    tileEl.classList.remove('fire-active');
+                }, 800);
+            }
+
+            // Kill Logic
+            // Player?
+            if (this.player.x === pit.x && this.player.y === pit.y) {
+                // INSTANT DEATH
+                this.player.takeDamage(100); // Massive damage
+                this.triggerDamageFlash(this.player.x, this.player.y);
+            }
+
+            // Enemy?
+            const enemy = this.enemies.find(e => e.x === pit.x && e.y === pit.y);
+            if (enemy) {
+                // INSTANT DEATH
+                enemy.takeDamage(100);
+                if (enemy.isDead()) {
+                    this.enemies = this.enemies.filter(e => e !== enemy);
+                    this.player.xp += enemy.xpValue;
+                }
+                this.spawnFloatingText(pit.x, pit.y, "Burned!", "#e74c3c");
+                this.triggerDamageFlash(pit.x, pit.y);
+            }
         });
     }
 

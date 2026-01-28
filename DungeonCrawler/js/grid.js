@@ -6,7 +6,8 @@ export const TILE_TYPES = {
     START: 'start',
     EXIT: 'exit',
     SPIKE_WALL: 'spike-wall',
-    CHEST: 'chest'
+    CHEST: 'chest',
+    FIRE_PIT: 'fire-pit'
 };
 
 export class Grid {
@@ -70,6 +71,32 @@ export class Grid {
         }
 
         this.spawnChest();
+        this.spawnFirePit();
+    }
+
+    spawnFirePit() {
+        // approx 1 per dungeon
+        let placed = false;
+        let attempts = 0;
+
+        while (!placed && attempts < 50) {
+            attempts++;
+            const x = Math.floor(Math.random() * this.cols);
+            const y = Math.floor(Math.random() * this.rows);
+
+            // Must be valid, existing floor
+            if (!this.isValid(x, y)) continue;
+            const tile = this.getTile(x, y);
+
+            // Don't overwrite walls, start, exit, spike walls, chest
+            if (tile.type !== TILE_TYPES.FLOOR) continue;
+            if ((x === this.startPos.x && y === this.startPos.y) ||
+                (x === this.exitPos.x && y === this.exitPos.y)) continue;
+
+            // Place Fire Pit
+            this.setTileType(x, y, TILE_TYPES.FIRE_PIT);
+            placed = true;
+        }
     }
 
     spawnChest() {
