@@ -28,8 +28,10 @@ export class Grid {
         }
 
         // Set Start and Exit
-        this.startPos = { x: Math.floor(this.cols / 2), y: this.rows - 1 };
-        this.exitPos = { x: Math.floor(this.cols / 2), y: 0 };
+        var startX = Math.floor(Math.random() * this.cols);
+        var exitX = Math.floor(Math.random() * this.cols);
+        this.startPos = { x: startX, y: this.rows - 1 };
+        this.exitPos = { x: exitX, y: 0 };
 
         this.setTileType(this.startPos.x, this.startPos.y, TILE_TYPES.START);
         this.setTileType(this.exitPos.x, this.exitPos.y, TILE_TYPES.EXIT);
