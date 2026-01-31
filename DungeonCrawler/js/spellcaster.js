@@ -100,7 +100,7 @@ export class Spellcaster {
         while (grid.isValid(cx, cy)) {
             // Wall Check
             const tile = grid.getTile(cx, cy);
-            if (tile.type === TILE_TYPES.WALL) {
+            if (tile.type === TILE_TYPES.WALL || tile.type === TILE_TYPES.SPIKE_WALL) {
                 return null; // Blocked by wall
             }
 

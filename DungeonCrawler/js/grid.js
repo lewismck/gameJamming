@@ -75,11 +75,11 @@ export class Grid {
     }
 
     spawnFirePit() {
-        // approx 1 per dungeon
-        let placed = false;
+        let maxPits = Math.floor(Math.random() * 2 + 1); // 1 or 2
+        let pitsPlaced = 0;
         let attempts = 0;
 
-        while (!placed && attempts < 50) {
+        while (pitsPlaced < maxPits && attempts < 50) {
             attempts++;
             const x = Math.floor(Math.random() * this.cols);
             const y = Math.floor(Math.random() * this.rows);
@@ -95,7 +95,7 @@ export class Grid {
 
             // Place Fire Pit
             this.setTileType(x, y, TILE_TYPES.FIRE_PIT);
-            placed = true;
+            pitsPlaced++;
         }
     }
 

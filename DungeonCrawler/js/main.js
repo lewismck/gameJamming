@@ -914,8 +914,9 @@ class Game {
         const numSpellcasters = Math.floor(Math.random() * 2 + currentDungeonOrMaxEnemyDensity) + 1; // 1 or 2
         this.spawnEntityType(Spellcaster, numSpellcasters);
 
-        // 3. Spawn Gremlin (1 per dungeon)
-        this.spawnEntityType(Gremlin, 1);
+        // 3. Spawn Gremlin - higher chance as level increases
+        const numGremlins = Math.floor(Math.random() * 2 + currentDungeonOrMaxEnemyDensity) + 1; // 1 or 2
+        this.spawnEntityType(Gremlin, numGremlins);
     }
 
     spawnEntityType(TypeClass, count) {
