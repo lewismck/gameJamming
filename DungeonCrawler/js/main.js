@@ -5,6 +5,7 @@ import { Slime } from './slime.js';
 import { Spellcaster } from './spellcaster.js';
 import { Gremlin } from './gremlin.js';
 import { MovementManager } from './movementManager.js';
+import { GameLog } from './gameLog.js';
 
 const ROWS = 11;
 const COLS = 9;
@@ -45,7 +46,6 @@ class Game {
         this.gameLogBtn = document.getElementById('game-log-btn');
         this.closeLogBtn = document.getElementById('close-log-btn');
         this.gameLogOverlay = document.getElementById('game-log-overlay');
-        this.gameLogContent = document.getElementById('game-log-content');
 
         this.init();
     }
@@ -56,11 +56,15 @@ class Game {
         this.updateUI();
         this.setupEventListeners();
         this.movementManager.showValidMoves();
-        this.logMessage("You descend into the dungeon...");
+        GameLog.logMessage("You descend into the dungeon...");
     }
 
     restartLevel(keepStats = false) {
         this.gameOverOverlay.classList.remove('active');
+
+        if (!keepStats) {
+            GameLog.reset();
+        }
 
         // Store stats if keeping them
         let currentXp = 0;
@@ -98,6 +102,7 @@ class Game {
         this.updateUI();
         this.movementManager.clearSelection();
         this.movementManager.showValidMoves();
+        GameLog.logMessage("You descend into the dungeon...");
     }
 
     setupEventListeners() {
@@ -122,16 +127,6 @@ class Game {
         } else {
             this.gameLogOverlay.classList.remove('active');
         }
-    }
-
-    logMessage(message) {
-        const time = new Date().toLocaleTimeString([], { hour: '2-digit', minute: '2-digit', second: '2-digit', hour12: false });
-        const entry = document.createElement('div');
-        entry.textContent = `[${time}] ${message}`;
-        this.gameLogContent.appendChild(entry);
-
-        // Auto-scroll to bottom of log
-        this.gameLogContent.scrollTop = this.gameLogContent.scrollHeight;
     }
 
     switchMode(mode) {
