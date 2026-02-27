@@ -4,6 +4,7 @@
     --bg-color: #1a1a1a;
     --text-color: #f0f0f0;
     --accent-color: #e74c3c;
+    --game-start-color: #4CAF50;
     --move-color: #7074e2;
     --grey-color: #555;
     --grid-gap: 2px;
@@ -694,6 +695,38 @@ button:disabled {
     animation: pulse 1.5s infinite;
 }
 
+.overlay-buttons {
+    display: flex;
+    flex-wrap: wrap;
+    /* Allow wrapping if too tight */
+    gap: 10px;
+    margin-top: 20px;
+    width: 90%;
+    max-width: 500px;
+    justify-content: center;
+}
+
+.overlay-buttons button {
+    flex: 1 1 30%;
+    /* Let them grow but keep a base size so they fit nicely */
+    font-size: 1rem;
+    padding: 12px 10px;
+    white-space: nowrap;
+    /* Keep text from wrapping awkwardly on smaller screens */
+}
+
+#view-go-log-btn {
+    background-color: var(--grey-color);
+}
+
+#main-menu-btn {
+    background-color: var(--attack-color)
+}
+
+#descend-again-btn {
+    background-color: var(--accent-color);
+}
+
 @keyframes pulse {
     0% {
         opacity: 0.5;
@@ -1284,8 +1317,17 @@ button:disabled {
 }
 
 #start-game-btn {
-    background-color: var(--accent-color);
+    background-color: var(--attack-color);
     font-size: 1.2rem;
     padding: 15px;
     width: 100%;
+    border-radius: 5px;
+    border: none;
+    cursor: pointer;
+    transition: all 0.3s ease;
+}
+
+#start-game-btn:hover {
+    background-color: var(--accent-color);
+    transform: scale(1.05);
 }

@@ -50,6 +50,11 @@ class Game {
         this.mainMenuOverlay = document.getElementById('main-menu-overlay');
         this.startGameBtn = document.getElementById('startGameBtn') || document.getElementById('start-game-btn');
 
+        // Game Over Elements
+        this.mainMenuBtn = document.getElementById('main-menu-btn');
+        this.descendAgainBtn = document.getElementById('descend-again-btn');
+        this.viewGameOverLogBtn = document.getElementById('view-go-log-btn');
+
         this.init();
     }
 
@@ -67,6 +72,13 @@ class Game {
     startGame() {
         this.mainMenuOverlay.classList.remove('active');
         GameLog.logMessage("You descend into the dungeon...");
+    }
+
+    returnToMainMenu() {
+        this.restartLevel(false);
+        this.gameOverOverlay.classList.remove('active');
+        this.mainMenuOverlay.classList.add('active');
+        GameLog.reset();
     }
 
     restartLevel(keepStats = false) {
@@ -121,7 +133,11 @@ class Game {
         this.moveBtn.addEventListener('click', () => this.movementManager.executeMove());
         this.attackBtn.addEventListener('click', () => this.handleWeaponClick('sword'));
         this.fireballBtn.addEventListener('click', () => this.handleWeaponClick('fireball'));
-        this.gameOverOverlay.addEventListener('click', () => this.restartLevel(false));
+
+        // Game Over Listeners
+        this.mainMenuBtn.addEventListener('click', () => this.returnToMainMenu());
+        this.descendAgainBtn.addEventListener('click', () => this.restartLevel(false));
+        this.viewGameOverLogBtn.addEventListener('click', () => this.toggleGameLog(true));
 
         // Main Menu Listeners
         this.startGameBtn.addEventListener('click', () => this.startGame());
@@ -751,7 +767,7 @@ class Game {
                     xpGained += enemy.xpValue;
                     this.player.xp += xpGained;
                     enemyKilled = true;
-                    GameLog.logMessage("You killed " + enemy.name);
+                    GameLog.logMessage("💀 You killed " + enemy.name);
                 }
             }
         }
@@ -831,7 +847,7 @@ class Game {
                         if (enemy.isDead()) {
                             this.enemies = this.enemies.filter(e => e !== enemy);
                             this.player.xp += enemy.xpValue;
-                            GameLog.logMessage("Spikes killed " + enemy.name);
+                            GameLog.logMessage("✸ Spikes killed " + enemy.name);
                         }
                         this.spawnFloatingText(n.x, n.y, "1 Damage", "#e74c3c");
                     }
@@ -886,7 +902,7 @@ class Game {
                 if (enemy.isDead()) {
                     this.enemies = this.enemies.filter(e => e !== enemy);
                     this.player.xp += enemy.xpValue;
-                    GameLog.logMessage("Fire pit killed " + enemy.name);
+                    GameLog.logMessage("🔥Fire pit killed " + enemy.name);
                 }
                 this.spawnFloatingText(pit.x, pit.y, "Burned!", "#e74c3c");
                 this.triggerDamageFlash(pit.x, pit.y);
@@ -1014,7 +1030,7 @@ class Game {
                             const targetEnemy = this.enemies.find(e => e.x === result.attack.targetX && e.y === result.attack.targetY);
                             if (targetEnemy && targetEnemy.isDead()) {
                                 // Cleanup handled by filter below primarily
-                                GameLog.logMessage("Fire pit killed " + enemy.name);
+                                GameLog.logMessage("🔥Fire pit killed " + enemy.name);
                             }
                         }
                     }
@@ -1124,12 +1140,12 @@ class Game {
         let color = "#f1c40f"; // Gold default
 
         if (content === 'health') {
-            GameLog.logMessage("You opened a chest and found a health potion!");
+            GameLog.logMessage("❤️ You opened a chest and found a health potion!");
             this.player.health += 1;
             text = "+1 Health";
             color = "#e74c3c";
         } else if (content === 'fireball') {
-            GameLog.logMessage("You opened a chest and found a fireball spell!");
+            GameLog.logMessage("☄️ You opened a chest and found a fireball spell!");
             this.player.fireballCharges += 1;
             text = "+1 Fireball";
             color = "#e67e22";
@@ -1147,6 +1163,7 @@ class Game {
 
     handlePlayerDeath() {
         const statsContainer = document.getElementById('game-over-stats');
+        GameLog.logMessage("☠️ You died!");
         if (statsContainer) {
             statsContainer.innerHTML = `
                 <p>Total XP: ${this.player.xp}</p>
