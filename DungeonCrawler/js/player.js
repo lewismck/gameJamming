@@ -1,3 +1,4 @@
+import { GameLog } from './gameLog.js';
 export class Player {
     constructor(startX, startY, fireballCharges = 1) {
         this.x = startX;
@@ -30,6 +31,7 @@ export class Player {
     }
 
     takeDamage(amount) {
+        GameLog.logMessage("You take " + amount + " damage");
         this.health -= amount;
         if (this.health < 0) this.health = 0;
     }

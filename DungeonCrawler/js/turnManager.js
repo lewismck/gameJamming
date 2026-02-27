@@ -1,3 +1,4 @@
+import { GameLog } from './gameLog.js';
 export class TurnManager {
     constructor() {
         this.turnClasses = ['player', 'environment', 'enemy'];
@@ -10,7 +11,9 @@ export class TurnManager {
 
     nextTurn() {
         this.currentTurnIndex = (this.currentTurnIndex + 1) % this.turnClasses.length;
-        // console.log(`Turn changed to: ${this.currentTurn}`);
+        if (this.currentTurn !== 'player') {
+            GameLog.logMessage("It is now the " + this.currentTurn + "'s turn");
+        }
         return this.currentTurn;
     }
 }

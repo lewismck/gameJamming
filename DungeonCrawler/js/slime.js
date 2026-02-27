@@ -1,5 +1,5 @@
 import { getRandomInt } from './utils.js';
-
+import { GameLog } from './gameLog.js';
 export class Slime {
     constructor(x, y) {
         this.x = x;
@@ -15,7 +15,7 @@ export class Slime {
     move(grid, player, enemies) {
         // Simple pathfinding to player
         // We only move 2 steps max
-
+        GameLog.logMessage(this.name + " is moving");
         // Use grid.getPath to find full path to player
         const fullPath = grid.getPath(this.x, this.y, player.x, player.y);
 
@@ -48,6 +48,7 @@ export class Slime {
     }
 
     takeDamage(amount) {
+        GameLog.logMessage(this.name + " takes " + amount + " damage");
         this.health -= amount;
     }
 

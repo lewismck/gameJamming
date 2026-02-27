@@ -1,6 +1,6 @@
 
 import { TILE_TYPES } from './grid.js';
-
+import { GameLog } from './gameLog.js';
 export class Spellcaster {
     constructor(x, y) {
         this.x = x;
@@ -28,6 +28,7 @@ export class Spellcaster {
         if (currentMoves > 0) {
             const attack = this.checkAttack(grid, player, enemies);
             if (attack) {
+                GameLog.logMessage(this.name + " attacks");
                 result.attack = attack;
                 currentMoves--;
                 // User Request: Prioritise shooting rather than advancing.
@@ -36,6 +37,7 @@ export class Spellcaster {
             }
         }
 
+        GameLog.logMessage(this.name + " is moving");
         // 2. Move with remaining moves
         if (currentMoves > 0) {
             // Recalculate path from current pos (which hasn't changed yet, as attack is ranged)
@@ -62,19 +64,17 @@ export class Spellcaster {
             }
         }
 
-        // If we didn't attack BEFORE moving, check properly if we can attack AFTER moving
-        // (But requirements say "use one movement per turn to shoot", implying it's an action cost.
-        // Usually tactical RPGs allow Move -> Action or Action -> Move. 
-        // For simplicity, let's try Attack -> Move. If we couldn't attack, we moved. 
-        // Can we Attack AFTER moving if we have 1 move left?
 
         if (!result.attack && currentMoves > 0 && result.path.length > 0) {
-            // We moved, do we have AP left?
-            // Actually currently we use ALL moves to move if we didn't attack.
-            // Let's refine:
-            // Priority: Check Attack -> If Can Attack, Attack (Cost 1) -> Move remaining (1).
-            //          If Cannot Attack -> Move full range (2).
-            //          (Advanced: Move 1 -> Check Attack -> Attack. But let's stick to simple priority for now).
+            const attack = this.checkAttack(grid, player, enemies);
+            if (attack) {
+                GameLog.logMessage(this.name + " attacks");
+                result.attack = attack;
+                currentMoves--;
+                // User Request: Prioritise shooting rather than advancing.
+                // If we attack, we hold position.
+                return result;
+            }
         }
 
         return result;
@@ -142,6 +142,7 @@ export class Spellcaster {
     }
 
     takeDamage(amount) {
+        GameLog.logMessage(this.name + " takes " + amount + " damage");
         this.health -= amount;
     }
 

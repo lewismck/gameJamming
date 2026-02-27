@@ -64,6 +64,7 @@ class Game {
 
         if (!keepStats) {
             GameLog.reset();
+            GameLog.logMessage("You descend into the dungeon...");
         }
 
         // Store stats if keeping them
@@ -90,6 +91,7 @@ class Game {
             this.player.xp = currentXp;
             this.player.dungeonsCleared = currentDungeons;
             this.player.health = currentHealth;
+            GameLog.logMessage("You descend deeper into the dungeon...");
         }
 
         this.spawnEnemies(currentDungeons);
@@ -102,7 +104,6 @@ class Game {
         this.updateUI();
         this.movementManager.clearSelection();
         this.movementManager.showValidMoves();
-        GameLog.logMessage("You descend into the dungeon...");
     }
 
     setupEventListeners() {
@@ -161,6 +162,7 @@ class Game {
 
     endTurn() {
         // Player manually ends turn
+        GameLog.logMessage("You end your turn");
         const nextTurn = this.turnManager.nextTurn();
         this.endTurnBtn.classList.remove('end-turn-btn-highlight');
         this.movementManager.clearValidMoves();
@@ -736,6 +738,7 @@ class Game {
                     xpGained += enemy.xpValue;
                     this.player.xp += xpGained;
                     enemyKilled = true;
+                    GameLog.logMessage("You killed " + enemy.name);
                 }
             }
         }
@@ -815,6 +818,7 @@ class Game {
                         if (enemy.isDead()) {
                             this.enemies = this.enemies.filter(e => e !== enemy);
                             this.player.xp += enemy.xpValue;
+                            GameLog.logMessage("Spikes killed " + enemy.name);
                         }
                         this.spawnFloatingText(n.x, n.y, "1 Damage", "#e74c3c");
                     }
@@ -869,6 +873,7 @@ class Game {
                 if (enemy.isDead()) {
                     this.enemies = this.enemies.filter(e => e !== enemy);
                     this.player.xp += enemy.xpValue;
+                    GameLog.logMessage("Fire pit killed " + enemy.name);
                 }
                 this.spawnFloatingText(pit.x, pit.y, "Burned!", "#e74c3c");
                 this.triggerDamageFlash(pit.x, pit.y);
@@ -996,6 +1001,7 @@ class Game {
                             const targetEnemy = this.enemies.find(e => e.x === result.attack.targetX && e.y === result.attack.targetY);
                             if (targetEnemy && targetEnemy.isDead()) {
                                 // Cleanup handled by filter below primarily
+                                GameLog.logMessage("Fire pit killed " + enemy.name);
                             }
                         }
                     }

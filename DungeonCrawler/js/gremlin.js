@@ -1,6 +1,6 @@
 
 import { TILE_TYPES } from './grid.js';
-
+import { GameLog } from './gameLog.js';
 export class Gremlin {
     constructor(x, y) {
         this.x = x;
@@ -18,6 +18,7 @@ export class Gremlin {
     move(grid, player, enemies) {
         // High priority: if adjacent to player, attack immediately.
         if (this.isAdjacent(player)) {
+            GameLog.logMessage(this.name + " attacks the player");
             player.takeDamage(this.attackDamage);
             return {
                 path: [],
@@ -32,6 +33,8 @@ export class Gremlin {
                 }
             };
         }
+
+        GameLog.logMessage(this.name + " is moving");
 
         // Otherwise, move towards player
         // Use grid.getPath to find full path to player
@@ -72,6 +75,7 @@ export class Gremlin {
     }
 
     takeDamage(amount) {
+        GameLog.logMessage(this.name + " takes " + amount + " damage");
         this.health -= amount;
     }
 
