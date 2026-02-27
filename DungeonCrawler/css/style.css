@@ -548,9 +548,20 @@ button:active {
     transform: scale(0.96);
 }
 
+#bottom-controls {
+    display: flex;
+    gap: 10px;
+    width: 90%;
+}
+
+button#game-log-btn {
+    background-color: #34495e;
+    flex: 1;
+}
+
 button#end-turn-btn {
     background-color: var(--accent-color);
-    width: 90%;
+    flex: 2;
 }
 
 .end-turn-btn-highlight {
@@ -641,6 +652,7 @@ button:disabled {
 }
 
 /* Overlays */
+#game-log-overlay,
 #level-complete-overlay,
 #attack-overlay,
 #game-over-overlay {
@@ -660,6 +672,7 @@ button:disabled {
     transition: opacity 0.3s;
 }
 
+#game-log-overlay.active,
 #level-complete-overlay.active,
 #attack-overlay.active,
 #game-over-overlay.active {
@@ -1175,4 +1188,66 @@ button:disabled {
         transform: scaleY(1.1) skewX(-2deg);
         opacity: 1;
     }
+}
+
+/* Game Log Overlay Specifics */
+#game-log-overlay {
+    display: flex;
+    justify-content: center;
+    align-items: center;
+    z-index: 2000;
+}
+
+#game-log-container {
+    background-color: #1e272e;
+    border: 2px solid #575fcf;
+    border-radius: 8px;
+    width: 90%;
+    max-width: 500px;
+    height: 70%;
+    display: flex;
+    flex-direction: column;
+    position: relative;
+    padding: 20px;
+    box-shadow: 0 10px 30px rgba(0, 0, 0, 0.8);
+}
+
+#close-log-btn {
+    position: absolute;
+    top: 5px;
+    right: 10px;
+    background: transparent;
+    color: #ff3f34;
+    border: none;
+    font-size: 2rem;
+    cursor: pointer;
+    line-height: 1;
+    padding: 5px;
+    font-weight: bold;
+}
+
+#close-log-btn:hover {
+    color: #ff5e57;
+    transform: scale(1.1);
+}
+
+#game-log-container h2 {
+    margin-top: 0;
+    text-align: center;
+    color: #d2dae2;
+    border-bottom: 2px solid #485460;
+    padding-bottom: 15px;
+    margin-bottom: 15px;
+}
+
+#game-log-content {
+    flex-grow: 1;
+    overflow-y: auto;
+    font-family: 'Courier New', Courier, monospace;
+    font-size: 0.95rem;
+    color: #d2dae2;
+    display: flex;
+    flex-direction: column;
+    gap: 8px;
+    padding-right: 5px;
 }

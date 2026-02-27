@@ -41,6 +41,12 @@ class Game {
 
         this.gameOverOverlay = document.getElementById('game-over-overlay');
 
+        // Game Log UI Elements
+        this.gameLogBtn = document.getElementById('game-log-btn');
+        this.closeLogBtn = document.getElementById('close-log-btn');
+        this.gameLogOverlay = document.getElementById('game-log-overlay');
+        this.gameLogContent = document.getElementById('game-log-content');
+
         this.init();
     }
 
@@ -50,6 +56,7 @@ class Game {
         this.updateUI();
         this.setupEventListeners();
         this.movementManager.showValidMoves();
+        this.logMessage("You descend into the dungeon...");
     }
 
     restartLevel(keepStats = false) {
@@ -100,9 +107,31 @@ class Game {
         this.fireballBtn.addEventListener('click', () => this.handleWeaponClick('fireball'));
         this.gameOverOverlay.addEventListener('click', () => this.restartLevel(false));
 
+        // Game Log Listeners
+        this.gameLogBtn.addEventListener('click', () => this.toggleGameLog(true));
+        this.closeLogBtn.addEventListener('click', () => this.toggleGameLog(false));
+
         this.tabBtns.forEach(btn => {
             btn.addEventListener('click', (e) => this.switchMode(e.target.dataset.mode));
         });
+    }
+
+    toggleGameLog(show) {
+        if (show) {
+            this.gameLogOverlay.classList.add('active');
+        } else {
+            this.gameLogOverlay.classList.remove('active');
+        }
+    }
+
+    logMessage(message) {
+        const time = new Date().toLocaleTimeString([], { hour: '2-digit', minute: '2-digit', second: '2-digit', hour12: false });
+        const entry = document.createElement('div');
+        entry.textContent = `[${time}] ${message}`;
+        this.gameLogContent.appendChild(entry);
+
+        // Auto-scroll to bottom of log
+        this.gameLogContent.scrollTop = this.gameLogContent.scrollHeight;
     }
 
     switchMode(mode) {
