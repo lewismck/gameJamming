@@ -652,6 +652,7 @@ button:disabled {
 }
 
 /* Overlays */
+#main-menu-overlay,
 #game-log-overlay,
 #level-complete-overlay,
 #attack-overlay,
@@ -672,6 +673,7 @@ button:disabled {
     transition: opacity 0.3s;
 }
 
+#main-menu-overlay.active,
 #game-log-overlay.active,
 #level-complete-overlay.active,
 #attack-overlay.active,
@@ -1250,4 +1252,40 @@ button:disabled {
     flex-direction: column;
     gap: 8px;
     padding-right: 5px;
+}
+
+/* Main Menu Options */
+#main-menu-container {
+    background-color: #1e272e;
+    border: 2px solid #575fcf;
+    border-radius: 8px;
+    width: 90%;
+    max-width: 400px;
+    display: flex;
+    flex-direction: column;
+    position: relative;
+    padding: 30px 20px;
+    box-shadow: 0 10px 30px rgba(0, 0, 0, 0.8);
+    text-align: center;
+}
+
+#main-menu-container h2 {
+    color: #e74c3c;
+    font-size: 2.5rem;
+    text-shadow: 0 0 15px #c0392b;
+    margin-top: 0;
+    margin-bottom: 5px;
+}
+
+#main-menu-container p {
+    color: #d2dae2;
+    font-size: 1.1rem;
+    margin-bottom: 30px;
+}
+
+#start-game-btn {
+    background-color: var(--accent-color);
+    font-size: 1.2rem;
+    padding: 15px;
+    width: 100%;
 }

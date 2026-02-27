@@ -46,16 +46,26 @@ class Game {
         this.gameLogBtn = document.getElementById('game-log-btn');
         this.closeLogBtn = document.getElementById('close-log-btn');
         this.gameLogOverlay = document.getElementById('game-log-overlay');
+        // Main Menu Elements
+        this.mainMenuOverlay = document.getElementById('main-menu-overlay');
+        this.startGameBtn = document.getElementById('startGameBtn') || document.getElementById('start-game-btn');
 
         this.init();
     }
 
     init() {
+        // Render initial UI state behind the menu, but don't log or enable interactions yet
         this.spawnEnemies();
         this.renderGrid();
         this.updateUI();
         this.setupEventListeners();
         this.movementManager.showValidMoves();
+
+        // Wait for user to start game
+    }
+
+    startGame() {
+        this.mainMenuOverlay.classList.remove('active');
         GameLog.logMessage("You descend into the dungeon...");
     }
 
@@ -112,6 +122,9 @@ class Game {
         this.attackBtn.addEventListener('click', () => this.handleWeaponClick('sword'));
         this.fireballBtn.addEventListener('click', () => this.handleWeaponClick('fireball'));
         this.gameOverOverlay.addEventListener('click', () => this.restartLevel(false));
+
+        // Main Menu Listeners
+        this.startGameBtn.addEventListener('click', () => this.startGame());
 
         // Game Log Listeners
         this.gameLogBtn.addEventListener('click', () => this.toggleGameLog(true));
@@ -1111,10 +1124,12 @@ class Game {
         let color = "#f1c40f"; // Gold default
 
         if (content === 'health') {
+            GameLog.logMessage("You opened a chest and found a health potion!");
             this.player.health += 1;
             text = "+1 Health";
             color = "#e74c3c";
         } else if (content === 'fireball') {
+            GameLog.logMessage("You opened a chest and found a fireball spell!");
             this.player.fireballCharges += 1;
             text = "+1 Fireball";
             color = "#e67e22";
