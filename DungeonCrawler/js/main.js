@@ -904,18 +904,18 @@ class Game {
 
     spawnEnemies(currentDungeon = 1) {
         this.enemies = [];
-        var currentDungeonOrMaxEnemyDensity = currentDungeon > 6 ? 6 : currentDungeon;
+        var currentDungeonOrMaxEnemyDensity = currentDungeon > 5 ? 5 : currentDungeon;
 
-        // 1. Spawn Slimes (1-3)
+        // 1. Spawn Slimes
         const numSlimes = Math.floor(Math.random() * 3 + currentDungeonOrMaxEnemyDensity) + 1;
         this.spawnEntityType(Slime, numSlimes);
 
-        // 2. Spawn Spellcasters (1-2)
-        const numSpellcasters = Math.floor(Math.random() * 2 + currentDungeonOrMaxEnemyDensity) + 1; // 1 or 2
+        // 2. Spawn Spellcasters
+        const numSpellcasters = Math.floor(Math.random() * 2 + currentDungeonOrMaxEnemyDensity) + 1;
         this.spawnEntityType(Spellcaster, numSpellcasters);
 
         // 3. Spawn Gremlin - higher chance as level increases
-        const numGremlins = Math.floor(Math.random() * 2 + currentDungeonOrMaxEnemyDensity) + 1; // 1 or 2
+        const numGremlins = Math.floor(Math.random() * 2 + currentDungeonOrMaxEnemyDensity) + 1;
         this.spawnEntityType(Gremlin, numGremlins);
     }
 

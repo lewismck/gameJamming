@@ -75,6 +75,20 @@ export class Grid {
     }
 
     spawnFirePit() {
+        // 50% chance for an entire row to be fire pits
+        if (Math.random() < 0.5) {
+            const fireRowY = Math.floor(Math.random() * this.rows);
+            for (let x = 0; x < this.cols; x++) {
+                // Do not replace start or end tile
+                if ((x === this.startPos.x && fireRowY === this.startPos.y) ||
+                    (x === this.exitPos.x && fireRowY === this.exitPos.y)) {
+                    continue;
+                }
+                this.setTileType(x, fireRowY, TILE_TYPES.FIRE_PIT);
+            }
+            return;
+        }
+
         let maxPits = Math.floor(Math.random() * 2 + 1); // 1 or 2
         let pitsPlaced = 0;
         let attempts = 0;
