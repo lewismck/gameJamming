@@ -113,7 +113,7 @@ class Game {
             this.player.xp = currentXp;
             this.player.dungeonsCleared = currentDungeons;
             this.player.health = currentHealth;
-            GameLog.logMessage("You descend deeper into the dungeon...");
+            GameLog.logMessage("⬇️ You descend deeper into the dungeon...");
         }
 
         this.spawnEnemies(currentDungeons);
