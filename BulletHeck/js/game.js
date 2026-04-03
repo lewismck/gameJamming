@@ -11,7 +11,7 @@ import {
     baseEnemyHealth, bossHealthMultiplier,
     maxEnemyHealth, bossBaseScore, powerUpSpawnChance,
     enemyHitFlashDuration, heavyEnemySpawnChance, FUN_PLANET_COLORS,
-    playerBulletCooldown, screenFlashDuration
+    playerBulletCooldown, screenFlashDuration, PAN_COLORS
 } from './constants.js';
 
 export { playerBulletCooldown, screenFlashDuration };
@@ -167,13 +167,13 @@ export function initGame() {
     // Reset health to base?
     player.health = 3; // Hardcoded base health since playerMaxHealth might be modified
 
-    enemies = [];
-    playerBullets = [];
-    enemyBullets = [];
-    powerUps = [];
-    particles = [];
-    stars = [];
-    planets = [];
+    enemies.length = 0;
+    playerBullets.length = 0;
+    enemyBullets.length = 0;
+    powerUps.length = 0;
+    particles.length = 0;
+    stars.length = 0;
+    planets.length = 0;
     // keys is in input.js
     enemySpawnTimer = 0;
     difficultyTimer = 0;
@@ -297,7 +297,7 @@ export function showStartScreen() {
 
     consecutiveKills = 0;
     currentScoreMultiplier = 1;
-    playerMaxHealth = 3; // Resetting mutable global
+    setPlayerMaxHealth(3); // Resetting mutable global
     if (player) player.health = playerMaxHealth;
     updateScoreDisplay();
     updateHealthDisplay();
@@ -306,13 +306,13 @@ export function showStartScreen() {
     gameCanvas.classList.remove('pan-shield-border-active');
     updateToggleTouchButtonText();
 
-    enemies = [];
-    playerBullets = [];
-    enemyBullets = [];
-    powerUps = [];
-    particles = [];
-    stars = [];
-    planets = [];
+    enemies.length = 0;
+    playerBullets.length = 0;
+    enemyBullets.length = 0;
+    powerUps.length = 0;
+    particles.length = 0;
+    stars.length = 0;
+    planets.length = 0;
     if (player) player.active = false;
     drawGameElements();
     if (showTouchControls) drawTouchControlsOnTheirCanvas();
