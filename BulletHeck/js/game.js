@@ -332,28 +332,45 @@ function spawnEnemy() {
     if (bossActive) return;
 
     const isHorizontal = Math.random() < 0.15;
-    let x, y, speedX, speedY;
+    const isBurst = Math.random() < 0.10; // 10% chance for a burst spawn
+    const spawnCount = isBurst ? Math.floor(Math.random() * 3) + 3 : 1; // 3 to 5 enemies in a burst
+
+    let baseX, baseY, baseSpeedX, baseSpeedY;
 
     if (isHorizontal) {
         const fromLeft = Math.random() < 0.5;
-        x = fromLeft ? -40 : gameCanvasWidth;
-        y = Math.random() * (gameCanvasHeight / 2);
-        speedX = fromLeft ? (2 + Math.random() * 2) : -(2 + Math.random() * 2);
-        speedY = Math.random() * 0.5 - 0.25;
+        baseX = fromLeft ? -40 : gameCanvasWidth;
+        baseY = Math.random() * (gameCanvasHeight / 2);
+        baseSpeedX = fromLeft ? (2 + Math.random() * 2) : -(2 + Math.random() * 2);
+        baseSpeedY = Math.random() * 0.5 - 0.25;
     } else {
-        x = Math.random() * (gameCanvasWidth - 40);
-        y = -40;
+        baseX = Math.random() * (gameCanvasWidth - 80) + 40; // keep away from very edge
+        baseY = -40;
     }
 
-    const enemyType = Math.random() < heavyEnemySpawnChance ? 'heavy' : 'default';
-    const enemy = new Enemy(x, y, enemyType);
+    for (let i = 0; i < spawnCount; i++) {
+        let x = baseX + (isBurst ? (Math.random() - 0.5) * 80 : 0);
+        let y = baseY + (isBurst ? (Math.random() - 0.5) * 80 : 0);
 
-    if (isHorizontal) {
-        enemy.speedX = speedX;
-        enemy.speedY = speedY;
+        const enemyType = Math.random() < heavyEnemySpawnChance ? 'heavy' : 'default';
+        const enemy = new Enemy(x, y, enemyType);
+
+        if (isHorizontal) {
+            enemy.speedX = baseSpeedX + (isBurst ? (Math.random() - 0.5) * 0.5 : 0);
+            enemy.speedY = baseSpeedY + (isBurst ? (Math.random() - 0.5) * 0.5 : 0);
+        }
+
+        if (isBurst) {
+            // Burst enemies are weaker and slightly smaller
+            enemy.health = Math.max(1, Math.floor(enemy.health * 0.5));
+            enemy.width *= 0.8;
+            enemy.height *= 0.8;
+            // Also reduce their bullet speed and rate slightly so the burst isn't overwhelming
+            enemy.shootInterval *= 1.5;
+        }
+
+        enemies.push(enemy);
     }
-
-    enemies.push(enemy);
 }
 
 function spawnRandomShieldPowerUp() {
