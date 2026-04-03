@@ -85,8 +85,8 @@ export const MULTIPLIER_THRESHOLDS = [
 ];
 export const MAX_MULTIPLIER = 5;
 
-export const baseEnemySpawnInterval = 180;
-export const minEnemySpawnInterval = 60;
+export const baseEnemySpawnInterval = 150;
+export const minEnemySpawnInterval = 50;
 export const baseEnemyBulletSpeed = 2;
 export const maxEnemyBulletSpeed = 5;
 export const baseEnemyHealth = 1;
@@ -98,7 +98,7 @@ export function setPlayerMaxHealth(health) {
 
 export const maxEnemyHealth = 5;
 export const playerBulletCooldown = 12;
-export const powerUpSpawnChance = 0.30;
+export const powerUpSpawnChance = 0.20;
 export const starSpawnInterval = 5;
 export const planetSpawnInterval = 900;
 export const screenFlashDuration = 10;

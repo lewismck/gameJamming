@@ -9,16 +9,19 @@ describe('Chaos Update Logic', () => {
             };
 
             // At difficulty 0
-            expect(calculateDropChance(0)).toBe(powerUpSpawnChance); // 0.30
+            expect(calculateDropChance(0)).toBe(powerUpSpawnChance); // 0.15
 
             // At difficulty 1500
-            expect(calculateDropChance(1500)).toBeCloseTo(0.40);
+            expect(calculateDropChance(1500)).toBeCloseTo(0.25);
 
-            // At difficulty 3000 (should cap at 0.5)
-            expect(calculateDropChance(3000)).toBe(0.5);
+            // At difficulty 3000
+            expect(calculateDropChance(3000)).toBeCloseTo(0.35);
 
-            // At extreme difficulty
-            expect(calculateDropChance(99999)).toBe(0.5);
+            // At difficulty 5250 (0.15 + 5250/15000 = 0.5)
+            expect(calculateDropChance(5250)).toBeCloseTo(0.5);
+
+            // At extreme difficulty (should cap at 0.5)
+            expect(calculateDropChance(100000)).toBe(0.5);
         });
     });
 
