@@ -392,15 +392,38 @@ export class Player extends GameObject {
             context.fill();
             
             if (this.hasBeamPowerUp && this.beamActive) {
-                context.strokeStyle = '#06b6d4'; // Cyan
-                context.lineWidth = 20;
-                context.shadowBlur = 15;
+                context.save();
+                context.rotate(this.beamAngle);
+
+                const beamLength = 2000;
+                const startWidth = 4;
+                const endWidth = 40;
+
+                // Outer Glow
+                context.shadowBlur = 20;
                 context.shadowColor = '#22d3ee';
+                context.fillStyle = 'rgba(6, 182, 212, 0.6)'; // Cyan with alpha
+
                 context.beginPath();
-                context.moveTo(0, 0); // Center of player since we translated
-                context.lineTo(Math.cos(this.beamAngle) * 2000, Math.sin(this.beamAngle) * 2000);
-                context.stroke();
-                context.shadowBlur = 0; // Reset
+                context.moveTo(0, -startWidth / 2);
+                context.lineTo(beamLength, -endWidth / 2);
+                context.lineTo(beamLength, endWidth / 2);
+                context.lineTo(0, startWidth / 2);
+                context.closePath();
+                context.fill();
+
+                // Core (Hotter)
+                context.shadowBlur = 5;
+                context.fillStyle = '#A5F3FC'; // Very light cyan/white
+                context.beginPath();
+                context.moveTo(0, -startWidth / 4);
+                context.lineTo(beamLength, -endWidth / 8);
+                context.lineTo(beamLength, endWidth / 8);
+                context.lineTo(0, startWidth / 4);
+                context.closePath();
+                context.fill();
+
+                context.restore();
             }
         }
         context.restore();
