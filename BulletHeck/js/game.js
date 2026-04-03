@@ -1,92 +1,126 @@
 // --- Game Setup ---
-const gameCanvas = document.getElementById('gameCanvas');
-const ctxGame = gameCanvas.getContext('2d');
-const touchControlsCanvas = document.getElementById('touchControlsCanvas');
-const ctxTouch = touchControlsCanvas.getContext('2d');
+import {
+    gameCanvasWidth, gameCanvasHeight, setGameCanvasDimensions,
+    baseEnemySpawnInterval, minEnemySpawnInterval,
+    starSpawnInterval, planetSpawnInterval, randomShieldSpawnInterval,
+    bossSpawnDifficultyThreshold,
+    touchControlsHeight,
+    MULTIPLIER_THRESHOLDS, MAX_MULTIPLIER,
+    playerMaxHealth, setPlayerMaxHealth,
+    baseEnemyBulletSpeed, maxEnemyBulletSpeed,
+    baseEnemyHealth, bossHealthMultiplier,
+    maxEnemyHealth, bossBaseScore, powerUpSpawnChance,
+    enemyHitFlashDuration, heavyEnemySpawnChance, FUN_PLANET_COLORS,
+    playerBulletCooldown, screenFlashDuration
+} from './constants.js';
 
-const scoreDisplay = document.getElementById('score');
-const multiplierDisplay = document.getElementById('multiplier');
-const healthDisplay = document.getElementById('health');
-const powerUpStatusDisplay = document.getElementById('powerUpStatus');
+export { playerBulletCooldown, screenFlashDuration };
 
-const messageOverlay = document.getElementById('messageOverlay');
-const messageTitle = document.getElementById('messageTitle');
-const messageText = document.getElementById('messageText');
-const restartButton = document.getElementById('restartButton');
-const geminiAdviceOutput = document.getElementById('geminiAdviceOutput');
-const loreButton = document.getElementById('loreButton');
-const titleScreenButton = document.getElementById('titleScreenButton');
-const toggleTouchButton = document.getElementById('toggleTouchButton');
-const infoButton = document.getElementById('infoButton');
-const instructionsOverlay = document.getElementById('instructionsOverlay');
-const instructionsText = document.getElementById('instructionsText');
-const closeInstructionsButton = document.getElementById('closeInstructionsButton');
+import { Player } from './classes/Player.js';
+import { Enemy } from './classes/Enemy.js';
+import { Bullet } from './classes/Bullet.js';
+import { PowerUp } from './classes/PowerUp.js';
+import { Star } from './classes/Star.js';
+import { Planet } from './classes/Planet.js';
+import { Particle } from './classes/Particle.js';
+import { statsManager } from './stats.js';
+import { 
+    keys, showTouchControls, updateToggleTouchButtonText, 
+    processTouchInput, drawTouchControlsOnTheirCanvas,
+    initTouchControls
+} from './input.js';
 
-const statsOverlay = document.getElementById('statsOverlay');
-const statsButton = document.getElementById('statsButton');
-const resetStatsButton = document.getElementById('resetStatsButton');
-const closeStatsButton = document.getElementById('closeStatsButton');
+export const gameCanvas = document.getElementById('gameCanvas');
+export const ctxGame = gameCanvas.getContext('2d');
+export const touchControlsCanvas = document.getElementById('touchControlsCanvas');
+export const ctxTouch = touchControlsCanvas.getContext('2d');
 
-const resetConfirmationOverlay = document.getElementById('resetConfirmationOverlay');
-const confirmResetButton = document.getElementById('confirmResetButton');
-const cancelResetButton = document.getElementById('cancelResetButton');
+initTouchControls();
+
+export const scoreDisplay = document.getElementById('score');
+export const multiplierDisplay = document.getElementById('multiplier');
+export const healthDisplay = document.getElementById('health');
+export const powerUpStatusDisplay = document.getElementById('powerUpStatus');
+
+export const messageOverlay = document.getElementById('messageOverlay');
+export const messageTitle = document.getElementById('messageTitle');
+export const messageText = document.getElementById('messageText');
+export const restartButton = document.getElementById('restartButton');
+export const geminiAdviceOutput = document.getElementById('geminiAdviceOutput');
+export const loreButton = document.getElementById('loreButton');
+export const titleScreenButton = document.getElementById('titleScreenButton');
+export const toggleTouchButton = document.getElementById('toggleTouchButton');
+export const infoButton = document.getElementById('infoButton');
+export const instructionsOverlay = document.getElementById('instructionsOverlay');
+export const instructionsText = document.getElementById('instructionsText');
+export const closeInstructionsButton = document.getElementById('closeInstructionsButton');
+
+export const statsOverlay = document.getElementById('statsOverlay');
+export const statsButton = document.getElementById('statsButton');
+export const resetStatsButton = document.getElementById('resetStatsButton');
+export const closeStatsButton = document.getElementById('closeStatsButton');
+
+export const resetConfirmationOverlay = document.getElementById('resetConfirmationOverlay');
+export const confirmResetButton = document.getElementById('confirmResetButton');
+export const cancelResetButton = document.getElementById('cancelResetButton');
 
 // Stats Elements
-const statLastScore = document.getElementById('statLastScore');
-const statLastKills = document.getElementById('statLastKills');
-const statLastBossesKilled = document.getElementById('statLastBossesKilled');
-const statLastDifficulty = document.getElementById('statLastDifficulty');
-const statLastDamageDealt = document.getElementById('statLastDamageDealt');
-const statLastDamageTaken = document.getElementById('statLastDamageTaken');
-const statLastPowerUps = document.getElementById('statLastPowerUps');
+export const statLastScore = document.getElementById('statLastScore');
+export const statLastKills = document.getElementById('statLastKills');
+export const statLastBossesKilled = document.getElementById('statLastBossesKilled');
+export const statLastDifficulty = document.getElementById('statLastDifficulty');
+export const statLastDamageDealt = document.getElementById('statLastDamageDealt');
+export const statLastDamageTaken = document.getElementById('statLastDamageTaken');
+export const statLastPowerUps = document.getElementById('statLastPowerUps');
 
-const statAllTimeHighScore = document.getElementById('statAllTimeHighScore');
-const statAllTimeGamesPlayed = document.getElementById('statAllTimeGamesPlayed');
-const statAllTimeKills = document.getElementById('statAllTimeKills');
-const statAllTimeBossesKilled = document.getElementById('statAllTimeBossesKilled');
-const statAllTimeMaxDifficulty = document.getElementById('statAllTimeMaxDifficulty');
-const statAllTimeDamageDealt = document.getElementById('statAllTimeDamageDealt');
-const statAllTimeDamageTaken = document.getElementById('statAllTimeDamageTaken');
-const statAllTimePowerUps = document.getElementById('statAllTimePowerUps');
+export const statAllTimeHighScore = document.getElementById('statAllTimeHighScore');
+export const statAllTimeGamesPlayed = document.getElementById('statAllTimeGamesPlayed');
+export const statAllTimeKills = document.getElementById('statAllTimeKills');
+export const statAllTimeBossesKilled = document.getElementById('statAllTimeBossesKilled');
+export const statAllTimeMaxDifficulty = document.getElementById('statAllTimeMaxDifficulty');
+export const statAllTimeDamageDealt = document.getElementById('statAllTimeDamageDealt');
+export const statAllTimeDamageTaken = document.getElementById('statAllTimeDamageTaken');
+export const statAllTimePowerUps = document.getElementById('statAllTimePowerUps');
 
 gameCanvas.width = gameCanvasWidth;
 gameCanvas.height = gameCanvasHeight;
 touchControlsCanvas.height = touchControlsHeight;
 
 // --- Game State ---
-let player;
-let enemies = [];
-let playerBullets = [];
-let enemyBullets = [];
-let powerUps = [];
-let particles = [];
-let stars = [];
-let planets = [];
-let score = 0;
-let consecutiveKills = 0;
-let currentScoreMultiplier = 1;
-let gameOver = false;
-let gameRunning = false;
-let enemySpawnTimer = 0;
-let enemySpawnInterval = 180;
-let originalEnemySpawnInterval = 180;
-let difficultyTimer = 0;
-let playerShotTimer = 0;
-let isFetchingGemini = false;
+export let player;
+export let enemies = [];
+export let playerBullets = [];
+export let enemyBullets = [];
+export let powerUps = [];
+export let particles = [];
+export let stars = [];
+export let planets = [];
+export let score = 0;
+export let consecutiveKills = 0;
+export let currentScoreMultiplier = 1;
+export let gameOver = false;
+export let gameRunning = false;
+export let enemySpawnTimer = 0;
+export let enemySpawnInterval = 180;
+export let originalEnemySpawnInterval = 180;
+export let difficultyTimer = 0;
+export let playerShotTimer = 0;
+export let isFetchingGemini = false;
 
-let currentPrideFlagColors = [];
-let nextPrideBulletColorIndex = 0;
+export let currentPrideFlagColors = [];
+export let nextPrideBulletColorIndex = 0;
 
-let nextThrusterColorIndex = 0;
-let starSpawnTimer = 0;
-let planetSpawnTimer = 0;
-let screenFlashTimer = 0;
-let shieldPulseAngle = 0;
-let randomShieldSpawnTimer = 0;
+export let nextThrusterColorIndex = 0;
+export let starSpawnTimer = 0;
+export let planetSpawnTimer = 0;
+export let screenFlashTimer = 0;
+export let shieldPulseAngle = 0;
+export let randomShieldSpawnTimer = 0;
 
-let bossActive = false;
-let canSpawnBoss = true;
-let bossSpawnDifficultyThreshold = 3600;
+export let bossActive = false;
+export let canSpawnBoss = true;
+// Initialized in initGame or here from constants.
+export let currentBossSpawnDifficultyThreshold = bossSpawnDifficultyThreshold;
 
 // --- Game Logic ---
 
@@ -153,7 +187,7 @@ function initGame() {
     gameLoop();
 }
 
-function updateScoreDisplay() {
+export function updateScoreDisplay() {
     scoreDisplay.textContent = `Score: ${score}`;
     if (currentScoreMultiplier > 1) {
         multiplierDisplay.textContent = `x${currentScoreMultiplier}`;
@@ -162,7 +196,7 @@ function updateScoreDisplay() {
     }
 }
 
-function updateHealthDisplay() {
+export function updateHealthDisplay() {
     let hearts = '';
     // Using player.health directly
     const maxH = player ? player.health : 3; // Display current health
@@ -178,7 +212,7 @@ function updateHealthDisplay() {
     healthDisplay.textContent = `Health: ${hearts}`;
 }
 
-function updatePowerUpStatusDisplay() {
+export function updatePowerUpStatusDisplay() {
     let statusText = "No Power-Up";
     let statusColor = "#F472B6"; // Default pink for curtain
 
@@ -195,7 +229,7 @@ function updatePowerUpStatusDisplay() {
     powerUpStatusDisplay.style.color = statusColor;
 }
 
-function showGameOverScreen() {
+export function showGameOverScreen() {
     messageTitle.textContent = 'Game Over!';
     updateToggleTouchButtonText();
     messageText.innerHTML = `Your final score: <strong>${score}</strong>. A difficulty of <strong>${difficultyTimer}</strong> reached. The void claims another...`;
@@ -482,7 +516,7 @@ function gameLoop() {
     requestAnimationFrame(gameLoop);
 }
 
-function resizeCanvas() {
+export function resizeCanvas() {
     const viewportWidth = window.innerWidth;
     const viewportHeight = window.innerHeight;
 
@@ -518,6 +552,23 @@ function resizeCanvas() {
     }
     if (!gameRunning) {
         drawGameElements();
+    }
+}
+
+export function calculateScoreMultiplier() {
+    for (const threshold of MULTIPLIER_THRESHOLDS) {
+        if (consecutiveKills >= threshold.kills) {
+            return Math.min(threshold.multiplier, MAX_MULTIPLIER);
+        }
+    }
+    return 1;
+}
+
+export function createHitParticles(x, y, color, count = 5) {
+    for (let i = 0; i < count; i++) {
+        const p = new Particle(x, y, (Math.random() - 0.5) * 4, (Math.random() - 0.5) * 4,
+            color, Math.random() * 2 + 1, 15 + Math.random() * 15);
+        particles.push(p);
     }
 }
 
@@ -610,14 +661,16 @@ closeStatsButton.addEventListener('click', () => {
 
 window.addEventListener('resize', resizeCanvas);
 
+/* 
 // Start Game
 window.addEventListener('load', () => {
     showStartScreen();
     resizeCanvas();
     drawInstructionIcons();
 });
+*/
 
-function drawInstructionIcons() {
+export function drawInstructionIcons() {
     const icons = [
         { id: 'iconCurtain', type: 'curtainShot' },
         { id: 'iconHealth', type: 'healthBoost' },

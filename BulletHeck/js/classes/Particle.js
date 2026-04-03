@@ -1,4 +1,6 @@
-class Particle extends GameObject {
+import { GameObject } from './GameObject.js';
+
+export class Particle extends GameObject {
     constructor(x, y, dx, dy, color, size, lifespan) {
         super(x, y, size, size, color);
         this.dx = dx;

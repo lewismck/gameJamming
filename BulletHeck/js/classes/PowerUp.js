@@ -1,4 +1,7 @@
-class PowerUp extends GameObject {
+import { GameObject } from './GameObject.js';
+import { gameCanvasHeight } from '../constants.js';
+
+export class PowerUp extends GameObject {
     constructor(x, y, type = 'curtainShot') {
         const size = 20;
         super(x - size / 2, y - size / 2, size, size, 'white');

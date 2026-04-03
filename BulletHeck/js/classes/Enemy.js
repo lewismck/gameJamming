@@ -1,4 +1,20 @@
-class Enemy extends GameObject {
+import { GameObject } from './GameObject.js';
+import { Bullet } from './Bullet.js';
+import { Particle } from './Particle.js';
+import { PowerUp } from './PowerUp.js';
+import {
+    gameCanvasWidth, gameCanvasHeight, enemyShapes, baseEnemyHealth, bossHealthMultiplier,
+    baseEnemyBulletSpeed, maxEnemyBulletSpeed, maxEnemyHealth, bossBaseScore,
+    powerUpSpawnChance, enemyHitFlashDuration
+} from '../constants.js';
+import { statsManager } from '../stats.js';
+import {
+    difficultyTimer, player, enemyBullets, consecutiveKills, currentScoreMultiplier,
+    score, bossActive, canSpawnBoss, currentBossSpawnDifficultyThreshold, enemySpawnInterval,
+    originalEnemySpawnInterval, powerUps, particles, calculateScoreMultiplier, updateScoreDisplay
+} from '../game.js';
+
+export class Enemy extends GameObject {
     constructor(x, y, type = 'default', shape = null) {
         let size, color, enemyWidth, enemyHeight;
         let determinedShape = shape;
@@ -196,7 +212,7 @@ class Enemy extends GameObject {
             if (this.type === 'boss') {
                 bossActive = false;
                 canSpawnBoss = true;
-                bossSpawnDifficultyThreshold += 3600;
+                currentBossSpawnDifficultyThreshold += 3600;
                 enemySpawnInterval = originalEnemySpawnInterval;
                 for (let i = 0; i < 3; i++) {
                     const rand = Math.random();

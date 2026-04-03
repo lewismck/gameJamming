@@ -94,4 +94,4 @@ class StatsManager {
     }
 }
 
-const statsManager = new StatsManager();
+export const statsManager = new StatsManager();

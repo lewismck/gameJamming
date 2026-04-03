@@ -1,4 +1,22 @@
-class Player extends GameObject {
+import { GameObject } from './GameObject.js';
+import { Bullet } from './Bullet.js';
+import { Particle } from './Particle.js';
+import {
+    gameCanvasWidth, gameCanvasHeight, playerMaxHealth, shieldDuration,
+    ALL_PRIDE_FLAGS, PAN_COLORS, playerBulletCooldown, screenFlashDuration
+} from '../constants.js';
+import { statsManager } from '../stats.js';
+import { keys } from '../input.js';
+import {
+    playerShotTimer, playerBullets, currentPrideFlagColors,
+    nextPrideBulletColorIndex, updatePowerUpStatusDisplay, updateHealthDisplay,
+    particles, createHitParticles, screenFlashTimer,
+    consecutiveKills, currentScoreMultiplier, calculateScoreMultiplier,
+    updateScoreDisplay, gameOver, gameRunning, showGameOverScreen,
+    shieldPulseAngle, nextThrusterColorIndex
+} from '../game.js';
+
+export class Player extends GameObject {
     constructor(x, y) {
         const baseSize = 30;
         super(x, y, baseSize, baseSize, '#34D399');

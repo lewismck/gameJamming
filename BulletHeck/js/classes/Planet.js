@@ -1,4 +1,7 @@
-class Planet extends GameObject {
+import { GameObject } from './GameObject.js';
+import { gameCanvasHeight } from '../constants.js';
+
+export class Planet extends GameObject {
     constructor(x, y, radius, speed, color, hasRings, ringColor) {
         super(x, y - radius, radius * 2, radius * 2, color);
         this.radius = radius;

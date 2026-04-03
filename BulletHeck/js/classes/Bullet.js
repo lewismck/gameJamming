@@ -1,4 +1,8 @@
-class Bullet extends GameObject {
+import { GameObject } from './GameObject.js';
+import { gameCanvasWidth, gameCanvasHeight, baseEnemyBulletSpeed, maxEnemyBulletSpeed } from '../constants.js';
+import { difficultyTimer } from '../game.js';
+
+export class Bullet extends GameObject {
     constructor(x, y, dx, dy, isPlayerBullet = false, color = null, size = null, speed = null, shape = 'rect') {
         const defaultSize = isPlayerBullet ? 8 : 10;
         const defaultColor = isPlayerBullet ? '#A7F3D0' : '#FCA5A5';

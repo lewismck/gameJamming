@@ -1,18 +1,27 @@
-// Input State
-let keys = {};
-let isMobile = /Mobi|Android|iPhone|iPad|iPod/i.test(navigator.userAgent);
-let showTouchControls = isMobile;
-let movementTouch = { id: null, x: 0, y: 0, active: false, baseX: 0, baseY: 0 };
-let shootingTouch = { id: null, x: 0, y: 0, active: false, baseX: 0, baseY: 0 };
+import {
+    touchControlRadius, touchNubRadius, touchControlAlpha,
+    TOUCH_CONTROLS_TEXT, WASD_CONTROLS_TEXT,
+    TOUCH_INSTRUCTIONS_TEXT, KEYBOARD_INSTRUCTIONS_TEXT
+} from './constants.js';
+import {
+    touchControlsCanvas, ctxTouch, toggleTouchButton, messageText, instructionsText, resizeCanvas
+} from './game.js';
 
-function getTouchControlPositions() {
+// Input State
+export const keys = {};
+export let isMobile = /Mobi|Android|iPhone|iPad|iPod/i.test(navigator.userAgent);
+export let showTouchControls = isMobile;
+export let movementTouch = { id: null, x: 0, y: 0, active: false, baseX: 0, baseY: 0 };
+export let shootingTouch = { id: null, x: 0, y: 0, active: false, baseX: 0, baseY: 0 };
+
+export function getTouchControlPositions() {
     return {
         move: { x: touchControlRadius + 30, y: touchControlsCanvas.height / 2 },
         shoot: { x: touchControlsCanvas.width - touchControlRadius - 30, y: touchControlsCanvas.height / 2 }
     };
 }
 
-function drawTouchControlsOnTheirCanvas() {
+export function drawTouchControlsOnTheirCanvas() {
     ctxTouch.clearRect(0, 0, touchControlsCanvas.width, touchControlsCanvas.height);
     const positions = getTouchControlPositions();
     ctxTouch.save();
@@ -45,7 +54,7 @@ function drawTouchControlsOnTheirCanvas() {
     ctxTouch.restore();
 }
 
-function handleTouchStart(event) {
+export function handleTouchStart(event) {
     event.preventDefault();
     const positions = getTouchControlPositions();
     for (let i = 0; i < event.changedTouches.length; i++) {
@@ -78,7 +87,7 @@ function handleTouchStart(event) {
     }
 }
 
-function handleTouchMove(event) {
+export function handleTouchMove(event) {
     event.preventDefault();
     for (let i = 0; i < event.changedTouches.length; i++) {
         const touch = event.changedTouches[i];
@@ -114,7 +123,7 @@ function handleTouchMove(event) {
     }
 }
 
-function handleTouchEnd(event) {
+export function handleTouchEnd(event) {
     event.preventDefault();
     for (let i = 0; i < event.changedTouches.length; i++) {
         const touch = event.changedTouches[i];
@@ -137,7 +146,7 @@ function handleTouchEnd(event) {
     keys['ArrowRight'] = false;
 }
 
-function processTouchInput() {
+export function processTouchInput() {
     if (!showTouchControls) return;
 
     keys['w'] = keys['W'] = false;
@@ -172,7 +181,7 @@ function processTouchInput() {
     }
 }
 
-function updateToggleTouchButtonText() {
+export function updateToggleTouchButtonText() {
     toggleTouchButton.textContent = showTouchControls ? "Hide Touch Controls" : "Show Touch Controls";
     touchControlsCanvas.style.display = showTouchControls ? 'block' : 'none';
     messageText.innerHTML = showTouchControls
@@ -199,9 +208,11 @@ window.addEventListener('keyup', (e) => {
 // But script will be at end of body. So DOM is ready.
 // And game.js runs before input.js, so `touchControlsCanvas` is defined.
 
-if (typeof touchControlsCanvas !== 'undefined') {
-    touchControlsCanvas.addEventListener('touchstart', handleTouchStart, { passive: false });
-    touchControlsCanvas.addEventListener('touchmove', handleTouchMove, { passive: false });
-    touchControlsCanvas.addEventListener('touchend', handleTouchEnd, { passive: false });
-    touchControlsCanvas.addEventListener('touchcancel', handleTouchEnd, { passive: false });
+export function initTouchControls() {
+    if (touchControlsCanvas) {
+        touchControlsCanvas.addEventListener('touchstart', handleTouchStart, { passive: false });
+        touchControlsCanvas.addEventListener('touchmove', handleTouchMove, { passive: false });
+        touchControlsCanvas.addEventListener('touchend', handleTouchEnd, { passive: false });
+        touchControlsCanvas.addEventListener('touchcancel', handleTouchEnd, { passive: false });
+    }
 }
