@@ -61,7 +61,8 @@ export class Enemy extends GameObject {
         let enemyHealth, shootInterval, projectileType, projectileSize, projectileColor, projectileShapeProp, projectileSpeed;
 
         if (type === 'boss') {
-            enemyHealth = (baseEnemyHealth + difficultyTimer / 900) * bossHealthMultiplier;
+            const bossesKilled = statsManager.currentStats.bossesKilled;
+            enemyHealth = (baseEnemyHealth + bossesKilled * 2 + difficultyTimer / 1800) * bossHealthMultiplier;
             shootInterval = 100 - Math.min(40, difficultyTimer / 800);
             projectileType = 'bossSpread';
             projectileSize = 20;
