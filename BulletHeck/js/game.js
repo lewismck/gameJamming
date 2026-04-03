@@ -122,9 +122,29 @@ export let canSpawnBoss = true;
 // Initialized in initGame or here from constants.
 export let currentBossSpawnDifficultyThreshold = bossSpawnDifficultyThreshold;
 
+export function setNextPrideBulletColorIndex(value) { nextPrideBulletColorIndex = value; }
+export function setNextThrusterColorIndex(value) { nextThrusterColorIndex = value; }
+export function setConsecutiveKills(value) { consecutiveKills = value; }
+export function setCurrentScoreMultiplier(value) { currentScoreMultiplier = value; }
+export function setScore(value) { score = value; }
+export function setPlayerShotTimer(value) { playerShotTimer = value; }
+export function addParticle(particle) { particles.push(particle); }
+export function setBossActive(value) { bossActive = value; }
+export function setCanSpawnBoss(value) { canSpawnBoss = true; }
+export function setCurrentBossSpawnDifficultyThreshold(value) { currentBossSpawnDifficultyThreshold = value; }
+export function setEnemySpawnInterval(value) { enemySpawnInterval = value; }
+export function setScreenFlashTimer(value) { screenFlashTimer = value; }
+
+export function setShieldPulseAngle(value) { shieldPulseAngle = value; }
+export function setGameOver(value) { gameOver = value; }
+export function setGameRunning(value) { gameRunning = value; }
+export function setCurrentPrideFlagColors(colors) { currentPrideFlagColors = colors; }
+export function setOriginalEnemySpawnInterval(value) { originalEnemySpawnInterval = value; }
+export function setDifficultyTimer(value) { difficultyTimer = value; }
+
 // --- Game Logic ---
 
-function initGame() {
+export function initGame() {
     gameOver = false;
     gameRunning = true;
     score = 0;
@@ -167,7 +187,7 @@ function initGame() {
     randomShieldSpawnTimer = 0;
     bossActive = false;
     canSpawnBoss = true;
-    bossSpawnDifficultyThreshold = 3600;
+    currentBossSpawnDifficultyThreshold = 3600;
 
     statsManager.resetCurrentStats(); // Reset stats for new game
 
@@ -258,7 +278,7 @@ export function showGameOverScreen() {
     // callGeminiAPI(prompt, geminiAdviceOutput);
 }
 
-function showStartScreen() {
+export function showStartScreen() {
     gameRunning = false;
     gameOver = false;
     messageTitle.textContent = 'Bullet Heck';
@@ -457,9 +477,9 @@ function drawGameElements() {
 }
 
 function increaseDifficulty() {
-    difficultyTimer++;
+    setDifficultyTimer(difficultyTimer + 1);
     if (!bossActive) {
-        enemySpawnInterval = Math.max(minEnemySpawnInterval, baseEnemySpawnInterval - (difficultyTimer / 300));
+        setEnemySpawnInterval(Math.max(minEnemySpawnInterval, baseEnemySpawnInterval - (difficultyTimer / 300)));
     }
 }
 
@@ -472,7 +492,7 @@ function gameLoop() {
         if (!messageOverlay.style.display || messageOverlay.style.display === 'none') {
             showGameOverScreen();
         }
-        gameRunning = false;
+        setGameRunning(false);
         return;
     }
 
@@ -493,12 +513,13 @@ function gameLoop() {
         randomShieldSpawnTimer = 0;
     }
 
-    if (!bossActive && canSpawnBoss && difficultyTimer >= bossSpawnDifficultyThreshold) {
+    if (!bossActive && canSpawnBoss && difficultyTimer >= currentBossSpawnDifficultyThreshold) {
         spawnBoss();
     }
 
 
     updateGameObjects();
+    if (player && player.active) player.shoot();
     handleCollisions();
 
     enemySpawnTimer++;
@@ -536,8 +557,7 @@ export function resizeCanvas() {
 
     gameCanvas.width = newGameCanvasWidth;
     gameCanvas.height = newGameCanvasHeight;
-    gameCanvasWidth = newGameCanvasWidth;
-    gameCanvasHeight = newGameCanvasHeight;
+    setGameCanvasDimensions(newGameCanvasWidth, newGameCanvasHeight);
 
     touchControlsCanvas.width = newGameCanvasWidth;
 

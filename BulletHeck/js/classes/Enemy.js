@@ -9,9 +9,13 @@ import {
 } from '../constants.js';
 import { statsManager } from '../stats.js';
 import {
-    difficultyTimer, player, enemyBullets, consecutiveKills, currentScoreMultiplier,
-    score, bossActive, canSpawnBoss, currentBossSpawnDifficultyThreshold, enemySpawnInterval,
-    originalEnemySpawnInterval, powerUps, particles, calculateScoreMultiplier, updateScoreDisplay
+    difficultyTimer, player, enemyBullets, consecutiveKills, setConsecutiveKills,
+    currentScoreMultiplier, setCurrentScoreMultiplier,
+    score, setScore, bossActive, setBossActive, canSpawnBoss, setCanSpawnBoss,
+    currentBossSpawnDifficultyThreshold, setCurrentBossSpawnDifficultyThreshold,
+    enemySpawnInterval, setEnemySpawnInterval,
+    originalEnemySpawnInterval, setOriginalEnemySpawnInterval,
+    powerUps, particles, calculateScoreMultiplier, updateScoreDisplay
 } from '../game.js';
 
 export class Enemy extends GameObject {
@@ -203,17 +207,17 @@ export class Enemy extends GameObject {
             if (this.type === 'boss') {
                 statsManager.track('bossesKilled', 1);
             }
-            consecutiveKills++;
-            currentScoreMultiplier = calculateScoreMultiplier();
+            setConsecutiveKills(consecutiveKills + 1);
+            setCurrentScoreMultiplier(calculateScoreMultiplier());
             let basePoints = (this.type === 'default' ? 100 : (this.type === 'heavy' ? 300 : bossBaseScore));
-            score += (basePoints + Math.floor(difficultyTimer / 600) * 10) * currentScoreMultiplier;
+            setScore(score + (basePoints + Math.floor(difficultyTimer / 600) * 10) * currentScoreMultiplier);
             updateScoreDisplay();
 
             if (this.type === 'boss') {
-                bossActive = false;
-                canSpawnBoss = true;
-                currentBossSpawnDifficultyThreshold += 3600;
-                enemySpawnInterval = originalEnemySpawnInterval;
+                setBossActive(false);
+                setCanSpawnBoss(true);
+                setCurrentBossSpawnDifficultyThreshold(currentBossSpawnDifficultyThreshold + 3600);
+                setEnemySpawnInterval(originalEnemySpawnInterval);
                 for (let i = 0; i < 3; i++) {
                     const rand = Math.random();
                     let powerUpType;

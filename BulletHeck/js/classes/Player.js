@@ -8,13 +8,17 @@ import {
 import { statsManager } from '../stats.js';
 import { keys } from '../input.js';
 import {
-    playerShotTimer, playerBullets, currentPrideFlagColors,
-    nextPrideBulletColorIndex, updatePowerUpStatusDisplay, updateHealthDisplay,
-    particles, createHitParticles, screenFlashTimer,
-    consecutiveKills, currentScoreMultiplier, calculateScoreMultiplier,
-    updateScoreDisplay, gameOver, gameRunning, showGameOverScreen,
-    shieldPulseAngle, nextThrusterColorIndex
+    playerShotTimer, setPlayerShotTimer, playerBullets, 
+    currentPrideFlagColors, setCurrentPrideFlagColors,
+    nextPrideBulletColorIndex, setNextPrideBulletColorIndex,
+    updatePowerUpStatusDisplay, updateHealthDisplay,
+    particles, createHitParticles, screenFlashTimer, setScreenFlashTimer,
+    consecutiveKills, setConsecutiveKills,
+    currentScoreMultiplier, setCurrentScoreMultiplier, calculateScoreMultiplier,
+    updateScoreDisplay, gameOver, setGameOver, gameRunning, setGameRunning, 
+    showGameOverScreen, shieldPulseAngle, setShieldPulseAngle, nextThrusterColorIndex, setNextThrusterColorIndex
 } from '../game.js';
+
 
 export class Player extends GameObject {
     constructor(x, y) {
@@ -80,16 +84,16 @@ export class Player extends GameObject {
                 let dx = Math.cos(angle);
                 let dy = Math.sin(angle);
                 const bulletColor = currentPrideFlagColors[nextPrideBulletColorIndex];
-                nextPrideBulletColorIndex = (nextPrideBulletColorIndex + 1) % currentPrideFlagColors.length;
+                setNextPrideBulletColorIndex((nextPrideBulletColorIndex + 1) % currentPrideFlagColors.length);
                 playerBullets.push(new Bullet(this.x + this.width / 2 - 3, this.y + this.height / 2 - 3, dx, dy, true, bulletColor, 6, 8, 'rect'));
             }
-            playerShotTimer = playerBulletCooldown * 1.5;
+            setPlayerShotTimer(playerBulletCooldown * 1.5);
         } else {
             const magnitude = Math.sqrt(shootDirectionDx * shootDirectionDx + shootDirectionDy * shootDirectionDy);
             const normDx = magnitude > 0 ? shootDirectionDx / magnitude : 0;
             const normDy = magnitude > 0 ? shootDirectionDy / magnitude : 0;
             playerBullets.push(new Bullet(this.x + this.width / 2 - 4, this.y + this.height / 2 - 4, normDx, normDy, true, '#22D3EE', 8, 7, 'rect'));
-            playerShotTimer = playerBulletCooldown;
+            setPlayerShotTimer(playerBulletCooldown);
         }
     }
 
@@ -105,7 +109,7 @@ export class Player extends GameObject {
 
             // Use same color logic as main weapon
             const bulletColor = currentPrideFlagColors[nextPrideBulletColorIndex];
-            nextPrideBulletColorIndex = (nextPrideBulletColorIndex + 1) % currentPrideFlagColors.length;
+            setNextPrideBulletColorIndex((nextPrideBulletColorIndex + 1) % currentPrideFlagColors.length);
 
             playerBullets.push(new Bullet(
                 this.x + this.width / 2 - 3,
@@ -131,8 +135,8 @@ export class Player extends GameObject {
             this.hasOmniFire = false;
         }
 
-        currentPrideFlagColors = ALL_PRIDE_FLAGS[Math.floor(Math.random() * ALL_PRIDE_FLAGS.length)];
-        nextPrideBulletColorIndex = 0;
+        setCurrentPrideFlagColors(ALL_PRIDE_FLAGS[Math.floor(Math.random() * ALL_PRIDE_FLAGS.length)]);
+        setNextPrideBulletColorIndex(0);
 
         const gameCanvas = document.getElementById('gameCanvas');
         gameCanvas.classList.add('rainbow-border-active');
@@ -150,7 +154,7 @@ export class Player extends GameObject {
     }
 
     collectHealthPowerUp() {
-        playerMaxHealth++;
+        setPlayerMaxHealth(playerMaxHealth + 1);
         this.health = playerMaxHealth;
         updateHealthDisplay();
         for (let i = 0; i < 15; i++) {
@@ -168,10 +172,10 @@ export class Player extends GameObject {
         statsManager.track('damageTaken', amount);
         updateHealthDisplay();
         createHitParticles(this.x + this.width / 2, this.y + this.height / 2, this.color);
-        screenFlashTimer = screenFlashDuration;
+        setScreenFlashTimer(screenFlashDuration);
 
-        consecutiveKills = 0;
-        currentScoreMultiplier = calculateScoreMultiplier();
+        setConsecutiveKills(0);
+        setCurrentScoreMultiplier(calculateScoreMultiplier());
         updateScoreDisplay();
 
         if (this.health <= 0) {
@@ -237,7 +241,7 @@ export class Player extends GameObject {
                 if (this.thrusterParticleTimer >= this.thrusterParticleInterval) {
                     this.thrusterParticleTimer = 0;
                     const thrusterColor = PAN_COLORS[nextThrusterColorIndex];
-                    nextThrusterColorIndex = (nextThrusterColorIndex + 1) % PAN_COLORS.length;
+                    setNextThrusterColorIndex((nextThrusterColorIndex + 1) % PAN_COLORS.length);
                     particles.push(new Particle(
                         this.x + this.width / 2,
                         this.y + this.height,
@@ -254,7 +258,7 @@ export class Player extends GameObject {
 
 
         }
-        if (playerShotTimer > 0) playerShotTimer--;
+        if (playerShotTimer > 0) setPlayerShotTimer(playerShotTimer - 1);
 
         if (this.isExploding) {
             this.explosionTimer--;
@@ -266,8 +270,8 @@ export class Player extends GameObject {
 
             if (this.explosionTimer <= 0) {
                 this.active = false;
-                gameOver = true;
-                gameRunning = false;
+                setGameOver(true);
+                setGameRunning(false);
                 showGameOverScreen();
             }
         }
@@ -280,7 +284,7 @@ export class Player extends GameObject {
         const centerY = this.y + this.height / 2;
 
         if (this.hasShield) {
-            shieldPulseAngle += 0.05;
+            setShieldPulseAngle(shieldPulseAngle + 0.05);
             const colorIndex = Math.floor((shieldPulseAngle / (Math.PI * 2)) * PAN_COLORS.length) % PAN_COLORS.length; // Changed to PAN_COLORS
 
             context.beginPath();
