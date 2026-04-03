@@ -2,7 +2,7 @@ import { GameObject } from './GameObject.js';
 import { Bullet } from './Bullet.js';
 import { Particle } from './Particle.js';
 import {
-    gameCanvasWidth, gameCanvasHeight, playerMaxHealth, shieldDuration,
+    gameCanvasWidth, gameCanvasHeight, playerMaxHealth, setPlayerMaxHealth, shieldDuration,
     ALL_PRIDE_FLAGS, PAN_COLORS, playerBulletCooldown, screenFlashDuration
 } from '../constants.js';
 import { statsManager } from '../stats.js';
@@ -24,7 +24,11 @@ export class Player extends GameObject {
     constructor(x, y) {
         const baseSize = 30;
         super(x, y, baseSize, baseSize, '#34D399');
-        this.speed = 5;
+        this.speed = 0.6; // Acceleration
+        this.vx = 0;
+        this.vy = 0;
+        this.maxSpeed = 6;
+        this.friction = 0.92;
         this.health = playerMaxHealth;
         this.isExploding = false;
         this.explosionTimer = 0;
@@ -50,12 +54,28 @@ export class Player extends GameObject {
         let movedX = false;
         let movedY = false;
 
-        if (keys['w'] || keys['W']) { this.y -= this.speed; movedY = true; }
-        if (keys['s'] || keys['S']) { this.y += this.speed; movedY = true; }
-        if (keys['a'] || keys['A']) { this.x -= this.speed; movedX = true; }
-        if (keys['d'] || keys['D']) { this.x += this.speed; movedX = true; }
+        if (keys['w'] || keys['W']) { this.vy -= this.speed; movedY = true; }
+        if (keys['s'] || keys['S']) { this.vy += this.speed; movedY = true; }
+        if (keys['a'] || keys['A']) { this.vx -= this.speed; movedX = true; }
+        if (keys['d'] || keys['D']) { this.vx += this.speed; movedX = true; }
 
-        this.isMoving = movedX || movedY;
+        this.isMoving = (movedX || movedY) || (Math.abs(this.vx) > 0.1 || Math.abs(this.vy) > 0.1);
+
+        // Apply friction
+        this.vx *= this.friction;
+        this.vy *= this.friction;
+
+        // Limit speed
+        const currentSpeed = Math.sqrt(this.vx * this.vx + this.vy * this.vy);
+        if (currentSpeed > this.maxSpeed) {
+            const ratio = this.maxSpeed / currentSpeed;
+            this.vx *= ratio;
+            this.vy *= ratio;
+        }
+
+        // Apply movement
+        this.x += this.vx;
+        this.y += this.vy;
 
         this.x = Math.max(0, Math.min(this.x, gameCanvasWidth - this.width));
         this.y = Math.max(0, Math.min(this.y, gameCanvasHeight - this.height));
