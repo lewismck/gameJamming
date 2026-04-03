@@ -202,11 +202,6 @@ window.addEventListener('keyup', (e) => {
     keys[e.key] = false;
 });
 
-// Touch listeners are added in game.js after DOM init or here if we wait for load?
-// I'll add them here but wrap in a function or check if element exists.
-// Since game.js runs first and creates variables, but DOM might not be ready if script is in head.
-// But script will be at end of body. So DOM is ready.
-// And game.js runs before input.js, so `touchControlsCanvas` is defined.
 
 export function initTouchControls() {
     if (touchControlsCanvas) {

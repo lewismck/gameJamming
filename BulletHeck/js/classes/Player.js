@@ -47,6 +47,8 @@ export class Player extends GameObject {
         this.thrusterParticleTimer = 0;
         this.thrusterParticleInterval = 3;
         this.isMoving = false;
+        this.invincibilityTimer = 0;
+        this.invincibilityDuration = 60; // 60 frames = 1 second at 60fps
     }
 
     move() {
@@ -187,7 +189,7 @@ export class Player extends GameObject {
 
 
     takeDamage(amount) {
-        if (this.isExploding || this.hasShield) return;
+        if (this.isExploding || this.hasShield || this.invincibilityTimer > 0) return;
         this.health -= amount;
         statsManager.track('damageTaken', amount);
         updateHealthDisplay();
@@ -197,6 +199,8 @@ export class Player extends GameObject {
         setConsecutiveKills(0);
         setCurrentScoreMultiplier(calculateScoreMultiplier());
         updateScoreDisplay();
+
+        this.invincibilityTimer = this.invincibilityDuration;
 
         if (this.health <= 0) {
             this.explode();
@@ -279,6 +283,7 @@ export class Player extends GameObject {
 
         }
         if (playerShotTimer > 0) setPlayerShotTimer(playerShotTimer - 1);
+        if (this.invincibilityTimer > 0) this.invincibilityTimer--;
 
         if (this.isExploding) {
             this.explosionTimer--;
@@ -318,6 +323,10 @@ export class Player extends GameObject {
 
         context.save();
         context.translate(centerX, centerY);
+
+        if (this.invincibilityTimer > 0 && Math.floor(this.invincibilityTimer / 5) % 2 === 0) {
+            context.globalAlpha = 0.5;
+        }
 
         if (this.isExploding) {
             const scale = 1 + Math.sin((this.explosionDuration - this.explosionTimer) * Math.PI / this.explosionDuration) * 0.5;
