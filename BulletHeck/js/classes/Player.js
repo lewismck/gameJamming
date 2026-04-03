@@ -2,7 +2,7 @@ import { GameObject } from './GameObject.js';
 import { Bullet } from './Bullet.js';
 import { Particle } from './Particle.js';
 import {
-    gameCanvasWidth, gameCanvasHeight, playerMaxHealth, setPlayerMaxHealth, shieldDuration,
+    gameCanvasWidth, gameCanvasHeight, playerMaxHealth, setPlayerMaxHealth, shieldDuration, beamDuration,
     ALL_PRIDE_FLAGS, PAN_COLORS, playerBulletCooldown, screenFlashDuration
 } from '../constants.js';
 import { statsManager } from '../stats.js';
@@ -40,10 +40,15 @@ export class Player extends GameObject {
         this.powerUpDuration = 600;
         this.hasOmniFire = false;
         this.omniFireTimer = 0;
-        this.omniFireInterval = 30; // Auto-fire every 30 frames
+        this.omniFireInterval = 30;
         this.hasShield = false;
         this.shieldTimer = 0;
         this.shieldRadius = 40;
+        this.hasBeamPowerUp = false;
+        this.beamTimer = 0;
+        this.beamActive = false;
+        this.beamAngle = 0;
+
         this.thrusterParticleTimer = 0;
         this.thrusterParticleInterval = 3;
         this.isMoving = false;
@@ -93,6 +98,16 @@ export class Player extends GameObject {
         if (keys['ArrowRight']) shootDirectionDx = 1;
 
         if (shootDirectionDx === 0 && shootDirectionDy === 0) return;
+
+        if (this.hasBeamPowerUp) {
+            let baseAngle = Math.atan2(shootDirectionDy, shootDirectionDx);
+            if (shootDirectionDx === 0 && shootDirectionDy === 0) {
+                baseAngle = -Math.PI / 2;
+            }
+            this.beamActive = true;
+            this.beamAngle = baseAngle;
+            return;
+        }
 
         if (this.hasCurtainPowerUp) {
             const bulletsInCurtain = 5;
@@ -149,6 +164,8 @@ export class Player extends GameObject {
     activateCurtainPowerUp() {
         this.hasCurtainPowerUp = true;
         this.powerUpTimer = this.powerUpDuration;
+        this.hasBeamPowerUp = false;
+        this.beamActive = false;
 
         // 30% Chance to activate Omni-Fire
         if (Math.random() < 0.30) {
@@ -172,6 +189,17 @@ export class Player extends GameObject {
         const gameCanvas = document.getElementById('gameCanvas');
         gameCanvas.classList.add('pan-shield-border-active');
         gameCanvas.classList.remove('rainbow-border-active');
+        updatePowerUpStatusDisplay();
+    }
+
+    activateBeamPowerUp() {
+        this.hasBeamPowerUp = true;
+        this.beamTimer = beamDuration;
+        this.hasCurtainPowerUp = false;
+        this.hasOmniFire = false;
+        const gameCanvas = document.getElementById('gameCanvas');
+        gameCanvas.classList.remove('rainbow-border-active');
+        // Optionally add a class list border here if we want, or just rely on the UI update
         updatePowerUpStatusDisplay();
     }
 
@@ -217,6 +245,8 @@ export class Player extends GameObject {
         this.hasCurtainPowerUp = false;
         this.hasOmniFire = false;
         this.hasShield = false;
+        this.hasBeamPowerUp = false;
+        this.beamActive = false;
         updatePowerUpStatusDisplay();
         for (let i = 0; i < 50; i++) {
             particles.push(new Particle(this.x + this.width / 2, this.y + this.height / 2,
@@ -228,9 +258,18 @@ export class Player extends GameObject {
     update() {
         if (!this.isExploding) {
             this.move();
+            this.beamActive = false; // Reset before shoot
             this.shoot();
             this.initialX = this.x;
             this.initialY = this.y;
+
+            if (this.hasBeamPowerUp) {
+                this.beamTimer--;
+                if (this.beamTimer <= 0) {
+                    this.hasBeamPowerUp = false;
+                    this.beamActive = false;
+                }
+            }
 
             if (this.hasCurtainPowerUp) {
                 this.powerUpTimer--;
@@ -351,6 +390,18 @@ export class Player extends GameObject {
             context.lineTo(-this.width / 4, this.height / 2 - 10);
             context.closePath();
             context.fill();
+            
+            if (this.hasBeamPowerUp && this.beamActive) {
+                context.strokeStyle = '#06b6d4'; // Cyan
+                context.lineWidth = 20;
+                context.shadowBlur = 15;
+                context.shadowColor = '#22d3ee';
+                context.beginPath();
+                context.moveTo(0, 0); // Center of player since we translated
+                context.lineTo(Math.cos(this.beamAngle) * 2000, Math.sin(this.beamAngle) * 2000);
+                context.stroke();
+                context.shadowBlur = 0; // Reset
+            }
         }
         context.restore();
     }

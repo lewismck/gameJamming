@@ -10,6 +10,7 @@ export class PowerUp extends GameObject {
         this.rainbowColors = ['#FF0000', '#FF7F00', '#FFFF00', '#00FF00', '#0000FF', '#4B0082', '#9400D3'];
         this.healthColor = '#4ADE80';
         this.shieldColor = '#60A5FA';
+        this.beamColor = '#06b6d4'; // Cyan
         this.speedY = 1;
         this.pulseScale = 1;
     }
@@ -25,6 +26,8 @@ export class PowerUp extends GameObject {
             this.color = this.healthColor;
         } else if (this.type === 'shield') {
             this.color = this.shieldColor;
+        } else if (this.type === 'beamWeapon') {
+            this.color = this.beamColor;
         }
 
         if (this.y > gameCanvasHeight + this.height) {
@@ -71,6 +74,14 @@ export class PowerUp extends GameObject {
             context.stroke();
             context.fillStyle = this.color;
             context.globalAlpha = 0.3;
+            context.fill();
+        } else if (this.type === 'beamWeapon') {
+            // Glowing Cylinder / Beam icon
+            context.fillStyle = this.color;
+            context.fillRect(-this.width / 4, -this.height / 2, this.width / 2, this.height);
+            context.beginPath();
+            context.arc(0, -this.height / 2, this.width / 4, 0, Math.PI * 2);
+            context.arc(0, this.height / 2, this.width / 4, 0, Math.PI * 2);
             context.fill();
         }
 

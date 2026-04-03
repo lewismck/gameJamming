@@ -98,7 +98,7 @@ export function setPlayerMaxHealth(health) {
 
 export const maxEnemyHealth = 5;
 export const playerBulletCooldown = 12;
-export const powerUpSpawnChance = 0.20;
+export const powerUpSpawnChance = 0.15;
 export const starSpawnInterval = 5;
 export const planetSpawnInterval = 900;
 export const screenFlashDuration = 10;
@@ -106,6 +106,7 @@ export const heavyEnemySpawnChance = 0.25;
 export const enemyShapes = ['square', 'triangle', 'oblongRectangle'];
 export const enemyHitFlashDuration = 5;
 export const shieldDuration = 600;
+export const beamDuration = 300;
 export const randomShieldSpawnInterval = 1800;
 export const bossHealthMultiplier = 10;
 export const bossBaseScore = 2000;

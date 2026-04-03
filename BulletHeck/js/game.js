@@ -239,6 +239,10 @@ export function updatePowerUpStatusDisplay() {
         const timeLeft = Math.ceil(player.shieldTimer / 60);
         statusText = `SHIELD: ${timeLeft}s`;
         statusColor = "#60A5FA"; // Blue for shield status text
+    } else if (player && player.hasBeamPowerUp) {
+        const timeLeft = Math.ceil(player.beamTimer / 60);
+        statusText = `BEAM: ${timeLeft}s`;
+        statusColor = "#06b6d4"; // Cyan for beam
     } else if (player && player.hasCurtainPowerUp) {
         const timeLeft = Math.ceil(player.powerUpTimer / 60);
         statusText = `PRIDE POWER${player.hasOmniFire ? ' + OMNI' : ''}: ${timeLeft}s`; // Generic name
@@ -466,9 +470,42 @@ function handleCollisions() {
                     player.collectHealthPowerUp();
                 } else if (powerUp.type === 'shield') {
                     player.activateShield();
+                } else if (powerUp.type === 'beamWeapon') {
+                    player.activateBeamPowerUp();
                 }
             }
         });
+
+        if (player.hasBeamPowerUp && player.beamActive) {
+            const startX = player.x + player.width / 2;
+            const startY = player.y + player.height / 2;
+            const beamLength = 2000;
+            const endX = startX + Math.cos(player.beamAngle) * beamLength;
+            const endY = startY + Math.sin(player.beamAngle) * beamLength;
+            const beamWidth = 20;
+
+            enemies.forEach(enemy => {
+                const ex = enemy.x + enemy.width / 2;
+                const ey = enemy.y + enemy.height / 2;
+                
+                const dx = endX - startX;
+                const dy = endY - startY;
+                const lengthSquared = dx * dx + dy * dy;
+                
+                let t = ((ex - startX) * dx + (ey - startY) * dy) / lengthSquared;
+                t = Math.max(0, Math.min(1, t)); 
+                
+                const closestX = startX + t * dx;
+                const closestY = startY + t * dy;
+                
+                const dist = Math.hypot(ex - closestX, ey - closestY);
+                
+                if (dist < (enemy.width / 2) + (beamWidth / 2)) {
+                    enemy.takeDamage(0.5); 
+                    statsManager.track('damageDealt', 0.5);
+                }
+            });
+        }
     }
 }
 

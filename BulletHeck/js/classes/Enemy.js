@@ -222,9 +222,10 @@ export class Enemy extends GameObject {
                 for (let i = 0; i < 3; i++) {
                     const rand = Math.random();
                     let powerUpType;
-                    if (rand < 0.33) powerUpType = 'curtainShot';
-                    else if (rand < 0.66) powerUpType = 'healthBoost';
-                    else powerUpType = 'shield';
+                    if (rand < 0.25) powerUpType = 'curtainShot';
+                    else if (rand < 0.50) powerUpType = 'healthBoost';
+                    else if (rand < 0.75) powerUpType = 'shield';
+                    else powerUpType = 'beamWeapon';
                     powerUps.push(new PowerUp(this.x + this.width / 2 + (Math.random() - 0.5) * 50, this.y + this.height / 2 + (Math.random() - 0.5) * 50, powerUpType));
                 }
             } else {
@@ -232,9 +233,10 @@ export class Enemy extends GameObject {
                 if (Math.random() < currentDropChance) {
                     const rand = Math.random();
                     let powerUpType;
-                    if (rand < 0.50) powerUpType = 'curtainShot';
-                    else if (rand < 0.75) powerUpType = 'healthBoost';
-                    else powerUpType = 'shield';
+                    if (rand < 0.40) powerUpType = 'curtainShot';
+                    else if (rand < 0.60) powerUpType = 'healthBoost';
+                    else if (rand < 0.80) powerUpType = 'shield';
+                    else powerUpType = 'beamWeapon';
                     powerUps.push(new PowerUp(this.x + this.width / 2, this.y + this.height / 2, powerUpType));
                 }
             }

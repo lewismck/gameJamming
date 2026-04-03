@@ -75,6 +75,10 @@ export class UIManager {
             const timeLeft = Math.ceil(player.shieldTimer / 60);
             statusText = `SHIELD: ${timeLeft}s`;
             statusColor = "#60A5FA"; // Blue for shield status text
+        } else if (player && player.hasBeamPowerUp) {
+            const timeLeft = Math.ceil(player.beamTimer / 60);
+            statusText = `BEAM: ${timeLeft}s`;
+            statusColor = "#06b6d4"; // Cyan for beam
         } else if (player && player.hasCurtainPowerUp) {
             const timeLeft = Math.ceil(player.powerUpTimer / 60);
             statusText = `PRIDE POWER${player.hasOmniFire ? ' + OMNI' : ''}: ${timeLeft}s`; 
