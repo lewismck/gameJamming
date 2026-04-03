@@ -335,7 +335,7 @@ function spawnEnemy() {
     if (bossActive) return;
 
     const isHorizontal = Math.random() < 0.15;
-    const isBurst = Math.random() < 0.10; // 10% chance for a burst spawn
+    const isBurst = Math.random() < 0.20; // 20% chance for a burst spawn
     const spawnCount = isBurst ? Math.floor(Math.random() * 3) + 3 : 1; // 3 to 5 enemies in a burst
 
     let baseX, baseY, baseSpeedX, baseSpeedY;
