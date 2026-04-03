@@ -97,8 +97,8 @@ export function setPlayerMaxHealth(health) {
 }
 
 export const maxEnemyHealth = 5;
-export const playerBulletCooldown = 15;
-export const powerUpSpawnChance = 0.25;
+export const playerBulletCooldown = 12;
+export const powerUpSpawnChance = 0.30;
 export const starSpawnInterval = 5;
 export const planetSpawnInterval = 900;
 export const screenFlashDuration = 10;

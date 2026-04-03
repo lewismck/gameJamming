@@ -79,8 +79,8 @@ export class Enemy extends GameObject {
             projectileColor = '#F87171';
             projectileShapeProp = 'circle';
             projectileSpeed = baseEnemyBulletSpeed * 0.8 + (difficultyTimer / 4000) * (maxEnemyBulletSpeed - baseEnemyBulletSpeed);
-            this.speedX = (Math.random() - 0.5) * 1;
-            this.speedY = 0.3 + Math.random() * 0.5;
+            this.speedX = (Math.random() - 0.5) * 1.2;
+            this.speedY = 0.35 + Math.random() * 0.6;
             this.movementPattern = Math.random() < 0.5 ? 'sine' : 'linear';
         } else { // Default
             enemyHealth = Math.min(maxEnemyHealth, Math.floor(baseEnemyHealth + difficultyTimer / 1800));
@@ -90,8 +90,8 @@ export class Enemy extends GameObject {
             projectileColor = '#FCA5A5';
             projectileShapeProp = 'rect';
             projectileSpeed = baseEnemyBulletSpeed + (difficultyTimer / 3600) * (maxEnemyBulletSpeed - baseEnemyBulletSpeed);
-            this.speedX = (Math.random() - 0.5) * 2;
-            this.speedY = 0.5 + Math.random() * 0.5;
+            this.speedX = (Math.random() - 0.5) * 2.4;
+            this.speedY = 0.6 + Math.random() * 0.6;
             this.movementPattern = Math.random() < 0.5 ? 'sine' : 'linear';
         }
 
@@ -226,13 +226,16 @@ export class Enemy extends GameObject {
                     else powerUpType = 'shield';
                     powerUps.push(new PowerUp(this.x + this.width / 2 + (Math.random() - 0.5) * 50, this.y + this.height / 2 + (Math.random() - 0.5) * 50, powerUpType));
                 }
-            } else if (Math.random() < powerUpSpawnChance) {
-                const rand = Math.random();
-                let powerUpType;
-                if (rand < 0.45) powerUpType = 'curtainShot';
-                else if (rand < 0.80) powerUpType = 'healthBoost';
-                else powerUpType = 'shield';
-                powerUps.push(new PowerUp(this.x + this.width / 2, this.y + this.height / 2, powerUpType));
+            } else {
+                const currentDropChance = Math.min(0.5, powerUpSpawnChance + (difficultyTimer / 15000));
+                if (Math.random() < currentDropChance) {
+                    const rand = Math.random();
+                    let powerUpType;
+                    if (rand < 0.45) powerUpType = 'curtainShot';
+                    else if (rand < 0.80) powerUpType = 'healthBoost';
+                    else powerUpType = 'shield';
+                    powerUps.push(new PowerUp(this.x + this.width / 2, this.y + this.height / 2, powerUpType));
+                }
             }
 
             const particleCount = this.type === 'boss' ? 100 : (this.type === 'heavy' ? 30 : 20);

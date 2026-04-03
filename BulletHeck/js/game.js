@@ -331,10 +331,29 @@ function spawnBoss() {
 function spawnEnemy() {
     if (bossActive) return;
 
-    const x = Math.random() * (gameCanvasWidth - 40);
-    const y = -40;
+    const isHorizontal = Math.random() < 0.15;
+    let x, y, speedX, speedY;
+
+    if (isHorizontal) {
+        const fromLeft = Math.random() < 0.5;
+        x = fromLeft ? -40 : gameCanvasWidth;
+        y = Math.random() * (gameCanvasHeight / 2);
+        speedX = fromLeft ? (2 + Math.random() * 2) : -(2 + Math.random() * 2);
+        speedY = Math.random() * 0.5 - 0.25;
+    } else {
+        x = Math.random() * (gameCanvasWidth - 40);
+        y = -40;
+    }
+
     const enemyType = Math.random() < heavyEnemySpawnChance ? 'heavy' : 'default';
-    enemies.push(new Enemy(x, y, enemyType));
+    const enemy = new Enemy(x, y, enemyType);
+
+    if (isHorizontal) {
+        enemy.speedX = speedX;
+        enemy.speedY = speedY;
+    }
+
+    enemies.push(enemy);
 }
 
 function spawnRandomShieldPowerUp() {
