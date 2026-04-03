@@ -57,8 +57,12 @@ export class UIManager {
 
     updateHealthDisplay(playerHealth, maxHealth) {
         let hearts = '';
-        for (let i = 0; i < maxHealth; i++) {
-            hearts += (i < playerHealth) ? '❤️' : '🖤';
+        if (maxHealth > 4) {
+            hearts = `❤️x${playerHealth}`;
+        } else {
+            for (let i = 0; i < maxHealth; i++) {
+                hearts += (i < playerHealth) ? '❤️' : '🖤';
+            }
         }
         this.healthDisplay.textContent = `Health: ${hearts}`;
     }

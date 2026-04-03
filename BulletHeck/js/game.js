@@ -218,17 +218,16 @@ export function updateScoreDisplay() {
 
 export function updateHealthDisplay() {
     let hearts = '';
-    // Using player.health directly
-    const maxH = player ? player.health : 3; // Display current health
-    // Original code: for (let i = 0; i < playerMaxHealth; i++)
-    // If playerMaxHealth increases, we show more hearts.
-    // I need playerMaxHealth to be mutable.
-    // I'll use a local variable or fix constants.js.
-    // I'll assume I fix constants.js to `let playerMaxHealth = 3;`
+    const currentHealth = player ? player.health : 0;
 
-    for (let i = 0; i < playerMaxHealth; i++) {
-        hearts += (player && i < player.health) ? '❤️' : '🖤';
+    if (playerMaxHealth > 4) {
+        hearts = `❤️x${currentHealth}`;
+    } else {
+        for (let i = 0; i < playerMaxHealth; i++) {
+            hearts += (i < currentHealth) ? '❤️' : '🖤';
+        }
     }
+
     healthDisplay.textContent = `Health: ${hearts}`;
 }
 
