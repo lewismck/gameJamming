@@ -25,10 +25,9 @@ import { Planet } from './classes/Planet.js';
 import { Particle } from './classes/Particle.js';
 import { statsManager } from './stats.js';
 import { 
-    keys, showTouchControls, updateToggleTouchButtonText, 
+    keys, showTouchControls, updateToggleTouchButtonText,
     processTouchInput, drawTouchControlsOnTheirCanvas,
-    initTouchControls
-} from './input.js';
+    initTouchControls, toggleShowTouchControls} from './input.js';
 
 export const gameCanvas = document.getElementById('gameCanvas');
 export const ctxGame = gameCanvas.getContext('2d');
@@ -676,7 +675,7 @@ titleScreenButton.addEventListener('click', () => {
 });
 
 toggleTouchButton.addEventListener('click', () => {
-    showTouchControls = !showTouchControls;
+    toggleShowTouchControls();
     updateToggleTouchButtonText();
 });
 

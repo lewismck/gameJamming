@@ -11,6 +11,9 @@ import {
 export const keys = {};
 export let isMobile = /Mobi|Android|iPhone|iPad|iPod/i.test(navigator.userAgent);
 export let showTouchControls = isMobile;
+export function toggleShowTouchControls() {
+    showTouchControls = !showTouchControls;
+}
 export let movementTouch = { id: null, x: 0, y: 0, active: false, baseX: 0, baseY: 0 };
 export let shootingTouch = { id: null, x: 0, y: 0, active: false, baseX: 0, baseY: 0 };
 
