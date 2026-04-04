@@ -5,78 +5,51 @@ import { Bricks } from './Bricks.js';
 import { Particle } from './Particle.js';
 import { FloatingText } from './FloatingText.js';
 import { PADDLE_WIDTH, CANVAS_MIN_WIDTH, BALL_RADIUS, ADVANCE_INTERVAL_NORMAL, ADVANCE_INTERVAL_FAST, ADVANCE_INTERVAL_HARDCORE } from './Config.js';
+import { EventEmitter } from './EventEmitter.js';
+import { GameState } from './GameState.js';
+import { UIManager } from './UIManager.js';
 
 export class Game {
     constructor() {
         this.canvas = document.getElementById('game-canvas');
         this.ctx = this.canvas.getContext('2d');
 
-        // UI Elements
-        this.startMenu = document.getElementById('start-menu');
-        this.gameOverScreen = document.getElementById('game-over-screen');
-        this.finalScoreElement = document.getElementById('final-score');
-        this.startButton = document.getElementById('start-button');
-        this.restartButton = document.getElementById('restart-button');
-        this.toggleTouchStart = document.getElementById('toggle-touch-start');
-        this.toggleTouchOver = document.getElementById('toggle-touch-over');
-        this.difficultyButtons = document.querySelectorAll('.difficulty-btn');
-
-        // Mobile/Touch UI
-        this.btnAngleLeft = document.getElementById('btn-angle-left');
-        this.btnAngleRight = document.getElementById('btn-angle-right');
-        this.btnLaunch = document.getElementById('btn-launch');
-
-        // State
         this.width = this.canvas.width;
         this.height = this.canvas.height;
-        this.gameState = 'MENU'; // MENU, PLAYING, GAMEOVER
-        this.score = 0;
-        this.lives = 3;
-        this.combo = 0;
-        this.level = 1;
-        this.difficulty = 'normal';
+        
         this.lastAdvanceTime = 0;
         this.rainbowFlashTimer = 0;
-
-        // Components
-        this.input = new Input(this.canvas);
-        this.paddle = new Paddle(this.canvas);
-        this.ball = new Ball(this.canvas);
-        this.bricks = new Bricks(this.canvas);
+        
         this.particles = [];
         this.floatingTexts = [];
 
+        // Architecture Setup
+        this.eventEmitter = new EventEmitter();
+        this.gameState = new GameState();
+        
+        this.input = new Input(this.canvas);
+        
+        this.uiManager = new UIManager(
+            this.gameState, 
+            this.input, 
+            (level) => this.setDifficulty(level), 
+            () => this.startGame(),
+            () => { this.ball.onPaddle = false; }
+        );
+
+        // Components
+        this.paddle = new Paddle(this.canvas);
+        this.ball = new Ball(this.canvas);
+        this.bricks = new Bricks(this.canvas, this.eventEmitter);
+
         this._setupEvents();
+        this._setupGameListeners();
 
         // Initial Resize
         this.resize();
     }
 
     _setupEvents() {
-        this.startButton.addEventListener('click', () => this.startGame());
-        this.restartButton.addEventListener('click', () => this.startGame());
-
-        // Difficulty Selection
-        this.difficultyButtons.forEach(btn => {
-            btn.addEventListener('click', () => {
-                this.setDifficulty(btn.dataset.diff);
-            });
-        });
-
-        const toggleHandler = () => {
-            const enabled = this.input.toggleTouchControls();
-            this.updateTouchToggleUI(enabled);
-        };
-        this.toggleTouchStart.addEventListener('click', toggleHandler);
-        this.toggleTouchOver.addEventListener('click', toggleHandler);
-
-        // Setup angle buttons via Input helper
-        this.input.bindButton(this.btnAngleLeft, 'state', 'a');
-        this.input.bindButton(this.btnAngleRight, 'state', 'd');
-        this.input.bindButton(this.btnLaunch, 'click', () => {
-            this.ball.onPaddle = false;
-        });
-
         // Setup swipe/launch callbacks
         this.input.onSwipeUp = () => {
             if (this.ball.onPaddle) this.ball.onPaddle = false;
@@ -84,20 +57,46 @@ export class Game {
         this.input.onLaunch = () => {
             if (this.ball.onPaddle) this.ball.onPaddle = false;
         };
+    }
 
-        this.updateTouchToggleUI(this.input.touchControlsEnabled);
+    _setupGameListeners() {
+        this.eventEmitter.on('brickHit', (hitInfo) => {
+            this.gameState.handleBrickHit(1);
+
+            // Spawn Particles
+            const { x, y, color, isBomb, isBonus, bonusType } = hitInfo;
+            for (let i = 0; i < 8; i++) {
+                this.particles.push(new Particle(x, y, color));
+            }
+            if (isBomb) {
+                for (let i = 0; i < 16; i++) {
+                    this.particles.push(new Particle(x, y, '#ffd2d2ff'));
+                }
+            }
+
+            if (isBonus) {
+                if (bonusType === 'POINTS') {
+                    this.gameState.addScore(50);
+                    this.floatingTexts.push(new FloatingText(x, y, '+50', '#FFD700'));
+                } else if (bonusType === 'LIFE') {
+                    this.gameState.addLife();
+                    this.floatingTexts.push(new FloatingText(x, y, '+', '#00FF00'));
+                }
+                this.triggerRainbowFlash();
+            }
+        });
+
+        this.eventEmitter.on('allClear', () => {
+            this.gameState.levelUp();
+            this.bricks.reset();
+            this.ball.reset(); // Reset ball to paddle
+            this.ball.onPaddle = true;
+            this.lastAdvanceTime = Date.now(); // Reset timer for next level
+        });
     }
 
     setDifficulty(level) {
-        this.difficulty = level;
-        // Styling
-        this.difficultyButtons.forEach(btn => {
-            if (btn.dataset.diff === level) {
-                btn.classList.add('selected');
-            } else {
-                btn.classList.remove('selected');
-            }
-        });
+        this.gameState.setDifficulty(level);
 
         let speedMult = 1.0;
         let paddleW = PADDLE_WIDTH;
@@ -120,47 +119,20 @@ export class Game {
         }
     }
 
-    updateTouchToggleUI(enabled) {
-        const text = enabled ? "Touch Controls: ON" : "Touch Controls: OFF";
-        this.toggleTouchStart.innerText = text;
-        this.toggleTouchOver.innerText = text;
-    }
-
     startGame() {
-        this.gameState = 'PLAYING';
-        this.startMenu.style.display = 'none';
-        this.gameOverScreen.style.display = 'none';
-        this.score = 0;
-        this.lives = 3;
-        this.combo = 0;
-        this.level = 1;
+        this.gameState.reset();
+        this.gameState.setGameState('PLAYING');
         this.lastAdvanceTime = Date.now();
 
         this.bricks.reset();
         this.paddle.reset();
         this.ball.reset();
 
-        // Start Loop
         this.loop();
     }
 
     gameOver() {
-        this.gameState = 'GAMEOVER';
-        this.finalScoreElement.innerHTML = `<div>Final Score: ${this.score}</div> <div>Final Level: ${this.level}</div> <div>Difficulty: ${this.difficulty}</div>`;
-        this.gameOverScreen.style.display = 'flex';
-        this.updateMobileControlsUI();
-    }
-
-    updateMobileControlsUI() {
-        if (this.gameState === 'PLAYING' && this.ball.onPaddle && this.input.touchControlsEnabled) {
-            this.btnAngleLeft.style.display = 'flex';
-            this.btnAngleRight.style.display = 'flex';
-            this.btnLaunch.style.display = 'flex';
-        } else {
-            this.btnAngleLeft.style.display = 'none';
-            this.btnAngleRight.style.display = 'none';
-            this.btnLaunch.style.display = 'none';
-        }
+        this.gameState.setGameState('GAMEOVER');
     }
 
     resetBall() {
@@ -195,63 +167,22 @@ export class Game {
     }
 
     update() {
-        if (this.gameState !== 'PLAYING') return;
+        if (this.gameState.gameState !== 'PLAYING') return;
 
         this.paddle.update(this.input);
         this.ball.update(this.paddle, this.input);
 
-        // Bricks Collision
-        const collisionResult = this.bricks.checkCollision(this.ball);
-        if (collisionResult.hit) {
-            for (let i = 0; i < collisionResult.scoreIncrement; i++) {
-                this.combo++;
-                this.score += this.combo;
-            }
-
-            // Spawn Particles
-            if (collisionResult.hitInfo) {
-                const { x, y, color } = collisionResult.hitInfo;
-                for (let i = 0; i < 8; i++) {
-                    this.particles.push(new Particle(x, y, color));
-                }
-                if (collisionResult.isBomb) {
-                    //Extra particles for bombs
-                    for (let i = 0; i < 16; i++) {
-                        this.particles.push(new Particle(x, y, '#ffd2d2ff'));
-                    }
-                }
-            }
-
-            if (collisionResult.allClear) {
-                this.level++;
-                // this.lives++; // Maybe too OP with bonus lives
-                this.bricks.reset();
-                this.ball.reset(); // Reset ball to paddle
-                this.ball.onPaddle = true;
-                this.lastAdvanceTime = Date.now(); // Reset timer for next level
-            }
-
-            if (collisionResult.bonusHit) {
-                if (collisionResult.bonusType === 'POINTS') {
-                    this.score += 50;
-                    this.floatingTexts.push(new FloatingText(collisionResult.hitInfo.x, collisionResult.hitInfo.y, '+50', '#FFD700'));
-                } else if (collisionResult.bonusType === 'LIFE') {
-                    this.lives++;
-                    this.floatingTexts.push(new FloatingText(collisionResult.hitInfo.x, collisionResult.hitInfo.y, '+', '#00FF00'));
-                }
-                this.triggerRainbowFlash();
-            }
-        }
-
+        // Bricks Collision is handled in Bricks.js which emits events
+        this.bricks.checkCollision(this.ball);
         this.bricks.updateBrickPositions();
 
         // Advance Mechanism
         let interval = 0;
-        if (this.difficulty === 'normal' && this.level > 1) {
+        if (this.gameState.difficulty === 'normal' && this.gameState.level > 1) {
             interval = ADVANCE_INTERVAL_NORMAL;
-        } else if (this.difficulty === 'fast') {
+        } else if (this.gameState.difficulty === 'fast') {
             interval = ADVANCE_INTERVAL_FAST;
-        } else if (this.difficulty === 'hardcore') {
+        } else if (this.gameState.difficulty === 'hardcore') {
             interval = ADVANCE_INTERVAL_HARDCORE;
         }
 
@@ -285,7 +216,7 @@ export class Game {
             // Check paddle
             if (this.ball.x > this.paddle.x && this.ball.x < this.paddle.x + this.paddle.width) {
                 // Hit paddle
-                this.combo = 0; // Reset combo
+                this.gameState.resetCombo();
                 let hitPoint = this.ball.x - (this.paddle.x + this.paddle.width / 2);
                 hitPoint = hitPoint / (this.paddle.width / 2);
 
@@ -293,17 +224,15 @@ export class Game {
                 this.ball.dy = -this.ball.dy;
             } else {
                 // Hit floor
-                this.lives--;
+                this.gameState.loseLife();
                 this.canvas.classList.add('damage-flash');
                 setTimeout(() => {
                     this.canvas.classList.remove('damage-flash');
                 }, 500);
 
-                if (this.lives <= 0) {
-                    this.gameOver();
-                } else {
+                if (this.gameState.lives > 0) {
                     this.resetBall();
-                    this.combo = 0; // Reset combo on life loss
+                    this.gameState.resetCombo();
                 }
             }
         }
@@ -323,7 +252,7 @@ export class Game {
     }
 
     draw() {
-        if (this.gameState !== 'PLAYING') return;
+        if (this.gameState.gameState !== 'PLAYING') return;
 
         this.ctx.clearRect(0, 0, this.width, this.height);
 
@@ -334,22 +263,12 @@ export class Game {
         this.ball.draw(this.ctx);
         this.paddle.draw(this.ctx);
 
-        // UI
-        this.ctx.font = '16px Arial';
-        this.ctx.fillStyle = '#fff';
-        this.ctx.textAlign = 'left';
-        this.ctx.fillText('Score: ' + this.score, 15, 17);
-        this.ctx.textAlign = 'center';
-        this.ctx.fillText('Level: ' + this.level, this.width / 2, 17);
-        this.ctx.textAlign = 'right';
-        this.ctx.fillText('Lives: ' + this.lives, this.width - 15, 17);
-        this.ctx.textAlign = 'left';
-
-        this.updateMobileControlsUI();
+        this.uiManager.drawScoreInfo(this.ctx, this.width);
+        this.uiManager.updateMobileControlsUI(this.ball.onPaddle);
     }
 
     loop() {
-        if (this.gameState !== 'PLAYING') return;
+        if (this.gameState.gameState !== 'PLAYING') return;
         this.update();
         this.draw();
         requestAnimationFrame(() => this.loop());

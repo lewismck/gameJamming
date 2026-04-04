@@ -9,8 +9,9 @@ import {
 } from './Config.js';
 
 export class Bricks {
-    constructor(canvas) {
+    constructor(canvas, eventEmitter) {
         this.canvas = canvas;
+        this.eventEmitter = eventEmitter;
         this.bricks = [];
         this.brickWidth = 0;
         this.offsetLeft = 0;
@@ -111,20 +112,6 @@ export class Bricks {
                 this.bricks[c][r].dx = (Math.random() < 0.5 ? -1 : 1) * BRICK_MOVEMENT_SPEED;
             }
         }
-
-        //CLEAR ALL BUT 4 BRICKS
-        // let count = 0;
-        // for (let c = 0; c < BRICK_COLUMN_COUNT; c++) {
-        //     for (let r = 0; r < BRICK_ROW_COUNT; r++) {
-        //         if (this.bricks[c][r].status === 1) {
-        //             if (count < 4) {
-        //                 count++;
-        //             } else {
-        //                 this.bricks[c][r].status = 0;
-        //             }
-        //         }
-        //     }
-        // }
 
         this.resize(); // Ensure positions are reset
     }
@@ -227,50 +214,13 @@ export class Bricks {
     }
 
     checkCollision(ball) {
-        let hit = false;
-        let scoreIncrement = 0;
-        let allClear = false;
-
-        let hitInfo = null;
-        let bonusHit = false;
-        let bonusType = null;
-        let isBomb = false;
-
         for (let c = 0; c < BRICK_COLUMN_COUNT; c++) {
             for (let r = 0; r < BRICK_ROW_COUNT; r++) {
                 const b = this.bricks[c][r];
                 if (b.status === 1) {
                     if (ball.x > b.x && ball.x < b.x + this.brickWidth && ball.y > b.y && ball.y < b.y + BRICK_HEIGHT) {
                         ball.dy = -ball.dy;
-                        b.status = 0;
-                        scoreIncrement++;
-                        hit = true;
-
-                        if (b.isBonus) {
-                            bonusHit = true;
-                            bonusType = b.bonusType;
-                        }
-
-                        // Capture hit info for explosion
-                        let color;
-                        if (b.isBonus) {
-                            color = '#FFD700';
-                        } else {
-                            const hue = (r * 40) % 360;
-                            color = `hsl(${hue}, 70%, 50%)`;
-                        }
-
-                        hitInfo = {
-                            x: b.x + this.brickWidth / 2,
-                            y: b.y + BRICK_HEIGHT / 2,
-                            color: color
-                        };
-
-                        if (b.isBomb) {
-                            const explosionResult = this.triggerExplosion(c, r);
-                            scoreIncrement += explosionResult.scoreAdded;
-                            isBomb = true;
-                        }
+                        this.destroyBrick(c, r);
                     }
                 }
             }
@@ -287,10 +237,38 @@ export class Bricks {
         }
 
         if (activeBrickCount === 0) {
-            allClear = true;
+            this.eventEmitter.emit('allClear');
+        }
+    }
+
+    destroyBrick(c, r) {
+        const b = this.bricks[c][r];
+        if (b.status === 0) return;
+        
+        b.status = 0;
+        
+        let color;
+        if (b.isBonus) {
+            color = '#FFD700';
+        } else {
+            const hue = (r * 40) % 360;
+            color = `hsl(${hue}, 70%, 50%)`;
         }
 
-        return { hit, scoreIncrement, allClear, hitInfo, bonusHit, bonusType, isBomb };
+        const hitInfo = {
+            x: b.x + this.brickWidth / 2,
+            y: b.y + BRICK_HEIGHT / 2,
+            color: color,
+            isBonus: b.isBonus,
+            bonusType: b.bonusType,
+            isBomb: b.isBomb
+        };
+
+        this.eventEmitter.emit('brickHit', hitInfo);
+
+        if (b.isBomb) {
+            this.triggerExplosion(c, r);
+        }
     }
 
     updateBrickPositions() {
@@ -324,7 +302,6 @@ export class Bricks {
                 for (let j = 0; j < activeBricks.length; j++) {
                     if (i === j) continue; // Don't check self
                     const other = activeBricks[j];
-
 
                     if (b.y < other.y + BRICK_HEIGHT && b.y + BRICK_HEIGHT > other.y) {
                         // Y overlaps, check X
@@ -379,32 +356,19 @@ export class Bricks {
     }
 
     triggerExplosion(centerC, centerR) {
-        let scoreAdded = 0;
-        let count = 0;
-
         // 3x3 Grid
         for (let c = centerC - 1; c <= centerC + 1; c++) {
             for (let r = centerR - 1; r <= centerR + 1; r++) {
                 if (c >= 0 && c < BRICK_COLUMN_COUNT && r >= 0 && r < BRICK_ROW_COUNT) {
-                    const b = this.bricks[c][r];
                     // If it's active and NOT the center one
                     if (c === centerC && r === centerR) continue;
 
+                    const b = this.bricks[c][r];
                     if (b.status === 1) {
-                        b.status = 0;
-                        scoreAdded++;
-                        count++;
-
-                        // Recursive explosion!
-                        if (b.isBomb) {
-                            const recursive = this.triggerExplosion(c, r);
-                            scoreAdded += recursive.scoreAdded;
-                            count += recursive.count;
-                        }
+                        this.destroyBrick(c, r);
                     }
                 }
             }
         }
-        return { scoreAdded, count };
     }
 }
