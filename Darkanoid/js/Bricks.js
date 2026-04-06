@@ -51,6 +51,8 @@ export class Bricks {
         const centerC = Math.floor(BRICK_COLUMN_COUNT / 2);
         const centerR = Math.floor(BRICK_ROW_COUNT / 2);
 
+        let multiballCount = 0;
+
         for (let c = 0; c < BRICK_COLUMN_COUNT; c++) {
             for (let r = 0; r < BRICK_ROW_COUNT; r++) {
                 let isActive = false;
@@ -101,15 +103,16 @@ export class Bricks {
                 if (isActive) {
                     // 5% chance of being a bonus brick
                     // 5% chance of being a bomb brick (independent)
-                    // 5% chance of being a multiball brick
+                    // 2% chance of being a multiball brick
                     const rand = Math.random();
                     if (rand < 0.05) {
                         this.bricks[c][r].isBonus = true;
                         this.bricks[c][r].bonusType = Math.random() < 0.5 ? 'LIFE' : 'POINTS';
                     } else if (rand < 0.10) {
                         this.bricks[c][r].isBomb = true;
-                    } else if (rand < 0.15) {
+                    } else if (rand < 0.12 && multiballCount < 2) {
                         this.bricks[c][r].isMultiball = true;
+                        multiballCount++;
                     }
                 }
 
