@@ -90,4 +90,20 @@ describe('Bricks', () => {
             }
         }
     });
+
+    it('emits brickHit with isMultiball true when a multiball brick is destroyed', () => {
+        const hitSpy = vi.fn();
+        eventEmitter.on('brickHit', hitSpy);
+
+        bricks.bricks[0][0].status = 1;
+        bricks.bricks[0][0].isMultiball = true;
+        bricks.brickWidth = 50;
+        
+        bricks.destroyBrick(0, 0);
+
+        expect(hitSpy).toHaveBeenCalledTimes(1);
+        const hitInfo = hitSpy.mock.calls[0][0];
+        expect(hitInfo.isMultiball).toBe(true);
+        expect(bricks.bricks[0][0].status).toBe(0);
+    });
 });

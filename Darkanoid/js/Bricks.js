@@ -32,6 +32,7 @@ export class Bricks {
                     isBonus: false,
                     bonusType: null,
                     isBomb: false,
+                    isMultiball: false,
                     dx: (Math.random() < 0.5 ? -1 : 1) * BRICK_MOVEMENT_SPEED
                 };
             }
@@ -94,17 +95,21 @@ export class Bricks {
                 this.bricks[c][r].isBonus = false;
                 this.bricks[c][r].bonusType = null;
                 this.bricks[c][r].isBomb = false;
+                this.bricks[c][r].isMultiball = false;
 
                 // Only assign specials if brick is active
                 if (isActive) {
                     // 5% chance of being a bonus brick
                     // 5% chance of being a bomb brick (independent)
+                    // 5% chance of being a multiball brick
                     const rand = Math.random();
                     if (rand < 0.05) {
                         this.bricks[c][r].isBonus = true;
                         this.bricks[c][r].bonusType = Math.random() < 0.5 ? 'LIFE' : 'POINTS';
                     } else if (rand < 0.10) {
                         this.bricks[c][r].isBomb = true;
+                    } else if (rand < 0.15) {
+                        this.bricks[c][r].isMultiball = true;
                     }
                 }
 
@@ -163,6 +168,15 @@ export class Bricks {
 
                         ctx.shadowBlur = glow;
                         ctx.shadowColor = '#FF0000';
+                    } else if (b.isMultiball) {
+                        color = '#00FFFF'; // Cyan
+                        
+                        // Pulse effect for multiball
+                        const time = Date.now() / 15;
+                        const glow = Math.abs(Math.cos(time)) * 10 + 5;
+
+                        ctx.shadowBlur = glow;
+                        ctx.shadowColor = '#00FFFF';
                     } else {
                         const hue = (r * 40) % 360;
                         color = `hsl(${hue}, 70%, 50%)`;
@@ -171,8 +185,8 @@ export class Bricks {
                     ctx.beginPath();
                     ctx.rect(b.x, b.y, this.brickWidth, BRICK_HEIGHT);
 
-                    // Glow effect for non-bomb (bomb sets its own shadow above)
-                    if (!b.isBomb) {
+                    // Glow effect for non-bomb/multiball (bomb/multiball sets its own shadow above)
+                    if (!b.isBomb && !b.isMultiball) {
                         ctx.shadowBlur = b.isBonus ? 5 : 10;
                         ctx.shadowColor = color;
                     }
@@ -186,6 +200,12 @@ export class Bricks {
                         ctx.textAlign = 'center';
                         ctx.textBaseline = 'middle';
                         ctx.fillText('💣', b.x + this.brickWidth / 2, b.y + BRICK_HEIGHT / 2);
+                    } else if (b.isMultiball) {
+                        ctx.fillStyle = 'rgba(0,0,0,0.5)';
+                        ctx.font = '16px Arial';
+                        ctx.textAlign = 'center';
+                        ctx.textBaseline = 'middle';
+                        ctx.fillText('⚇', b.x + this.brickWidth / 2, b.y + BRICK_HEIGHT / 2);
                     }
 
                     ctx.closePath();
@@ -250,6 +270,8 @@ export class Bricks {
         let color;
         if (b.isBonus) {
             color = '#FFD700';
+        } else if (b.isMultiball) {
+            color = '#00FFFF';
         } else {
             const hue = (r * 40) % 360;
             color = `hsl(${hue}, 70%, 50%)`;
@@ -261,7 +283,8 @@ export class Bricks {
             color: color,
             isBonus: b.isBonus,
             bonusType: b.bonusType,
-            isBomb: b.isBomb
+            isBomb: b.isBomb,
+            isMultiball: b.isMultiball
         };
 
         this.eventEmitter.emit('brickHit', hitInfo);

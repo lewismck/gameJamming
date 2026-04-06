@@ -34,13 +34,18 @@ export class Game {
             this.input, 
             (level) => this.setDifficulty(level), 
             () => this.startGame(),
-            () => { this.ball.onPaddle = false; }
+            () => { 
+                this.balls.forEach(ball => {
+                    if (ball.onPaddle) ball.onPaddle = false;
+                });
+            }
         );
 
         // Components
         this.paddle = new Paddle(this.canvas);
-        this.ball = new Ball(this.canvas);
+        this.balls = [new Ball(this.canvas)];
         this.bricks = new Bricks(this.canvas, this.eventEmitter);
+        this.currentSpeedMultiplier = 1.0;
 
         this._setupEvents();
         this._setupGameListeners();
@@ -52,10 +57,14 @@ export class Game {
     _setupEvents() {
         // Setup swipe/launch callbacks
         this.input.onSwipeUp = () => {
-            if (this.ball.onPaddle) this.ball.onPaddle = false;
+            this.balls.forEach(ball => {
+                if (ball.onPaddle) ball.onPaddle = false;
+            });
         };
         this.input.onLaunch = () => {
-            if (this.ball.onPaddle) this.ball.onPaddle = false;
+            this.balls.forEach(ball => {
+                if (ball.onPaddle) ball.onPaddle = false;
+            });
         };
     }
 
@@ -64,7 +73,7 @@ export class Game {
             this.gameState.handleBrickHit(1);
 
             // Spawn Particles
-            const { x, y, color, isBomb, isBonus, bonusType } = hitInfo;
+            const { x, y, color, isBomb, isBonus, bonusType, isMultiball } = hitInfo;
             for (let i = 0; i < 8; i++) {
                 this.particles.push(new Particle(x, y, color));
             }
@@ -84,15 +93,56 @@ export class Game {
                 }
                 this.triggerRainbowFlash();
             }
+
+            if (isMultiball) {
+                this.triggerMultiball(x, y);
+                this.floatingTexts.push(new FloatingText(x, y, 'MULTIBALL', '#00FFFF'));
+                this.triggerRainbowFlash();
+                this.flashCabinetHeader();
+            }
         });
 
         this.eventEmitter.on('allClear', () => {
             this.gameState.levelUp();
             this.bricks.reset();
-            this.ball.reset(); // Reset ball to paddle
-            this.ball.onPaddle = true;
+            this.resetBall();
             this.lastAdvanceTime = Date.now(); // Reset timer for next level
         });
+    }
+
+    triggerMultiball(x, y) {
+        const angles = [
+            Math.PI * 0.25,  // Down-Right
+            Math.PI * 0.75,  // Down-Left
+            -Math.PI * 0.1,  // Slight Up-Right
+            -Math.PI * 0.9   // Slight Up-Left
+        ];
+        
+        for (let i = 0; i < 2; i++) {
+            let newBall = new Ball(this.canvas);
+            newBall.setSpeedMultiplier(this.currentSpeedMultiplier);
+            newBall.x = x;
+            newBall.y = y;
+            newBall.onPaddle = false;
+            
+            let angle = angles[Math.floor(Math.random() * angles.length)];
+            newBall.launchAngle = angle;
+            newBall.speed = Math.sqrt(4 * 4 + 4 * 4) * this.currentSpeedMultiplier;
+            newBall.dx = newBall.speed * Math.cos(angle);
+            newBall.dy = newBall.speed * Math.sin(angle);
+            
+            this.balls.push(newBall);
+        }
+    }
+
+    flashCabinetHeader() {
+        const headerH1 = document.querySelector('#cabinet-header h1');
+        if (headerH1) {
+            headerH1.classList.add('blink-btn');
+            setTimeout(() => {
+                headerH1.classList.remove('blink-btn');
+            }, 3000);
+        }
     }
 
     setDifficulty(level) {
@@ -108,15 +158,20 @@ export class Game {
             paddleW = PADDLE_WIDTH * 0.7;
         }
 
-        this.ball.setSpeedMultiplier(speedMult);
-        this.ball.reset(); // Apply speed
+        this.currentSpeedMultiplier = speedMult;
+        this.balls.forEach(ball => {
+            ball.setSpeedMultiplier(speedMult);
+            ball.reset(); // Apply speed
+        });
 
         this.paddle.setWidth(paddleW);
         this.paddle.reset(); // Recenter
 
-        if (this.ball.onPaddle) {
-            this.ball.x = this.paddle.x + this.paddle.width / 2;
-        }
+        this.balls.forEach(ball => {
+            if (ball.onPaddle) {
+                ball.x = this.paddle.x + this.paddle.width / 2;
+            }
+        });
     }
 
     startGame() {
@@ -126,7 +181,7 @@ export class Game {
 
         this.bricks.reset();
         this.paddle.reset();
-        this.ball.reset();
+        this.resetBall();
 
         this.loop();
     }
@@ -136,7 +191,9 @@ export class Game {
     }
 
     resetBall() {
-        this.ball.reset();
+        this.balls = [new Ball(this.canvas)];
+        this.balls[0].setSpeedMultiplier(this.currentSpeedMultiplier);
+        this.balls[0].reset();
         this.paddle.reset();
     }
 
@@ -161,19 +218,73 @@ export class Game {
         }
 
         // If ball on paddle, sync
-        if (this.ball.onPaddle) {
-            this.ball.x = this.paddle.x + this.paddle.width / 2;
-        }
+        this.balls.forEach(ball => {
+            if (ball.onPaddle) {
+                ball.x = this.paddle.x + this.paddle.width / 2;
+            }
+        });
     }
 
     update() {
         if (this.gameState.gameState !== 'PLAYING') return;
 
         this.paddle.update(this.input);
-        this.ball.update(this.paddle, this.input);
+        
+        // Update all balls
+        for (let i = this.balls.length - 1; i >= 0; i--) {
+            const ball = this.balls[i];
+            ball.update(this.paddle, this.input);
 
-        // Bricks Collision is handled in Bricks.js which emits events
-        this.bricks.checkCollision(this.ball);
+            // Bricks Collision
+            this.bricks.checkCollision(ball);
+
+            // Ball Floor Collision
+            if (ball.y + ball.dy > this.height - BALL_RADIUS) {
+                // Check paddle
+                if (ball.x > this.paddle.x && ball.x < this.paddle.x + this.paddle.width) {
+                    // Hit paddle
+                    this.gameState.resetCombo();
+                    let hitPoint = ball.x - (this.paddle.x + this.paddle.width / 2);
+                    hitPoint = hitPoint / (this.paddle.width / 2);
+
+                    let newDx = hitPoint * 6;
+                    newDx += this.paddle.dx * 0.25;
+                    let newDy = -Math.abs(ball.dy);
+
+                    const currentSpeed = Math.sqrt(newDx * newDx + newDy * newDy);
+                    const targetSpeed = ball.speed || (Math.sqrt(4 * 4 + 4 * 4) * ball.launchSpeedMultiplier);
+
+                    ball.dx = (newDx / currentSpeed) * targetSpeed;
+                    ball.dy = (newDy / currentSpeed) * targetSpeed;
+
+                    const minVy = targetSpeed * 0.25;
+                    if (Math.abs(ball.dy) < minVy) {
+                        ball.dy = -minVy;
+                        const signDx = ball.dx > 0 ? 1 : -1;
+                        ball.dx = signDx * Math.sqrt(targetSpeed * targetSpeed - minVy * minVy);
+                    }
+
+                    ball.y = this.paddle.getY() - BALL_RADIUS - 1;
+                } else {
+                    // Hit floor
+                    this.balls.splice(i, 1);
+                    
+                    if (this.balls.length === 0) {
+                        this.gameState.loseLife();
+                        this.canvas.classList.add('damage-flash');
+                        setTimeout(() => {
+                            this.canvas.classList.remove('damage-flash');
+                        }, 500);
+
+                        if (this.gameState.lives > 0) {
+                            this.resetBall();
+                            this.gameState.resetCombo();
+                        }
+                    }
+                }
+            }
+        }
+
         this.bricks.updateBrickPositions();
 
         // Advance Mechanism
@@ -212,55 +323,6 @@ export class Game {
             this.gameOver();
         }
 
-        if (this.ball.y + this.ball.dy > this.height - BALL_RADIUS) {
-            // Check paddle
-            if (this.ball.x > this.paddle.x && this.ball.x < this.paddle.x + this.paddle.width) {
-                // Hit paddle
-                this.gameState.resetCombo();
-                let hitPoint = this.ball.x - (this.paddle.x + this.paddle.width / 2);
-                hitPoint = hitPoint / (this.paddle.width / 2);
-
-                // 1. Base ricochet from where it hit the paddle
-                let newDx = hitPoint * 6;
-
-                // 2. Add paddle momentum (slice/push)
-                newDx += this.paddle.dx * 0.25;
-
-                // 3. Keep vertical velocity negative (bouncing up)
-                let newDy = -Math.abs(this.ball.dy);
-
-                // 4. Normalize speed to feel slick
-                const currentSpeed = Math.sqrt(newDx * newDx + newDy * newDy);
-                const targetSpeed = this.ball.speed || (Math.sqrt(4 * 4 + 4 * 4) * this.ball.launchSpeedMultiplier);
-
-                this.ball.dx = (newDx / currentSpeed) * targetSpeed;
-                this.ball.dy = (newDy / currentSpeed) * targetSpeed;
-
-                // 5. Prevent shallow angles
-                const minVy = targetSpeed * 0.25;
-                if (Math.abs(this.ball.dy) < minVy) {
-                    this.ball.dy = -minVy;
-                    const signDx = this.ball.dx > 0 ? 1 : -1;
-                    this.ball.dx = signDx * Math.sqrt(targetSpeed * targetSpeed - minVy * minVy);
-                }
-
-                // 6. Sticking Prevention
-                this.ball.y = this.paddle.getY() - BALL_RADIUS - 1;
-            } else {
-                // Hit floor
-                this.gameState.loseLife();
-                this.canvas.classList.add('damage-flash');
-                setTimeout(() => {
-                    this.canvas.classList.remove('damage-flash');
-                }, 500);
-
-                if (this.gameState.lives > 0) {
-                    this.resetBall();
-                    this.gameState.resetCombo();
-                }
-            }
-        }
-
         // Update Flash Timer
         if (this.rainbowFlashTimer > 0) {
             const glassOverlay = document.querySelector('.glass-overlay');
@@ -285,12 +347,16 @@ export class Game {
         this.bricks.draw(this.ctx);
         this.particles.forEach(p => p.draw(this.ctx));
         this.floatingTexts.forEach(ft => ft.draw(this.ctx));
-        this.ball.drawTrajectory(this.ctx, this.bricks);
-        this.ball.draw(this.ctx);
+        
+        this.balls.forEach(ball => {
+            ball.drawTrajectory(this.ctx, this.bricks);
+            ball.draw(this.ctx);
+        });
+        
         this.paddle.draw(this.ctx);
 
         this.uiManager.drawScoreInfo(this.ctx, this.width);
-        this.uiManager.updateMobileControlsUI(this.ball.onPaddle);
+        this.uiManager.updateMobileControlsUI(this.balls.length > 0 && this.balls[0].onPaddle);
     }
 
     loop() {
