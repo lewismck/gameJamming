@@ -220,8 +220,32 @@ export class Game {
                 let hitPoint = this.ball.x - (this.paddle.x + this.paddle.width / 2);
                 hitPoint = hitPoint / (this.paddle.width / 2);
 
-                this.ball.dx = hitPoint * 6;
-                this.ball.dy = -this.ball.dy;
+                // 1. Base ricochet from where it hit the paddle
+                let newDx = hitPoint * 6;
+
+                // 2. Add paddle momentum (slice/push)
+                newDx += this.paddle.dx * 0.25;
+
+                // 3. Keep vertical velocity negative (bouncing up)
+                let newDy = -Math.abs(this.ball.dy);
+
+                // 4. Normalize speed to feel slick
+                const currentSpeed = Math.sqrt(newDx * newDx + newDy * newDy);
+                const targetSpeed = this.ball.speed || (Math.sqrt(4 * 4 + 4 * 4) * this.ball.launchSpeedMultiplier);
+
+                this.ball.dx = (newDx / currentSpeed) * targetSpeed;
+                this.ball.dy = (newDy / currentSpeed) * targetSpeed;
+
+                // 5. Prevent shallow angles
+                const minVy = targetSpeed * 0.25;
+                if (Math.abs(this.ball.dy) < minVy) {
+                    this.ball.dy = -minVy;
+                    const signDx = this.ball.dx > 0 ? 1 : -1;
+                    this.ball.dx = signDx * Math.sqrt(targetSpeed * targetSpeed - minVy * minVy);
+                }
+
+                // 6. Sticking Prevention
+                this.ball.y = this.paddle.getY() - BALL_RADIUS - 1;
             } else {
                 // Hit floor
                 this.gameState.loseLife();

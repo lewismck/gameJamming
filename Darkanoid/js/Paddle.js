@@ -6,6 +6,7 @@ export class Paddle {
         this.width = PADDLE_WIDTH;
         this.height = PADDLE_HEIGHT;
         this.x = (this.canvas.width - this.width) / 2;
+        this.dx = 0;
     }
 
     setWidth(newWidth) {
@@ -14,9 +15,12 @@ export class Paddle {
 
     reset() {
         this.x = (this.canvas.width - this.width) / 2;
+        this.dx = 0;
     }
 
     update(input) {
+        const oldX = this.x;
+
         // Pointer/Touch movement (Absolute)
         if (input.pointerX !== null) {
             this.x = input.pointerX - this.width / 2;
@@ -33,6 +37,8 @@ export class Paddle {
         // Clamp
         if (this.x < 0) this.x = 0;
         if (this.x + this.width > this.canvas.width) this.x = this.canvas.width - this.width;
+
+        this.dx = this.x - oldX;
     }
 
     draw(ctx) {
