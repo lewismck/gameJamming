@@ -6,9 +6,10 @@ export class UIManager {
         // UI Elements
         this.startMenu = document.getElementById('start-menu');
         this.gameOverScreen = document.getElementById('game-over-screen');
-        this.finalScoreElement = document.getElementById('final-score');
+        this.finalStatsElement = document.getElementById('final-stats');
         this.startButton = document.getElementById('start-button');
         this.restartButton = document.getElementById('restart-button');
+        this.mainMenuButton = document.getElementById('main-menu-button');
         this.toggleTouchStart = document.getElementById('toggle-touch-start');
         this.toggleTouchOver = document.getElementById('toggle-touch-over');
         this.difficultyButtons = document.querySelectorAll('.difficulty-btn');
@@ -25,6 +26,9 @@ export class UIManager {
     _setupEvents(setDifficultyCallback, startGameCallback, launchBallCallback) {
         this.startButton.addEventListener('click', startGameCallback);
         this.restartButton.addEventListener('click', startGameCallback);
+        this.mainMenuButton.addEventListener('click', () => {
+            this.gameState.setGameState('MENU');
+        });
 
         this.difficultyButtons.forEach(btn => {
             btn.addEventListener('click', () => {
@@ -59,7 +63,20 @@ export class UIManager {
                 this.gameOverScreen.style.display = 'none';
             } else if (state === 'GAMEOVER') {
                 this.startMenu.style.display = 'none';
-                this.finalScoreElement.innerHTML = `<div>Final Score: ${this.gameState.score}</div> <div>Final Level: ${this.gameState.level}</div> <div>Difficulty: ${this.gameState.difficulty}</div>`;
+                this.finalStatsElement.innerHTML = `
+                    <div class="stat-row score-row">
+                        <span class="stat-label">SCORE</span>
+                        <span class="stat-value highlight">${this.gameState.score}</span>
+                    </div>
+                    <div class="stat-row">
+                        <span class="stat-label">LEVEL</span>
+                        <span class="stat-value">${this.gameState.level}</span>
+                    </div>
+                    <div class="stat-row">
+                        <span class="stat-label">DIFFICULTY</span>
+                        <span class="stat-value">${this.gameState.difficulty.toUpperCase()}</span>
+                    </div>
+                `;
                 this.gameOverScreen.style.display = 'flex';
             }
             this.updateMobileControlsUI(false); // Reset/recheck mobile controls
