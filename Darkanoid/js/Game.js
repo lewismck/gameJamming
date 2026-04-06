@@ -263,9 +263,11 @@ export class Game {
 
         // Update Flash Timer
         if (this.rainbowFlashTimer > 0) {
-            this.canvas.classList.add('rainbow-border-active');
+            const glassOverlay = document.querySelector('.glass-overlay');
+            if (glassOverlay) glassOverlay.classList.add('rainbow-border-active');
             setTimeout(() => {
-                this.canvas.classList.remove('rainbow-border-active');
+                const el = document.querySelector('.glass-overlay');
+                if (el) el.classList.remove('rainbow-border-active');
             }, this.rainbowFlashTimer);
             this.rainbowFlashTimer = 0;
         }
