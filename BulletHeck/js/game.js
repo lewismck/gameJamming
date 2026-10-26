@@ -952,14 +952,14 @@ export function registerDefaultGalleryItems() {
         const b = new Bullet(cx - 4, cy - 4, 0, -1, true, '#22D3EE', 8, 7, 'rect');
         b.draw(ctx);
     });
-    registerGalleryItem('Bullet: Shard/Orb/Star', (ctx, cx, cy, t) => {
+    registerGalleryItem('Bullet: Shard/Saw/Star', (ctx, cx, cy, t) => {
         const shard = new Bullet(cx - 26, cy - 5, 0, 1, false, '#FCA5A5', 10, 3, 'rect');
         shard.angle = t * 0.1;
         shard.draw(ctx);
 
-        const heavyOrb = new Bullet(cx - 8, cy - 8, 0, 1, false, '#F87171', 16, 3, 'circle');
-        heavyOrb.angle = t * 0.08;
-        heavyOrb.draw(ctx);
+        const heavySaw = new Bullet(cx - 8, cy - 8, 0, 1, false, '#F87171', 16, 3, 'circle');
+        heavySaw.angle = t * 0.08;
+        heavySaw.draw(ctx);
 
         const bossStar = new Bullet(cx + 14, cy - 10, 0, 1, false, '#FACC15', 20, 3, 'circle');
         bossStar.angle = -t * 0.06;

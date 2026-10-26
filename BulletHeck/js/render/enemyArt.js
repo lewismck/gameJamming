@@ -499,32 +499,67 @@ function getEnemyShardSprite(color = '#FF8A3D', size = 10) {
     });
 }
 
-function getEnemyHeavyOrbSprite(size = 16) {
-    const dim = Math.max(26, size * 2);
-    return getSprite(`enemy-bullet-heavy-${size}`, dim, dim, (g) => {
+function getEnemyHeavySawSprite(size = 16) {
+    const dim = Math.max(28, size * 2.2);
+    return getSprite(`enemy-bullet-heavy-saw-${size}`, dim, dim, (g) => {
         const c = dim / 2;
-        const r = size * 0.5;
+        const outerR = size * 0.68;
+        const midR = size * 0.42;
+        const innerR = size * 0.25;
+        const blades = 4;
 
-        // Outer danger warning ring (2 damage!)
-        g.strokeStyle = PALETTE.laserYellow;
-        g.lineWidth = 1.8;
-        g.beginPath();
-        g.arc(c, c, r + 3.5, 0, Math.PI * 2);
-        g.stroke();
+        // Warm danger glow
+        const glow = g.createRadialGradient(c, c, 1, c, c, dim * 0.48);
+        glow.addColorStop(0, 'rgba(255, 51, 85, 0.55)');
+        glow.addColorStop(1, 'rgba(11, 6, 32, 0)');
+        g.fillStyle = glow;
+        g.fillRect(0, 0, dim, dim);
 
-        // Dark outline + danger red body
+        // Hooked 4-blade serrated buzzsaw / shuriken (unmistakably sharp, never confused with round power-ups)
         g.fillStyle = PALETTE.dangerRed;
         g.strokeStyle = PALETTE.outline;
         g.lineWidth = 2;
         g.beginPath();
-        g.arc(c, c, r, 0, Math.PI * 2);
+        for (let i = 0; i < blades; i++) {
+            const baseAng = (i * Math.PI * 2) / blades;
+            const tipAng = baseAng + 0.22;
+            const notchAng = baseAng + (Math.PI / blades);
+            const nextBase = ((i + 1) * Math.PI * 2) / blades;
+
+            const x0 = c + Math.cos(baseAng) * midR;
+            const y0 = c + Math.sin(baseAng) * midR;
+            const xTip = c + Math.cos(tipAng) * outerR;
+            const yTip = c + Math.sin(tipAng) * outerR;
+            const xNotch = c + Math.cos(notchAng) * innerR;
+            const yNotch = c + Math.sin(notchAng) * innerR;
+            const xNext = c + Math.cos(nextBase) * midR;
+            const yNext = c + Math.sin(nextBase) * midR;
+
+            if (i === 0) g.moveTo(x0, y0);
+            g.lineTo(xTip, yTip);
+            g.lineTo(xNotch, yNotch);
+            g.lineTo(xNext, yNext);
+        }
+        g.closePath();
         g.fill();
         g.stroke();
 
-        // White-hot center
+        // Laser-yellow blade edge highlights
+        g.strokeStyle = PALETTE.laserYellow;
+        g.lineWidth = 1.4;
+        for (let i = 0; i < blades; i++) {
+            const baseAng = (i * Math.PI * 2) / blades;
+            const tipAng = baseAng + 0.22;
+            g.beginPath();
+            g.moveTo(c + Math.cos(baseAng) * midR, c + Math.sin(baseAng) * midR);
+            g.lineTo(c + Math.cos(tipAng) * (outerR - 1), c + Math.sin(tipAng) * (outerR - 1));
+            g.stroke();
+        }
+
+        // White-hot center core
         g.fillStyle = PALETTE.starWhite;
         g.beginPath();
-        g.arc(c, c, r * 0.45, 0, Math.PI * 2);
+        g.arc(c, c, innerR * 0.75, 0, Math.PI * 2);
         g.fill();
     });
 }
@@ -573,9 +608,8 @@ export function drawEnemyBullet(context, bullet) {
         const sprite = getEnemyBossStarSprite(bullet.width);
         drawSprite(context, sprite, centerX, centerY, bullet.angle);
     } else if (bullet.shape === 'circle') {
-        const sprite = getEnemyHeavyOrbSprite(bullet.width);
-        const pulse = 1 + Math.sin(bullet.angle * 4) * 0.1;
-        drawSprite(context, sprite, centerX, centerY, bullet.angle, pulse, pulse);
+        const sprite = getEnemyHeavySawSprite(bullet.width);
+        drawSprite(context, sprite, centerX, centerY, bullet.angle * 1.8);
     } else {
         const sprite = getEnemyShardSprite(bullet.color, bullet.width || 10);
         drawSprite(context, sprite, centerX, centerY, bullet.angle);
@@ -583,81 +617,82 @@ export function drawEnemyBullet(context, bullet) {
 }
 
 // ---------------------------------------------------------------------------
-// Arcade Pickup Capsules (PowerUps)
+// Arcade Pickup Capsules (PowerUps — enlarged visual size for mobile clarity)
 // ---------------------------------------------------------------------------
 function getPowerUpCapsuleSprite(type, color) {
-    return getSprite(`powerup-capsule-${type}-${color}`, 32, 32, (g) => {
-        const cx = 16;
-        const cy = 16;
+    const dim = 42;
+    return getSprite(`powerup-capsule-lg-${type}-${color}`, dim, dim, (g) => {
+        const cx = dim / 2;
+        const cy = dim / 2;
 
         // Baked radial glow
-        const glow = g.createRadialGradient(cx, cy, 2, cx, cy, 15);
+        const glow = g.createRadialGradient(cx, cy, 3, cx, cy, 20);
         glow.addColorStop(0, color);
         glow.addColorStop(1, 'rgba(11, 6, 32, 0)');
         g.fillStyle = glow;
-        g.fillRect(0, 0, 32, 32);
+        g.fillRect(0, 0, dim, dim);
 
-        // Rounded arcade capsule frame with 2px dark outline
+        // Rounded arcade capsule frame with 2.5px dark outline (radius 14px -> 28px visual diameter)
         g.fillStyle = '#160F29';
         g.strokeStyle = PALETTE.outline;
-        g.lineWidth = 2.5;
+        g.lineWidth = 3;
         g.beginPath();
-        g.arc(cx, cy, 10.5, 0, Math.PI * 2);
+        g.arc(cx, cy, 14, 0, Math.PI * 2);
         g.fill();
         g.stroke();
 
         // Coloured neon inner rim
         g.strokeStyle = color;
-        g.lineWidth = 2;
+        g.lineWidth = 2.4;
         g.beginPath();
-        g.arc(cx, cy, 9, 0, Math.PI * 2);
+        g.arc(cx, cy, 12, 0, Math.PI * 2);
         g.stroke();
 
-        // Emblem inside capsule
+        // Bold emblem inside capsule
         g.fillStyle = color;
         if (type === 'curtainShot') {
             // 4-point star
             g.beginPath();
-            g.moveTo(cx, cy - 6);
-            g.lineTo(cx + 2.2, cy - 2.2);
-            g.lineTo(cx + 6, cy);
-            g.lineTo(cx + 2.2, cy + 2.2);
-            g.lineTo(cx, cy + 6);
-            g.lineTo(cx - 2.2, cy + 2.2);
-            g.lineTo(cx - 6, cy);
-            g.lineTo(cx - 2.2, cy - 2.2);
+            g.moveTo(cx, cy - 8.5);
+            g.lineTo(cx + 3, cy - 3);
+            g.lineTo(cx + 8.5, cy);
+            g.lineTo(cx + 3, cy + 3);
+            g.lineTo(cx, cy + 8.5);
+            g.lineTo(cx - 3, cy + 3);
+            g.lineTo(cx - 8.5, cy);
+            g.lineTo(cx - 3, cy - 3);
             g.closePath();
             g.fill();
         } else if (type === 'healthBoost') {
-            // Bold arcade cross / heart emblem
-            g.fillRect(cx - 2, cy - 5.5, 4, 11);
-            g.fillRect(cx - 5.5, cy - 2, 11, 4);
+            // Bold arcade cross emblem
+            g.fillRect(cx - 2.6, cy - 7.5, 5.2, 15);
+            g.fillRect(cx - 7.5, cy - 2.6, 15, 5.2);
         } else if (type === 'shield') {
             // Hex shield crest
             g.strokeStyle = PALETTE.starWhite;
-            g.lineWidth = 1.8;
+            g.lineWidth = 2;
             g.beginPath();
-            g.moveTo(cx, cy - 5.5);
-            g.lineTo(cx + 5, cy - 2.5);
-            g.lineTo(cx + 4, cy + 4);
-            g.lineTo(cx, cy + 6);
-            g.lineTo(cx - 4, cy + 4);
-            g.lineTo(cx - 5, cy - 2.5);
+            g.moveTo(cx, cy - 7.5);
+            g.lineTo(cx + 6.8, cy - 3.5);
+            g.lineTo(cx + 5.5, cy + 5.2);
+            g.lineTo(cx, cy + 8);
+            g.lineTo(cx - 5.5, cy + 5.2);
+            g.lineTo(cx - 6.8, cy - 3.5);
             g.closePath();
             g.fill();
             g.stroke();
         } else if (type === 'beamWeapon') {
             // Focused laser lance icon
-            g.fillRect(cx - 1.8, cy - 6, 3.6, 12);
+            g.fillRect(cx - 2.5, cy - 8, 5, 16);
             g.fillStyle = PALETTE.starWhite;
             g.beginPath();
-            g.arc(cx, cy - 4, 2.2, 0, Math.PI * 2);
+            g.arc(cx, cy - 5.2, 3, 0, Math.PI * 2);
             g.fill();
         }
 
         // Specular top-left glint
         g.fillStyle = PALETTE.starWhite;
-        g.fillRect(cx - 6, cy - 6, 2, 2);
+        g.fillRect(cx - 8, cy - 8, 2.5, 2.5);
     });
 }
 

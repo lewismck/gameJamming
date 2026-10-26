@@ -92,6 +92,8 @@ describe('Enemies, Bosses, Enemy Bullets & Power-Up Art (Step 4)', () => {
 
         ['curtainShot', 'healthBoost', 'shield', 'beamWeapon'].forEach(type => {
             const p = new PowerUp(80, 80, type);
+            expect(p.width).toBe(20);
+            expect(p.height).toBe(20);
             p.update();
             expect(() => p.draw(ctx)).not.toThrow();
         });
