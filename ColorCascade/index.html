@@ -1,0 +1,63 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no">
+    <title>Color Cascade</title>
+    <link rel="stylesheet" href="style.css">
+    <link href="https://fonts.googleapis.com/css2?family=Orbitron:wght@400;700&family=Roboto:wght@400;700&display=swap" rel="stylesheet">
+</head>
+<body>
+    <div class="game-container">
+        <header>
+            <h1>Color Cascade</h1>
+        </header>
+        
+        <div class="main-content">
+            <div class="game-board-container">
+                <canvas id="gameCanvas" width="300" height="600"></canvas>
+                <div id="gameOverScreen" class="overlay hidden">
+                    <h2>Game Over</h2>
+                    <p>Final Score: <span id="finalScore">0</span></p>
+                    <button id="restartBtn">Play Again</button>
+                </div>
+            </div>
+
+            <aside class="sidebar">
+                <div class="panel score-panel">
+                    <h2>Score</h2>
+                    <div id="score">0</div>
+                </div>
+
+                <div class="panel next-piece-panel">
+                    <h2>Next</h2>
+                    <canvas id="nextCanvas" width="90" height="90"></canvas>
+                </div>
+
+                <div class="panel controls-panel">
+                    <h2>Controls</h2>
+                    <ul>
+                        <li><span>&larr; &rarr;</span> Move</li>
+                        <li><span>&darr;</span> Soft Drop</li>
+                        <li><span>&uarr;</span> Hard Drop</li>
+                        <li><span>Space / Z</span> Cycle Colors</li>
+                    </ul>
+                    <div class="mobile-controls">
+                        <button id="btnLeft" class="control-btn">&larr;</button>
+                        <button id="btnCycle" class="control-btn">⟳</button>
+                        <button id="btnRight" class="control-btn">&rarr;</button>
+                        <button id="btnDrop" class="control-btn">⤓</button>
+                    </div>
+                </div>
+
+                <div class="panel inspiration-panel hidden" id="inspirationPanel">
+                    <h2 id="flagName">Flag Unlocked!</h2>
+                    <p id="flagFact">Fact goes here.</p>
+                </div>
+            </aside>
+        </div>
+    </div>
+
+    <script src="game.js" type="module"></script>
+</body>
+</html>
