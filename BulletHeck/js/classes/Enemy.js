@@ -9,6 +9,8 @@ import {
 } from '../constants.js';
 import { statsManager } from '../stats.js';
 import { emit } from '../events.js';
+import { drawEnemyCharacter } from '../render/enemyArt.js';
+import { drawBossCharacter } from '../render/bossArt.js';
 import {
     difficultyTimer, player, enemyBullets, consecutiveKills, setConsecutiveKills,
     currentScoreMultiplier, setCurrentScoreMultiplier,
@@ -98,6 +100,7 @@ export class Enemy extends GameObject {
         }
 
         this.health = enemyHealth;
+        this.maxHealth = enemyHealth;
         this.shootTimer = Math.random() * shootInterval + shootInterval / 2;
         this.shootInterval = shootInterval;
         this.age = 0;
@@ -111,6 +114,8 @@ export class Enemy extends GameObject {
         // Visual enhancements
         this.pulseTimer = Math.random() * 100;
         this.glowColor = color; // Use base color for glow
+        this.squashTimer = 0;
+        this.bossVariant = type === 'boss' ? (statsManager.currentStats.bossesKilled % 3) : 0;
     }
     update() {
         this.age++;
@@ -148,6 +153,9 @@ export class Enemy extends GameObject {
             if (this.hitFlashTimer === 0) {
                 this.color = this.originalColor;
             }
+        }
+        if (this.squashTimer > 0) {
+            this.squashTimer--;
         }
     }
     shoot() {
@@ -202,6 +210,7 @@ export class Enemy extends GameObject {
         this.health -= amount;
         this.color = 'white';
         this.hitFlashTimer = enemyHitFlashDuration;
+        this.squashTimer = 8;
         emit('enemy:hit', { enemy: this });
 
         if (this.health <= 0) {
@@ -266,83 +275,10 @@ export class Enemy extends GameObject {
     }
     draw(context) {
         if (!this.active) return;
-
-        context.save();
-
-        // Global Glow
-        context.shadowBlur = 5;
-        context.shadowColor = this.glowColor;
-
-        context.fillStyle = this.color;
-
-        const centerX = this.x + this.width / 2;
-        const centerY = this.y + this.height / 2;
-
         if (this.type === 'boss') {
-            context.translate(centerX, centerY);
-            // Main body
-            context.beginPath();
-            context.arc(0, 0, this.width / 2, 0, Math.PI * 2);
-            context.fill();
-
-            // Rotating inner detail
-            context.rotate(this.rotationAngle);
-            context.fillStyle = '#8B0000'; // Darker red for detail
-            context.beginPath();
-            context.arc(0, 0, this.width / 3, 0, Math.PI * 2);
-            context.fill();
-
-            // Counter-rotating ring
-            context.save();
-            context.rotate(-this.rotationAngle * 2);
-            context.strokeStyle = '#FCA5A5';
-            context.lineWidth = 2;
-            context.setLineDash([5, 5]);
-            context.beginPath();
-            context.arc(0, 0, this.width / 2.5, 0, Math.PI * 2);
-            context.stroke();
-            context.restore();
-
-            // More rotating details
-            for (let i = 0; i < 4; i++) {
-                context.rotate(Math.PI / 2);
-                context.fillRect(-this.width / 8, -this.width / 8, this.width / 4, this.width / 4);
-            }
-
-        } else if (this.shape === 'triangle') {
-            context.beginPath();
-            context.moveTo(this.x + this.width / 2, this.y);
-            context.lineTo(this.x + this.width, this.y + this.height);
-            context.lineTo(this.x, this.y + this.height);
-            context.closePath();
-            context.fill();
+            drawBossCharacter(context, this, player, this.bossVariant || 0);
         } else {
-            context.fillRect(this.x, this.y, this.width, this.height);
+            drawEnemyCharacter(context, this, player);
         }
-
-        // Inner Details
-        if (this.hitFlashTimer === 0 && this.type !== 'boss') {
-            if (this.type === 'heavy') {
-                // Pulsing Core
-                const pulseScale = 1 + Math.sin(this.pulseTimer * 0.1) * 0.2;
-                const coreSize = this.width * 0.2 * pulseScale;
-
-                context.fillStyle = '#7E22CE';
-                context.beginPath();
-                context.arc(centerX, centerY, coreSize / 2, 0, Math.PI * 2);
-                context.fill();
-            } else { // Default
-                // Scanning Eye
-                const eyeOffset = Math.sin(this.pulseTimer * 0.1) * (this.width * 0.2);
-                const eyeSize = this.width * 0.2;
-
-                context.fillStyle = '#EC4899';
-                context.beginPath();
-                context.arc(centerX + eyeOffset, centerY, eyeSize / 2, 0, Math.PI * 2);
-                context.fill();
-            }
-        }
-
-        context.restore();
     }
 }

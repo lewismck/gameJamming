@@ -899,39 +899,71 @@ export function registerDefaultGalleryItems() {
         p.invincibilityTimer = 8; // triggers white silhouette flash
         p.draw(ctx);
     });
-    registerGalleryItem('Enemy: Square', (ctx, cx, cy, t) => {
+    registerGalleryItem('Enemy: Cubert', (ctx, cx, cy, t) => {
         const e = new Enemy(cx - 20, cy - 20, 'default', 'square');
+        e.width = 42;
+        e.height = 42;
         e.pulseTimer = t;
+        e.shootTimer = (t % 90 < 18) ? 10 : 50; // periodic telegraph preview
         e.draw(ctx);
     });
-    registerGalleryItem('Enemy: Triangle', (ctx, cx, cy, t) => {
+    registerGalleryItem('Enemy: Squiddo', (ctx, cx, cy, t) => {
         const e = new Enemy(cx - 20, cy - 20, 'default', 'triangle');
+        e.width = 42;
+        e.height = 42;
         e.pulseTimer = t;
         e.draw(ctx);
     });
-    registerGalleryItem('Enemy: Oblong', (ctx, cx, cy, t) => {
-        const e = new Enemy(cx - 25, cy - 15, 'default', 'oblongRectangle');
+    registerGalleryItem('Enemy: Saucy', (ctx, cx, cy, t) => {
+        const e = new Enemy(cx - 28, cy - 16, 'default', 'oblongRectangle');
+        e.width = 56;
+        e.height = 32;
         e.pulseTimer = t;
         e.draw(ctx);
     });
-    registerGalleryItem('Enemy: Heavy', (ctx, cx, cy, t) => {
+    registerGalleryItem('Enemy: Wormo', (ctx, cx, cy, t) => {
+        const e = new Enemy(cx - 16, cy - 28, 'default', 'oblongRectangle');
+        e.width = 32;
+        e.height = 56;
+        e.pulseTimer = t;
+        e.draw(ctx);
+    });
+    registerGalleryItem('Heavy: Bruiser', (ctx, cx, cy, t) => {
         const e = new Enemy(cx - 24, cy - 24, 'heavy', 'square');
+        e.width = 48;
+        e.height = 48;
+        e.maxHealth = 9;
+        e.health = (t % 120 < 40) ? 9 : ((t % 120 < 80) ? 5 : 2); // cycles 3 damage states
         e.pulseTimer = t;
         e.draw(ctx);
     });
-    registerGalleryItem('Boss', (ctx, cx, cy, t) => {
-        const b = new Enemy(cx - 40, cy - 40, 'boss');
-        b.rotationAngle = t * 0.02;
-        b.draw(ctx);
+    ['RIDLEE', 'RAD MAXX', 'DISCO INFERNO'].forEach((bName, vIdx) => {
+        registerGalleryItem(`Boss: ${bName}`, (ctx, cx, cy, t) => {
+            const b = new Enemy(cx - 32, cy - 32, 'boss');
+            b.width = 64;
+            b.height = 64;
+            b.bossVariant = vIdx;
+            b.rotationAngle = t * 0.02;
+            b.shootTimer = (t % 100 < 20) ? 12 : 60;
+            b.draw(ctx);
+        });
     });
     registerGalleryItem('Bullet: Player', (ctx, cx, cy) => {
         const b = new Bullet(cx - 4, cy - 4, 0, -1, true, '#22D3EE', 8, 7, 'rect');
         b.draw(ctx);
     });
-    registerGalleryItem('Bullet: Enemy', (ctx, cx, cy, t) => {
-        const b = new Bullet(cx - 5, cy - 5, 0, 1, false, '#FCA5A5', 10, 3, 'rect');
-        b.angle = t * 0.1;
-        b.draw(ctx);
+    registerGalleryItem('Bullet: Shard/Orb/Star', (ctx, cx, cy, t) => {
+        const shard = new Bullet(cx - 26, cy - 5, 0, 1, false, '#FCA5A5', 10, 3, 'rect');
+        shard.angle = t * 0.1;
+        shard.draw(ctx);
+
+        const heavyOrb = new Bullet(cx - 8, cy - 8, 0, 1, false, '#F87171', 16, 3, 'circle');
+        heavyOrb.angle = t * 0.08;
+        heavyOrb.draw(ctx);
+
+        const bossStar = new Bullet(cx + 14, cy - 10, 0, 1, false, '#FACC15', 20, 3, 'circle');
+        bossStar.angle = -t * 0.06;
+        bossStar.draw(ctx);
     });
     ['curtainShot', 'healthBoost', 'shield', 'beamWeapon'].forEach(type => {
         registerGalleryItem(`PowerUp: ${type}`, (ctx, cx, cy, t) => {

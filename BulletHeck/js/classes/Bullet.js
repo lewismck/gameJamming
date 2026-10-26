@@ -2,6 +2,7 @@ import { GameObject } from './GameObject.js';
 import { gameCanvasWidth, gameCanvasHeight, baseEnemyBulletSpeed, maxEnemyBulletSpeed } from '../constants.js';
 import { difficultyTimer } from '../game.js';
 import { drawPlayerBullet } from '../render/playerArt.js';
+import { drawEnemyBullet } from '../render/enemyArt.js';
 
 export class Bullet extends GameObject {
     constructor(x, y, dx, dy, isPlayerBullet = false, color = null, size = null, speed = null, shape = 'rect') {
@@ -43,21 +44,7 @@ export class Bullet extends GameObject {
         drawPlayerBullet(context, this);
     }
     drawEnemy(context) {
-        context.save();
-        const centerX = this.x + (this.shape === 'circle' ? this.radius : this.width / 2);
-        const centerY = this.y + (this.shape === 'circle' ? this.radius : this.height / 2);
-        context.translate(centerX, centerY);
-        context.rotate(this.angle);
-
-        context.fillStyle = this.color;
-        if (this.shape === 'circle') {
-            context.beginPath();
-            context.arc(0, 0, this.radius, 0, Math.PI * 2);
-            context.fill();
-        } else {
-            context.fillRect(-this.width / 2, -this.height / 2, this.width, this.height);
-        }
-        context.restore();
+        drawEnemyBullet(context, this);
     }
     draw(context) {
         if (!this.active) return;
