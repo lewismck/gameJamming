@@ -26,9 +26,10 @@ import { Star } from './classes/Star.js';
 import { Planet } from './classes/Planet.js';
 import { Particle } from './classes/Particle.js';
 import { statsManager } from './stats.js';
-import { emit } from './events.js';
+import { on, emit } from './events.js';
 import { debugFlags, drawFpsOverlay, registerGalleryItem } from './debug.js';
 import { renderScale, clearSpriteCache } from './render/spriteCache.js';
+import { BackgroundManager, SECTOR_NAMES } from './render/background/BackgroundManager.js';
 import { 
     keys, showTouchControls, updateToggleTouchButtonText,
     processTouchInput, drawTouchControlsOnTheirCanvas,
@@ -125,6 +126,11 @@ export let bossActive = false;
 export let canSpawnBoss = true;
 // Initialized in initGame or here from constants.
 export let currentBossSpawnDifficultyThreshold = bossSpawnDifficultyThreshold;
+export const background = new BackgroundManager();
+
+on('boss:killed', () => {
+    background.nextSector(true);
+});
 
 export function setNextPrideBulletColorIndex(value) { nextPrideBulletColorIndex = value; }
 export function setNextThrusterColorIndex(value) { nextThrusterColorIndex = value; }
@@ -198,6 +204,7 @@ export function initGame() {
     bossActive = false;
     canSpawnBoss = true;
     currentBossSpawnDifficultyThreshold = 3600;
+    background.reset();
 
     statsManager.resetCurrentStats(); // Reset stats for new game
 
@@ -534,6 +541,7 @@ function handleCollisions() {
 }
 
 function updateGameObjects() {
+    background.update(1);
     if (player && (player.active || player.isExploding)) player.update();
 
     [stars, planets, playerBullets, enemyBullets, enemies, particles, powerUps].forEach(arr => {
@@ -552,8 +560,7 @@ function updateGameObjects() {
 }
 
 function drawGameElements() {
-    ctxGame.fillStyle = '#080E1B';
-    ctxGame.fillRect(0, 0, gameCanvasWidth, gameCanvasHeight);
+    background.draw(ctxGame, gameCanvasWidth, gameCanvasHeight);
 
     stars.forEach(star => star.draw(ctxGame));
     planets.forEach(planet => planet.draw(ctxGame));
@@ -593,17 +600,6 @@ function gameLoop() {
         }
         setGameRunning(false);
         return;
-    }
-
-    starSpawnTimer++;
-    if (starSpawnTimer >= starSpawnInterval) {
-        spawnStar();
-        starSpawnTimer = 0;
-    }
-    planetSpawnTimer++;
-    if (planetSpawnTimer >= planetSpawnInterval) {
-        spawnPlanet();
-        planetSpawnTimer = 0;
     }
 
     randomShieldSpawnTimer++;
@@ -687,6 +683,7 @@ export function resizeCanvas() {
     }
 
     setGameCanvasDimensions(newGameCanvasWidth, newGameCanvasHeight);
+    background.resize(newGameCanvasWidth, newGameCanvasHeight);
 
     gameCanvas.width = Math.round(newGameCanvasWidth * dpr);
     gameCanvas.height = Math.round(newGameCanvasHeight * dpr);
@@ -914,6 +911,29 @@ export function registerDefaultGalleryItems() {
             p.x = cx - p.width / 2;
             p.y = cy - p.height / 2;
             p.draw(ctx);
+        });
+    });
+    const previewManagers = SECTOR_NAMES.map((_, idx) => {
+        const bm = new BackgroundManager(1337);
+        bm.setSector(idx, false);
+        return bm;
+    });
+    SECTOR_NAMES.forEach((name, idx) => {
+        registerGalleryItem(`BG ${idx}: ${name}`, (ctx, cx, cy) => {
+            const bm = previewManagers[idx];
+            bm.update(1);
+            const pw = 96;
+            const ph = 64;
+            ctx.save();
+            ctx.translate(cx - pw / 2, cy - ph / 2);
+            ctx.beginPath();
+            ctx.rect(0, 0, pw, ph);
+            ctx.clip();
+            bm.draw(ctx, pw, ph);
+            ctx.strokeStyle = '#22F0FF';
+            ctx.lineWidth = 1;
+            ctx.strokeRect(0, 0, pw, ph);
+            ctx.restore();
         });
     });
 }
