@@ -1,6 +1,7 @@
 import { GameObject } from './GameObject.js';
 import { gameCanvasWidth, gameCanvasHeight, baseEnemyBulletSpeed, maxEnemyBulletSpeed } from '../constants.js';
 import { difficultyTimer } from '../game.js';
+import { drawPlayerBullet } from '../render/playerArt.js';
 
 export class Bullet extends GameObject {
     constructor(x, y, dx, dy, isPlayerBullet = false, color = null, size = null, speed = null, shape = 'rect') {
@@ -39,32 +40,7 @@ export class Bullet extends GameObject {
         }
     }
     drawPlayer(context) {
-        context.save();
-        const centerX = this.x + (this.shape === 'circle' ? this.radius : this.width / 2);
-        const centerY = this.y + (this.shape === 'circle' ? this.radius : this.height / 2);
-        context.translate(centerX, centerY);
-        context.rotate(this.angle);
-
-        // Glow Effect
-        context.shadowBlur = 10;
-        context.shadowColor = this.color;
-
-        context.fillStyle = this.color;
-        if (this.shape === 'circle') {
-            context.beginPath();
-            context.arc(0, 0, this.radius, 0, Math.PI * 2);
-            context.fill();
-        } else {
-            // Main body - centered at (0,0)
-            context.fillRect(-this.width / 2, -this.height / 2, this.width, this.height);
-
-            // White Core for "Energy" look
-            context.fillStyle = 'white';
-            context.shadowBlur = 0; // No shadow for core
-            const coreMargin = 2;
-            context.fillRect(-this.width / 2 + coreMargin, -this.height / 2 + coreMargin, this.width - coreMargin * 2, this.height - coreMargin * 2);
-        }
-        context.restore();
+        drawPlayerBullet(context, this);
     }
     drawEnemy(context) {
         context.save();

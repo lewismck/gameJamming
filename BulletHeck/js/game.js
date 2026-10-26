@@ -865,8 +865,38 @@ export function drawInstructionIcons() {
 }
 
 export function registerDefaultGalleryItems() {
-    registerGalleryItem('Player', (ctx, cx, cy) => {
+    registerGalleryItem('Player: Idle', (ctx, cx, cy, t) => {
         const p = new Player(cx - 15, cy - 15);
+        p.renderTick = t;
+        p.muzzleFlashTimer = (t % 20 < 4) ? 2 : 0;
+        p.draw(ctx);
+    });
+    registerGalleryItem('Player: Bank L/R', (ctx, cx, cy, t) => {
+        const p = new Player(cx - 15, cy - 15);
+        p.renderTick = t;
+        p.vx = Math.sin(t * 0.06) * 5.5;
+        p.aimAngle = -Math.PI / 2 + Math.sin(t * 0.06) * 0.5;
+        p.draw(ctx);
+    });
+    registerGalleryItem('Player: Pride+Omni', (ctx, cx, cy, t) => {
+        const p = new Player(cx - 15, cy - 15);
+        p.renderTick = t;
+        p.hasCurtainPowerUp = true;
+        p.hasOmniFire = true;
+        p.draw(ctx);
+    });
+    registerGalleryItem('Player: Shield+LowHP', (ctx, cx, cy, t) => {
+        const p = new Player(cx - 15, cy - 15);
+        p.renderTick = t;
+        p.health = 1;
+        p.hasShield = true;
+        p.shieldRadius = 28;
+        p.draw(ctx);
+    });
+    registerGalleryItem('Player: I-Frame Flash', (ctx, cx, cy, t) => {
+        const p = new Player(cx - 15, cy - 15);
+        p.renderTick = t;
+        p.invincibilityTimer = 8; // triggers white silhouette flash
         p.draw(ctx);
     });
     registerGalleryItem('Enemy: Square', (ctx, cx, cy, t) => {

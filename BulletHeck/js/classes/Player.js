@@ -9,6 +9,7 @@ import { statsManager } from '../stats.js';
 import { keys } from '../input.js';
 import { emit } from '../events.js';
 import { debugFlags } from '../debug.js';
+import { drawPlayerShip } from '../render/playerArt.js';
 import {
     playerShotTimer, setPlayerShotTimer, playerBullets, 
     currentPrideFlagColors, setCurrentPrideFlagColors,
@@ -56,6 +57,9 @@ export class Player extends GameObject {
         this.isMoving = false;
         this.invincibilityTimer = 0;
         this.invincibilityDuration = 60; // 60 frames = 1 second at 60fps
+        this.aimAngle = -Math.PI / 2;
+        this.muzzleFlashTimer = 0;
+        this.renderTick = 0;
     }
 
     move() {
@@ -101,23 +105,21 @@ export class Player extends GameObject {
 
         if (shootDirectionDx === 0 && shootDirectionDy === 0) return;
 
+        const aimAngle = Math.atan2(shootDirectionDy, shootDirectionDx);
+        this.aimAngle = aimAngle;
+
         if (this.hasBeamPowerUp) {
-            let baseAngle = Math.atan2(shootDirectionDy, shootDirectionDx);
-            if (shootDirectionDx === 0 && shootDirectionDy === 0) {
-                baseAngle = -Math.PI / 2;
-            }
             this.beamActive = true;
-            this.beamAngle = baseAngle;
+            this.beamAngle = aimAngle;
             return;
         }
+
+        this.muzzleFlashTimer = 3;
 
         if (this.hasCurtainPowerUp) {
             const bulletsInCurtain = 5;
             const angleSpread = Math.PI / 6;
-            let baseAngle = Math.atan2(shootDirectionDy, shootDirectionDx);
-            if (shootDirectionDx === 0 && shootDirectionDy === 0) {
-                baseAngle = -Math.PI / 2;
-            }
+            let baseAngle = aimAngle;
             for (let i = 0; i < bulletsInCurtain; i++) {
                 let angle = baseAngle - (angleSpread * (bulletsInCurtain - 1) / 2) + (i * angleSpread);
                 let dx = Math.cos(angle);
@@ -322,8 +324,21 @@ export class Player extends GameObject {
                 this.thrusterParticleTimer = 0;
             }
 
-
+            // At 1 HP, emit periodic smoke & warning spark particles
+            if (this.health === 1 && this.renderTick % 9 === 0) {
+                particles.push(new Particle(
+                    this.x + this.width / 2 + (Math.random() - 0.5) * 12,
+                    this.y + this.height / 2,
+                    (Math.random() - 0.5) * 1.6,
+                    -Math.random() * 1.4 - 0.3,
+                    this.renderTick % 18 === 0 ? '#FFE45E' : '#9CA3AF',
+                    Math.random() * 2 + 2,
+                    16 + Math.random() * 10
+                ));
+            }
         }
+        this.renderTick++;
+        if (this.muzzleFlashTimer > 0) this.muzzleFlashTimer--;
         if (playerShotTimer > 0) setPlayerShotTimer(playerShotTimer - 1);
         if (this.invincibilityTimer > 0) this.invincibilityTimer--;
 
@@ -346,89 +361,9 @@ export class Player extends GameObject {
 
     draw(context) {
         if (!this.active && !this.isExploding) return;
-
-        const centerX = this.x + this.width / 2;
-        const centerY = this.y + this.height / 2;
-
         if (this.hasShield) {
             setShieldPulseAngle(shieldPulseAngle + 0.05);
-            const colorIndex = Math.floor((shieldPulseAngle / (Math.PI * 2)) * PAN_COLORS.length) % PAN_COLORS.length; // Changed to PAN_COLORS
-
-            context.beginPath();
-            context.arc(centerX, centerY, this.shieldRadius, 0, Math.PI * 2);
-            context.strokeStyle = PAN_COLORS[colorIndex];
-            context.lineWidth = 3 + Math.sin(shieldPulseAngle * 2) * 1.5;
-            context.globalAlpha = 0.5 + Math.sin(shieldPulseAngle) * 0.2;
-            context.stroke();
-            context.globalAlpha = 1;
         }
-
-        context.save();
-        context.translate(centerX, centerY);
-
-        if (this.invincibilityTimer > 0 && Math.floor(this.invincibilityTimer / 5) % 2 === 0) {
-            context.globalAlpha = 0.5;
-        }
-
-        if (this.isExploding) {
-            const scale = 1 + Math.sin((this.explosionDuration - this.explosionTimer) * Math.PI / this.explosionDuration) * 0.5;
-            context.scale(scale, scale);
-            context.fillStyle = `rgba(248, 113, 113, ${Math.max(0, this.explosionTimer / this.explosionDuration)})`;
-        } else {
-            context.fillStyle = this.color;
-        }
-
-        context.beginPath();
-        context.moveTo(0, -this.height / 2);
-        context.lineTo(this.width / 2, this.height / 2);
-        context.lineTo(-this.width / 2, this.height / 2);
-        context.closePath();
-        context.fill();
-
-        if (!this.isExploding) {
-            context.fillStyle = '#A5F3FC';
-            context.beginPath();
-            context.moveTo(0, -this.height / 2 + 5);
-            context.lineTo(this.width / 4, this.height / 2 - 10);
-            context.lineTo(-this.width / 4, this.height / 2 - 10);
-            context.closePath();
-            context.fill();
-            
-            if (this.hasBeamPowerUp && this.beamActive) {
-                context.save();
-                context.rotate(this.beamAngle);
-
-                const beamLength = 2000;
-                const startWidth = 4;
-                const endWidth = 40;
-
-                // Outer Glow
-                context.shadowBlur = 20;
-                context.shadowColor = '#22d3ee';
-                context.fillStyle = 'rgba(6, 182, 212, 0.6)'; // Cyan with alpha
-
-                context.beginPath();
-                context.moveTo(0, -startWidth / 2);
-                context.lineTo(beamLength, -endWidth / 2);
-                context.lineTo(beamLength, endWidth / 2);
-                context.lineTo(0, startWidth / 2);
-                context.closePath();
-                context.fill();
-
-                // Core (Hotter)
-                context.shadowBlur = 5;
-                context.fillStyle = '#A5F3FC'; // Very light cyan/white
-                context.beginPath();
-                context.moveTo(0, -startWidth / 4);
-                context.lineTo(beamLength, -endWidth / 8);
-                context.lineTo(beamLength, endWidth / 8);
-                context.lineTo(0, startWidth / 4);
-                context.closePath();
-                context.fill();
-
-                context.restore();
-            }
-        }
-        context.restore();
+        drawPlayerShip(context, this, currentPrideFlagColors, shieldPulseAngle);
     }
 }
