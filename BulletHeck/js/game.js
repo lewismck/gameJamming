@@ -31,6 +31,12 @@ import { debugFlags, drawFpsOverlay, registerGalleryItem } from './debug.js';
 import { renderScale, clearSpriteCache } from './render/spriteCache.js';
 import { BackgroundManager, SECTOR_NAMES } from './render/background/BackgroundManager.js';
 import { renderScoreHud, renderHealthHud, renderPowerUpHud, resetHudState } from './ui/hud.js';
+import {
+    renderTitleScreenOverlay,
+    initAttractDrifters, stepAttractDrifters, drawAttractDrifters,
+    startAttractMode, stopAttractMode
+} from './ui/titleScreen.js';
+import { renderGameOverMenu, stopScoreTally, syncCrtDom, toggleCrt } from './ui/menus.js';
 import { 
     keys, showTouchControls, updateToggleTouchButtonText,
     processTouchInput, drawTouchControlsOnTheirCanvas,
@@ -56,6 +62,7 @@ export const geminiAdviceOutput = document.getElementById('geminiAdviceOutput');
 export const loreButton = document.getElementById('loreButton');
 export const titleScreenButton = document.getElementById('titleScreenButton');
 export const toggleTouchButton = document.getElementById('toggleTouchButton');
+export const crtToggleButton = document.getElementById('crtToggleButton');
 export const infoButton = document.getElementById('infoButton');
 export const instructionsOverlay = document.getElementById('instructionsOverlay');
 export const instructionsText = document.getElementById('instructionsText');
@@ -162,6 +169,8 @@ export function setDifficultyTimer(value) { difficultyTimer = value; }
 // --- Game Logic ---
 
 export function initGame() {
+    stopAttractMode();
+    stopScoreTally();
     gameOver = false;
     gameRunning = true;
     score = 0;
@@ -219,6 +228,7 @@ export function initGame() {
     messageOverlay.style.display = 'none';
     titleScreenButton.style.display = 'none';
     toggleTouchButton.style.display = 'none';
+    if (crtToggleButton) crtToggleButton.style.display = 'none';
     infoButton.style.display = 'none';
     loreButton.style.display = 'none';
     instructionsOverlay.style.display = 'none';
@@ -246,51 +256,46 @@ export function updatePowerUpStatusDisplay() {
 }
 
 export function showGameOverScreen() {
-    messageTitle.textContent = 'Game Over!';
+    stopAttractMode();
     updateToggleTouchButtonText();
-    messageText.innerHTML = `Your final score: <strong>${score}</strong>. A difficulty of <strong>${difficultyTimer}</strong> reached. The void claims another...`;
-    restartButton.textContent = 'Restart Game';
+    restartButton.textContent = '1P RETRY';
     restartButton.style.display = 'inline-block';
     titleScreenButton.style.display = 'inline-block';
     toggleTouchButton.style.display = 'inline-block';
+    if (crtToggleButton) crtToggleButton.style.display = 'inline-block';
     infoButton.style.display = 'inline-block';
     geminiAdviceOutput.style.display = 'none';
-    // loreButton.style.display = 'inline-block'; 
     messageOverlay.style.display = 'flex';
     gameCanvas.classList.remove('rainbow-border-active');
     gameCanvas.classList.remove('pan-shield-border-active');
 
-    // geminiAdviceOutput.textContent = "Pithy 'Game Over' text here...";
-
     const saveResult = statsManager.saveGame(score, difficultyTimer); // Save stats
     emit('game:over', { score, difficulty: difficultyTimer });
-    if (saveResult.newHighScore && saveResult.gamesPlayed > 1) {
-        document.getElementById('newHighScoreMessage').style.display = 'block';
-    } else {
-        document.getElementById('newHighScoreMessage').style.display = 'none';
-    }
+    const showNewHigh = Boolean(saveResult.newHighScore && saveResult.gamesPlayed > 1);
+    const newHighEl = document.getElementById('newHighScoreMessage');
+    renderGameOverMenu(messageTitle, messageText, newHighEl, score, difficultyTimer, showNewHigh);
 
     statsButton.style.display = 'inline-block'; // Show stats button
-    // const prompt = `I just played a bullet hell game and scored ${score} points. The difficulty timer reached ${difficultyTimer}. Give me a short, quirky, encouraging, or philosophical game over message or a playful tip. Keep it under 30 words. Style: like a wise, slightly eccentric space sage.`;
-    // callGeminiAPI(prompt, geminiAdviceOutput);
 }
 
 export function showStartScreen() {
+    stopAttractMode();
+    stopScoreTally();
     gameRunning = false;
     gameOver = false;
-    messageTitle.textContent = 'Bullet Heck';
-    restartButton.textContent = 'Start Game';
+    restartButton.textContent = '1P START';
     restartButton.style.display = 'inline-block';
     titleScreenButton.style.display = 'none';
     toggleTouchButton.style.display = 'inline-block';
+    if (crtToggleButton) crtToggleButton.style.display = 'inline-block';
     infoButton.style.display = 'inline-block';
     statsButton.style.display = 'inline-block'; // Show stats button
-    // loreButton.style.display = 'inline-block'; 
     geminiAdviceOutput.style.display = 'none';
     messageOverlay.style.display = 'flex';
     document.getElementById('newHighScoreMessage').style.display = 'none';
     instructionsOverlay.style.display = 'none';
     statsOverlay.style.display = 'none';
+    syncCrtDom(crtToggleButton);
 
     consecutiveKills = 0;
     currentScoreMultiplier = 1;
@@ -304,6 +309,12 @@ export function showStartScreen() {
     gameCanvas.classList.remove('pan-shield-border-active');
     updateToggleTouchButtonText();
 
+    const hiScore = statsManager?.getStats?.()?.allTime?.highestScore || 0;
+    renderTitleScreenOverlay(messageTitle, messageText, {
+        highScore: hiScore,
+        isTouch: showTouchControls,
+    });
+
     enemies.length = 0;
     playerBullets.length = 0;
     enemyBullets.length = 0;
@@ -312,8 +323,28 @@ export function showStartScreen() {
     stars.length = 0;
     planets.length = 0;
     if (player) player.active = false;
+    initAttractDrifters(gameCanvasWidth, gameCanvasHeight);
     drawGameElements();
     if (showTouchControls) drawTouchControlsOnTheirCanvas();
+
+    if (!debugFlags.gallery) {
+        startAttractMode({
+            isAllowed: () => !gameRunning && !gameOver && !debugFlags.gallery,
+            updateAndDraw: (tick) => {
+                background.update(0.65);
+                stepAttractDrifters(gameCanvasWidth, gameCanvasHeight);
+                drawGameElements();
+                if (tick > 0 && tick % 240 === 0) {
+                    const currentHi = statsManager?.getStats?.()?.allTime?.highestScore || 0;
+                    renderTitleScreenOverlay(messageTitle, messageText, {
+                        highScore: currentHi,
+                        isTouch: showTouchControls,
+                        tipIndex: Math.floor(tick / 240),
+                    });
+                }
+            },
+        });
+    }
 }
 
 function spawnBoss() {
@@ -533,6 +564,10 @@ function updateGameObjects() {
 function drawGameElements() {
     background.draw(ctxGame, gameCanvasWidth, gameCanvasHeight);
 
+    if (!gameRunning && !gameOver && enemies.length === 0) {
+        drawAttractDrifters(ctxGame, gameCanvasWidth, gameCanvasHeight);
+    }
+
     stars.forEach(star => star.draw(ctxGame));
     planets.forEach(planet => planet.draw(ctxGame));
 
@@ -718,6 +753,13 @@ toggleTouchButton.addEventListener('click', () => {
     updateToggleTouchButtonText();
 });
 
+if (crtToggleButton) {
+    syncCrtDom(crtToggleButton);
+    crtToggleButton.addEventListener('click', () => {
+        toggleCrt(crtToggleButton);
+    });
+}
+
 infoButton.addEventListener('click', () => {
     instructionsOverlay.style.display = 'flex';
     messageOverlay.style.display = 'none';
@@ -807,6 +849,7 @@ window.addEventListener('load', () => {
 export function drawInstructionIcons() {
     const icons = [
         { id: 'iconCurtain', type: 'curtainShot' },
+        { id: 'iconBeam', type: 'beamWeapon' },
         { id: 'iconHealth', type: 'healthBoost' },
         { id: 'iconShield', type: 'shield' }
     ];
@@ -815,6 +858,7 @@ export function drawInstructionIcons() {
         const canvas = document.getElementById(iconData.id);
         if (canvas) {
             const ctx = canvas.getContext('2d');
+            ctx.clearRect(0, 0, canvas.width, canvas.height);
             // Create a dummy powerup centered in the canvas
             // Canvas is 40x40, PowerUp size is 20x20
             const p = new PowerUp(canvas.width / 2, canvas.height / 2, iconData.type);
@@ -823,10 +867,8 @@ export function drawInstructionIcons() {
             p.y = canvas.height / 2 - p.height / 2;
             p.active = true;
 
-            // Manually trigger a few updates to get some color/animation state if needed
-            // For curtainShot, we want a nice color, not just the first one
             if (p.type === 'curtainShot') {
-                p.animationTimer = 20; // Skip a bit
+                p.animationTimer = 20;
                 p.update();
             }
 

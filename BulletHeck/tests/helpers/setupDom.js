@@ -23,12 +23,14 @@ export const GAME_DOM_FIXTURE = `
             <button id="loreButton" class="gemini-button" style="display:none;">✨ Whispers from the Void</button>
             <button id="infoButton" class="secondary-button" style="display:none;">Info</button>
             <button id="toggleTouchButton" class="secondary-button" style="display:none;">Toggle Touch Controls</button>
+            <button id="crtToggleButton" class="secondary-button" type="button">CRT FX: ON</button>
         </div>
     </div>
     <div id="instructionsOverlay" class="overlay-common" style="display: none;">
         <h3>How to Play</h3>
         <p id="instructionsText"></p>
         <canvas id="iconCurtain" width="40" height="40"></canvas>
+        <canvas id="iconBeam" width="40" height="40"></canvas>
         <canvas id="iconHealth" width="40" height="40"></canvas>
         <canvas id="iconShield" width="40" height="40"></canvas>
         <button id="closeInstructionsButton">Close</button>
@@ -117,11 +119,12 @@ export function installGameDom() {
     if (typeof globalThis !== 'undefined') {
         globalThis.innerWidth = 800;
         globalThis.innerHeight = 600;
+        const store = new Map();
         globalThis.localStorage = {
-            getItem: () => null,
-            setItem: () => {},
-            removeItem: () => {},
-            clear: () => {},
+            getItem: (k) => (store.has(String(k)) ? store.get(String(k)) : null),
+            setItem: (k, v) => { store.set(String(k), String(v)); },
+            removeItem: (k) => { store.delete(String(k)); },
+            clear: () => { store.clear(); },
         };
     }
 }
