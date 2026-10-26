@@ -1,10 +1,27 @@
-// Canvas Dimensions (Mutable)
+// Canvas Dimensions (Mutable, in logical CSS pixels)
 export let gameCanvasWidth = 800;
 export let gameCanvasHeight = 600;
+
+export const REFERENCE_AREA = 800 * 600;
+export const MIN_ASPECT_RATIO = 9 / 20; // 0.45 (tall portrait phone)
+export const MAX_ASPECT_RATIO = 4 / 3;  // 1.333 (desktop landscape)
+export const MAX_PLAYFIELD_WIDTH = 900;
+export const MAX_PLAYFIELD_HEIGHT = 1000;
+
+export let playfieldScale = { spawn: 1, speedY: 1 };
+
+export function setPlayfieldScale(width, height) {
+    const area = Math.max(1, width * height);
+    const spawn = Math.max(0.6, Math.min(1.3, Math.sqrt(area / REFERENCE_AREA)));
+    const speedY = Math.max(0.8, Math.min(1.5, height / 600));
+    playfieldScale = { spawn, speedY };
+    return playfieldScale;
+}
 
 export function setGameCanvasDimensions(width, height) {
     gameCanvasWidth = width;
     gameCanvasHeight = height;
+    setPlayfieldScale(width, height);
 }
 
 // Touch Controls

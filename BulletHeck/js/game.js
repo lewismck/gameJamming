@@ -1,6 +1,8 @@
 // --- Game Setup ---
 import {
     gameCanvasWidth, gameCanvasHeight, setGameCanvasDimensions,
+    MIN_ASPECT_RATIO, MAX_ASPECT_RATIO, MAX_PLAYFIELD_WIDTH, MAX_PLAYFIELD_HEIGHT,
+    playfieldScale,
     baseEnemySpawnInterval, minEnemySpawnInterval,
     starSpawnInterval, planetSpawnInterval, randomShieldSpawnInterval,
     bossSpawnDifficultyThreshold,
@@ -26,6 +28,7 @@ import { Particle } from './classes/Particle.js';
 import { statsManager } from './stats.js';
 import { emit } from './events.js';
 import { debugFlags, drawFpsOverlay, registerGalleryItem } from './debug.js';
+import { renderScale, clearSpriteCache } from './render/spriteCache.js';
 import { 
     keys, showTouchControls, updateToggleTouchButtonText,
     processTouchInput, drawTouchControlsOnTheirCanvas,
@@ -574,7 +577,8 @@ function drawGameElements() {
 function increaseDifficulty() {
     setDifficultyTimer(difficultyTimer + 1);
     if (!bossActive) {
-        setEnemySpawnInterval(Math.max(minEnemySpawnInterval, baseEnemySpawnInterval - (difficultyTimer / 300)));
+        const rawInterval = Math.max(minEnemySpawnInterval, baseEnemySpawnInterval - (difficultyTimer / 300));
+        setEnemySpawnInterval(rawInterval / (playfieldScale ? playfieldScale.spawn : 1));
     }
 }
 
@@ -632,30 +636,73 @@ function gameLoop() {
     requestAnimationFrame(gameLoop);
 }
 
+let lastAppliedDpr = 1;
+
+export function computePlayfieldDimensions(viewportWidth, viewportHeight, hudHeight = 48, touchActive = false) {
+    const horizontalMargin = viewportWidth < 640 ? 12 : 32;
+    const verticalMargin = viewportWidth < 640 ? 12 : 24;
+
+    let availW = Math.max(240, Math.min(MAX_PLAYFIELD_WIDTH, viewportWidth - horizontalMargin));
+    let availH = viewportHeight - hudHeight - verticalMargin;
+    if (touchActive) {
+        availH -= touchControlsHeight;
+    }
+    availH = Math.max(260, Math.min(MAX_PLAYFIELD_HEIGHT, availH));
+
+    let width = availW;
+    let height = availH;
+    const ratio = width / height;
+
+    if (ratio > MAX_ASPECT_RATIO) {
+        width = Math.round(height * MAX_ASPECT_RATIO);
+    } else if (ratio < MIN_ASPECT_RATIO) {
+        height = Math.round(width / MIN_ASPECT_RATIO);
+    }
+
+    return {
+        width: Math.round(width),
+        height: Math.round(height),
+    };
+}
+
 export function resizeCanvas() {
-    const viewportWidth = window.innerWidth;
-    const viewportHeight = window.innerHeight;
+    const vv = typeof window !== 'undefined' ? window.visualViewport : null;
+    const viewportWidth = vv ? vv.width : window.innerWidth;
+    const viewportHeight = vv ? vv.height : window.innerHeight;
 
-    let availableHeight = viewportHeight - 100;
-    if (showTouchControls) {
-        availableHeight -= touchControlsHeight;
+    const hudEl = typeof document !== 'undefined' ? document.querySelector('.game-ui') : null;
+    const measuredHud = hudEl && hudEl.offsetHeight > 0 ? hudEl.offsetHeight : (viewportWidth < 640 ? 44 : 52);
+
+    const { width: newGameCanvasWidth, height: newGameCanvasHeight } = computePlayfieldDimensions(
+        viewportWidth,
+        viewportHeight,
+        measuredHud,
+        showTouchControls
+    );
+
+    const dpr = renderScale();
+    if (dpr !== lastAppliedDpr) {
+        clearSpriteCache();
+        lastAppliedDpr = dpr;
     }
 
-    const aspectRatio = 4 / 3;
-    let newGameCanvasWidth = Math.min(800, viewportWidth - 40);
-    let newGameCanvasHeight = newGameCanvasWidth / aspectRatio;
-
-    if (newGameCanvasHeight > availableHeight) {
-        newGameCanvasHeight = availableHeight;
-        newGameCanvasWidth = newGameCanvasHeight * aspectRatio;
-    }
-
-    gameCanvas.width = newGameCanvasWidth;
-    gameCanvas.height = newGameCanvasHeight;
     setGameCanvasDimensions(newGameCanvasWidth, newGameCanvasHeight);
 
-    touchControlsCanvas.width = newGameCanvasWidth;
+    gameCanvas.width = Math.round(newGameCanvasWidth * dpr);
+    gameCanvas.height = Math.round(newGameCanvasHeight * dpr);
+    gameCanvas.style.width = `${newGameCanvasWidth}px`;
+    gameCanvas.style.height = `${newGameCanvasHeight}px`;
+    if (typeof ctxGame.setTransform === 'function') {
+        ctxGame.setTransform(dpr, 0, 0, dpr, 0, 0);
+    }
 
+    touchControlsCanvas.width = Math.round(newGameCanvasWidth * dpr);
+    touchControlsCanvas.height = Math.round(touchControlsHeight * dpr);
+    touchControlsCanvas.style.width = `${newGameCanvasWidth}px`;
+    touchControlsCanvas.style.height = `${touchControlsHeight}px`;
+    if (typeof ctxTouch.setTransform === 'function') {
+        ctxTouch.setTransform(dpr, 0, 0, dpr, 0, 0);
+    }
 
     if (player) {
         player.x = Math.max(0, Math.min(player.x, gameCanvasWidth - player.width));
@@ -775,6 +822,10 @@ closeStatsButton.addEventListener('click', () => {
 });
 
 window.addEventListener('resize', resizeCanvas);
+window.addEventListener('orientationchange', resizeCanvas);
+if (typeof window !== 'undefined' && window.visualViewport) {
+    window.visualViewport.addEventListener('resize', resizeCanvas);
+}
 
 /* 
 // Start Game

@@ -5,7 +5,7 @@ import { PowerUp } from './PowerUp.js';
 import {
     gameCanvasWidth, gameCanvasHeight, enemyShapes, baseEnemyHealth, bossHealthMultiplier,
     baseEnemyBulletSpeed, maxEnemyBulletSpeed, maxEnemyHealth, bossBaseScore,
-    powerUpSpawnChance, enemyHitFlashDuration
+    powerUpSpawnChance, enemyHitFlashDuration, playfieldScale
 } from '../constants.js';
 import { statsManager } from '../stats.js';
 import { emit } from '../events.js';
@@ -132,7 +132,7 @@ export class Enemy extends GameObject {
             this.x += this.speedX;
         }
         if (this.type !== 'boss') {
-            this.y += this.speedY;
+            this.y += this.speedY * (playfieldScale ? playfieldScale.speedY : 1);
         }
 
         if (this.y > gameCanvasHeight || this.x < -this.width || this.x > gameCanvasWidth) this.active = false;

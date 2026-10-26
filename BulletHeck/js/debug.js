@@ -84,8 +84,8 @@ export function startGallery(canvas, ctx) {
     function renderFrame() {
         if (!galleryRunning) return;
         galleryTick++;
-        const w = canvas.width;
-        const h = canvas.height;
+        const w = (canvas.style && parseFloat(canvas.style.width)) || canvas.width;
+        const h = (canvas.style && parseFloat(canvas.style.height)) || canvas.height;
         ctx.save();
         ctx.fillStyle = '#0B0620';
         ctx.fillRect(0, 0, w, h);

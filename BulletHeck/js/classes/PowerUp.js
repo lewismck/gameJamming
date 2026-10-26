@@ -1,5 +1,5 @@
 import { GameObject } from './GameObject.js';
-import { gameCanvasHeight } from '../constants.js';
+import { gameCanvasHeight, playfieldScale } from '../constants.js';
 
 export class PowerUp extends GameObject {
     constructor(x, y, type = 'curtainShot') {
@@ -16,7 +16,7 @@ export class PowerUp extends GameObject {
     }
 
     update() {
-        this.y += this.speedY;
+        this.y += this.speedY * (playfieldScale ? playfieldScale.speedY : 1);
         this.animationTimer++;
         this.pulseScale = 1 + Math.sin(this.animationTimer * 0.1) * 0.2; // Pulse effect
 

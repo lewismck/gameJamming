@@ -1,4 +1,5 @@
 import {
+    gameCanvasWidth, touchControlsHeight,
     touchControlRadius, touchNubRadius, touchControlAlpha,
     TOUCH_CONTROLS_TEXT, WASD_CONTROLS_TEXT,
     TOUCH_INSTRUCTIONS_TEXT, KEYBOARD_INSTRUCTIONS_TEXT
@@ -18,14 +19,18 @@ export let movementTouch = { id: null, x: 0, y: 0, active: false, baseX: 0, base
 export let shootingTouch = { id: null, x: 0, y: 0, active: false, baseX: 0, baseY: 0 };
 
 export function getTouchControlPositions() {
+    const logicalWidth = gameCanvasWidth || touchControlsCanvas.width;
+    const logicalHeight = touchControlsHeight || touchControlsCanvas.height;
     return {
-        move: { x: touchControlRadius + 30, y: touchControlsCanvas.height / 2 },
-        shoot: { x: touchControlsCanvas.width - touchControlRadius - 30, y: touchControlsCanvas.height / 2 }
+        move: { x: touchControlRadius + 30, y: logicalHeight / 2 },
+        shoot: { x: logicalWidth - touchControlRadius - 30, y: logicalHeight / 2 }
     };
 }
 
 export function drawTouchControlsOnTheirCanvas() {
-    ctxTouch.clearRect(0, 0, touchControlsCanvas.width, touchControlsCanvas.height);
+    const logicalWidth = gameCanvasWidth || touchControlsCanvas.width;
+    const logicalHeight = touchControlsHeight || touchControlsCanvas.height;
+    ctxTouch.clearRect(0, 0, logicalWidth, logicalHeight);
     const positions = getTouchControlPositions();
     ctxTouch.save();
     ctxTouch.globalAlpha = touchControlAlpha;
