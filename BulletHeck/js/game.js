@@ -30,6 +30,7 @@ import { on, emit } from './events.js';
 import { debugFlags, drawFpsOverlay, registerGalleryItem } from './debug.js';
 import { renderScale, clearSpriteCache } from './render/spriteCache.js';
 import { BackgroundManager, SECTOR_NAMES } from './render/background/BackgroundManager.js';
+import { renderScoreHud, renderHealthHud, renderPowerUpHud, resetHudState } from './ui/hud.js';
 import { 
     keys, showTouchControls, updateToggleTouchButtonText,
     processTouchInput, drawTouchControlsOnTheirCanvas,
@@ -211,6 +212,7 @@ export function initGame() {
     gameCanvas.classList.remove('rainbow-border-active');
     gameCanvas.classList.remove('pan-shield-border-active');
 
+    resetHudState();
     updateScoreDisplay();
     updateHealthDisplay();
     updatePowerUpStatusDisplay();
@@ -229,50 +231,18 @@ export function initGame() {
 }
 
 export function updateScoreDisplay() {
-    scoreDisplay.textContent = `Score: ${score}`;
-    if (currentScoreMultiplier > 1) {
-        multiplierDisplay.textContent = `x${currentScoreMultiplier}`;
-    } else {
-        multiplierDisplay.textContent = '';
-    }
+    renderScoreHud(scoreDisplay, multiplierDisplay, score, currentScoreMultiplier);
     emit('score:changed', { score, multiplier: currentScoreMultiplier });
 }
 
 export function updateHealthDisplay() {
-    let hearts = '';
     const currentHealth = player ? player.health : 0;
-
-    if (playerMaxHealth > 4) {
-        hearts = `❤️x${currentHealth}`;
-    } else {
-        for (let i = 0; i < playerMaxHealth; i++) {
-            hearts += (i < currentHealth) ? '❤️' : '🖤';
-        }
-    }
-
-    healthDisplay.textContent = `Health: ${hearts}`;
+    renderHealthHud(healthDisplay, currentHealth, playerMaxHealth);
     emit('player:healthChanged', { health: currentHealth, maxHealth: playerMaxHealth });
 }
 
 export function updatePowerUpStatusDisplay() {
-    let statusText = "No Power-Up";
-    let statusColor = "#F472B6"; // Default pink for curtain
-
-    if (player && player.hasShield) {
-        const timeLeft = Math.ceil(player.shieldTimer / 60);
-        statusText = `SHIELD: ${timeLeft}s`;
-        statusColor = "#60A5FA"; // Blue for shield status text
-    } else if (player && player.hasBeamPowerUp) {
-        const timeLeft = Math.ceil(player.beamTimer / 60);
-        statusText = `BEAM: ${timeLeft}s`;
-        statusColor = "#06b6d4"; // Cyan for beam
-    } else if (player && player.hasCurtainPowerUp) {
-        const timeLeft = Math.ceil(player.powerUpTimer / 60);
-        statusText = `PRIDE POWER${player.hasOmniFire ? ' + OMNI' : ''}: ${timeLeft}s`; // Generic name
-        statusColor = currentPrideFlagColors.length > 0 ? currentPrideFlagColors[0] : "#F472B6";
-    }
-    powerUpStatusDisplay.textContent = statusText;
-    powerUpStatusDisplay.style.color = statusColor;
+    renderPowerUpHud(powerUpStatusDisplay, player, currentPrideFlagColors);
 }
 
 export function showGameOverScreen() {
@@ -326,6 +296,7 @@ export function showStartScreen() {
     currentScoreMultiplier = 1;
     setPlayerMaxHealth(3); // Resetting mutable global
     if (player) player.health = playerMaxHealth;
+    resetHudState();
     updateScoreDisplay();
     updateHealthDisplay();
     updatePowerUpStatusDisplay();
