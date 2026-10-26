@@ -1,0 +1,17 @@
+:root {
+    --bg-deep: #0B0620;
+    --bg-mid: #1A0B3D;
+    --outline-dark: #0B0620;
+    --neon-pink: #FF2E97;
+    --neon-cyan: #22F0FF;
+    --neon-yellow: #FFE45E;
+    --neon-green: #7CFF4F;
+    --neon-purple: #9D4DFF;
+    --neon-orange: #FF8A3D;
+    --danger-red: #FF3355;
+    --star-white: #FFF7FF;
+    --cabinet-bezel: #160F29;
+    --cabinet-trim: #2D1E52;
+    --font-arcade: 'Press Start 2P', cursive;
+    --font-body: 'Inter', sans-serif;
+}

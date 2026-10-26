@@ -8,6 +8,7 @@ import {
     powerUpSpawnChance, enemyHitFlashDuration
 } from '../constants.js';
 import { statsManager } from '../stats.js';
+import { emit } from '../events.js';
 import {
     difficultyTimer, player, enemyBullets, consecutiveKills, setConsecutiveKills,
     currentScoreMultiplier, setCurrentScoreMultiplier,
@@ -201,6 +202,7 @@ export class Enemy extends GameObject {
         this.health -= amount;
         this.color = 'white';
         this.hitFlashTimer = enemyHitFlashDuration;
+        emit('enemy:hit', { enemy: this });
 
         if (this.health <= 0) {
             this.active = false;
@@ -211,10 +213,19 @@ export class Enemy extends GameObject {
             setConsecutiveKills(consecutiveKills + 1);
             setCurrentScoreMultiplier(calculateScoreMultiplier());
             let basePoints = (this.type === 'default' ? 100 : (this.type === 'heavy' ? 300 : bossBaseScore));
-            setScore(score + (basePoints + Math.floor(difficultyTimer / 600) * 10) * currentScoreMultiplier);
+            const awardedPoints = (basePoints + Math.floor(difficultyTimer / 600) * 10) * currentScoreMultiplier;
+            setScore(score + awardedPoints);
             updateScoreDisplay();
+            emit('enemy:killed', {
+                x: this.x + this.width / 2,
+                y: this.y + this.height / 2,
+                type: this.type,
+                points: awardedPoints,
+                color: this.originalColor,
+            });
 
             if (this.type === 'boss') {
+                emit('boss:killed', { boss: this, index: statsManager.currentStats.bossesKilled });
                 setBossActive(false);
                 setCanSpawnBoss(true);
                 setCurrentBossSpawnDifficultyThreshold(currentBossSpawnDifficultyThreshold + 3600);

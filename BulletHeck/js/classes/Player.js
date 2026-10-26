@@ -7,6 +7,8 @@ import {
 } from '../constants.js';
 import { statsManager } from '../stats.js';
 import { keys } from '../input.js';
+import { emit } from '../events.js';
+import { debugFlags } from '../debug.js';
 import {
     playerShotTimer, setPlayerShotTimer, playerBullets, 
     currentPrideFlagColors, setCurrentPrideFlagColors,
@@ -217,9 +219,10 @@ export class Player extends GameObject {
 
 
     takeDamage(amount) {
-        if (this.isExploding || this.hasShield || this.invincibilityTimer > 0) return;
+        if (this.isExploding || this.hasShield || this.invincibilityTimer > 0 || debugFlags.god) return;
         this.health -= amount;
         statsManager.track('damageTaken', amount);
+        emit('player:hit', { health: this.health, maxHealth: playerMaxHealth });
         updateHealthDisplay();
         createHitParticles(this.x + this.width / 2, this.y + this.height / 2, this.color);
         setScreenFlashTimer(screenFlashDuration);

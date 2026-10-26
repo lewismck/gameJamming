@@ -24,6 +24,8 @@ import { Star } from './classes/Star.js';
 import { Planet } from './classes/Planet.js';
 import { Particle } from './classes/Particle.js';
 import { statsManager } from './stats.js';
+import { emit } from './events.js';
+import { debugFlags, drawFpsOverlay, registerGalleryItem } from './debug.js';
 import { 
     keys, showTouchControls, updateToggleTouchButtonText,
     processTouchInput, drawTouchControlsOnTheirCanvas,
@@ -124,7 +126,13 @@ export let currentBossSpawnDifficultyThreshold = bossSpawnDifficultyThreshold;
 export function setNextPrideBulletColorIndex(value) { nextPrideBulletColorIndex = value; }
 export function setNextThrusterColorIndex(value) { nextThrusterColorIndex = value; }
 export function setConsecutiveKills(value) { consecutiveKills = value; }
-export function setCurrentScoreMultiplier(value) { currentScoreMultiplier = value; }
+export function setCurrentScoreMultiplier(value) {
+    const prev = currentScoreMultiplier;
+    currentScoreMultiplier = value;
+    if (value !== prev) {
+        emit('combo:changed', { multiplier: currentScoreMultiplier, kills: consecutiveKills });
+    }
+}
 export function setScore(value) { score = value; }
 export function setPlayerShotTimer(value) { playerShotTimer = value; }
 export function addParticle(particle) { particles.push(particle); }
@@ -203,6 +211,10 @@ export function initGame() {
     loreButton.style.display = 'none';
     instructionsOverlay.style.display = 'none';
     // geminiAdviceOutput.innerHTML = '';
+    emit('game:start', { score, difficulty: difficultyTimer });
+    if (debugFlags.boss) {
+        spawnBoss();
+    }
     gameLoop();
 }
 
@@ -213,6 +225,7 @@ export function updateScoreDisplay() {
     } else {
         multiplierDisplay.textContent = '';
     }
+    emit('score:changed', { score, multiplier: currentScoreMultiplier });
 }
 
 export function updateHealthDisplay() {
@@ -228,6 +241,7 @@ export function updateHealthDisplay() {
     }
 
     healthDisplay.textContent = `Health: ${hearts}`;
+    emit('player:healthChanged', { health: currentHealth, maxHealth: playerMaxHealth });
 }
 
 export function updatePowerUpStatusDisplay() {
@@ -269,6 +283,7 @@ export function showGameOverScreen() {
     // geminiAdviceOutput.textContent = "Pithy 'Game Over' text here...";
 
     const saveResult = statsManager.saveGame(score, difficultyTimer); // Save stats
+    emit('game:over', { score, difficulty: difficultyTimer });
     if (saveResult.newHighScore && saveResult.gamesPlayed > 1) {
         document.getElementById('newHighScoreMessage').style.display = 'block';
     } else {
@@ -323,11 +338,13 @@ export function showStartScreen() {
 function spawnBoss() {
     const x = gameCanvasWidth / 2 - 40;
     const y = -80;
-    enemies.push(new Enemy(x, y, 'boss'));
+    const boss = new Enemy(x, y, 'boss');
+    enemies.push(boss);
     bossActive = true;
     canSpawnBoss = false;
     originalEnemySpawnInterval = enemySpawnInterval;
     enemySpawnInterval = 999999;
+    emit('boss:spawned', { boss, index: statsManager.currentStats.bossesKilled });
 }
 
 function spawnEnemy() {
@@ -450,6 +467,11 @@ function handleCollisions() {
             if (player.isCollidingWith(powerUp)) {
                 powerUp.active = false;
                 statsManager.track('powerUpsCollected', 1);
+                emit('powerup:collected', {
+                    type: powerUp.type,
+                    x: powerUp.x + powerUp.width / 2,
+                    y: powerUp.y + powerUp.height / 2,
+                });
 
                 // Particle Burst
                 for (let i = 0; i < 15; i++) {
@@ -545,6 +567,8 @@ function drawGameElements() {
         ctxGame.fillStyle = `rgba(255, 0, 0, ${alpha})`;
         ctxGame.fillRect(0, 0, gameCanvasWidth, gameCanvasHeight);
     }
+
+    drawFpsOverlay(ctxGame);
 }
 
 function increaseDifficulty() {
@@ -789,5 +813,56 @@ export function drawInstructionIcons() {
 
             p.draw(ctx);
         }
+    });
+}
+
+export function registerDefaultGalleryItems() {
+    registerGalleryItem('Player', (ctx, cx, cy) => {
+        const p = new Player(cx - 15, cy - 15);
+        p.draw(ctx);
+    });
+    registerGalleryItem('Enemy: Square', (ctx, cx, cy, t) => {
+        const e = new Enemy(cx - 20, cy - 20, 'default', 'square');
+        e.pulseTimer = t;
+        e.draw(ctx);
+    });
+    registerGalleryItem('Enemy: Triangle', (ctx, cx, cy, t) => {
+        const e = new Enemy(cx - 20, cy - 20, 'default', 'triangle');
+        e.pulseTimer = t;
+        e.draw(ctx);
+    });
+    registerGalleryItem('Enemy: Oblong', (ctx, cx, cy, t) => {
+        const e = new Enemy(cx - 25, cy - 15, 'default', 'oblongRectangle');
+        e.pulseTimer = t;
+        e.draw(ctx);
+    });
+    registerGalleryItem('Enemy: Heavy', (ctx, cx, cy, t) => {
+        const e = new Enemy(cx - 24, cy - 24, 'heavy', 'square');
+        e.pulseTimer = t;
+        e.draw(ctx);
+    });
+    registerGalleryItem('Boss', (ctx, cx, cy, t) => {
+        const b = new Enemy(cx - 40, cy - 40, 'boss');
+        b.rotationAngle = t * 0.02;
+        b.draw(ctx);
+    });
+    registerGalleryItem('Bullet: Player', (ctx, cx, cy) => {
+        const b = new Bullet(cx - 4, cy - 4, 0, -1, true, '#22D3EE', 8, 7, 'rect');
+        b.draw(ctx);
+    });
+    registerGalleryItem('Bullet: Enemy', (ctx, cx, cy, t) => {
+        const b = new Bullet(cx - 5, cy - 5, 0, 1, false, '#FCA5A5', 10, 3, 'rect');
+        b.angle = t * 0.1;
+        b.draw(ctx);
+    });
+    ['curtainShot', 'healthBoost', 'shield', 'beamWeapon'].forEach(type => {
+        registerGalleryItem(`PowerUp: ${type}`, (ctx, cx, cy, t) => {
+            const p = new PowerUp(cx, cy, type);
+            p.animationTimer = t;
+            p.update();
+            p.x = cx - p.width / 2;
+            p.y = cy - p.height / 2;
+            p.draw(ctx);
+        });
     });
 }
