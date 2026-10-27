@@ -89,7 +89,13 @@ export function createCanvasContextMock(canvasEl = null) {
                 return state[prop];
             }
             if (prop === 'createLinearGradient' || prop === 'createRadialGradient' || prop === 'createConicGradient') {
-                return () => ({ addColorStop: () => {} });
+                return () => ({
+                    addColorStop: (_offset, color) => {
+                        if (typeof color !== 'string' || !color.trim() || color === 'undefined' || color === 'null') {
+                            throw new SyntaxError(`Failed to execute 'addColorStop' on 'CanvasGradient': The value provided ('${color}') could not be parsed as a color.`);
+                        }
+                    },
+                });
             }
             if (prop === 'measureText') {
                 return () => ({ width: 0, actualBoundingBoxAscent: 0, actualBoundingBoxDescent: 0 });
