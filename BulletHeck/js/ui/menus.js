@@ -110,25 +110,28 @@ export function renderGameOverMenu(titleEl, textEl, newHighEl, score, difficulty
     }
 }
 
+export function openSettingsMenu(settingsOverlayEl, messageOverlayEl) {
+    if (settingsOverlayEl) settingsOverlayEl.style.display = 'flex';
+    if (messageOverlayEl) messageOverlayEl.style.display = 'none';
+}
+
+export function closeSettingsMenu(settingsOverlayEl, messageOverlayEl, isGameRunning = false) {
+    if (settingsOverlayEl) settingsOverlayEl.style.display = 'none';
+    if (!isGameRunning && messageOverlayEl) {
+        messageOverlayEl.style.display = 'flex';
+    }
+}
+
 export function renderInstructionsControls(instructionsTextEl, showTouch) {
     if (!instructionsTextEl) return;
     if (showTouch) {
-        instructionsTextEl.innerHTML =
-            `<div class="controls-glyph-row">` +
-                `<span class="arcade-glyph-pill"><span class="glyph-stick">🕹️ 1P STICK</span> MOVE SHIP</span>` +
-                `<span class="arcade-glyph-pill"><span class="glyph-fire">🎯 FIRE RING</span> AIM &amp; SHOOT</span>` +
-            `</div>` +
-            `<span class="instructions-copy">${TOUCH_INSTRUCTIONS_TEXT}</span>`;
+        instructionsTextEl.innerHTML = `<div class="instructions-copy">${TOUCH_INSTRUCTIONS_TEXT}</div>`;
     } else {
         instructionsTextEl.innerHTML =
-            `<div class="controls-glyph-row">` +
-                `<span class="arcade-glyph-pill">` +
-                    `<kbd class="arcade-key">W</kbd><kbd class="arcade-key">A</kbd><kbd class="arcade-key">S</kbd><kbd class="arcade-key">D</kbd> MOVE` +
-                `</span>` +
-                `<span class="arcade-glyph-pill">` +
-                    `<kbd class="arcade-key">↑</kbd><kbd class="arcade-key">←</kbd><kbd class="arcade-key">↓</kbd><kbd class="arcade-key">→</kbd> SHOOT` +
-                `</span>` +
-            `</div>` +
-            `<span class="instructions-copy">${KEYBOARD_INSTRUCTIONS_TEXT}</span>`;
+            `<div class="instructions-copy">` +
+                `<p><strong>Keyboard:</strong></p>` +
+                `<p><span class="keycap-group"><kbd class="arcade-key">W</kbd><kbd class="arcade-key">A</kbd><kbd class="arcade-key">S</kbd><kbd class="arcade-key">D</kbd></span>: to Move</p>` +
+                `<p><span class="keycap-group"><kbd class="arcade-key">↑</kbd><kbd class="arcade-key">←</kbd><kbd class="arcade-key">↓</kbd><kbd class="arcade-key">→</kbd></span>: to Shoot</p>` +
+            `</div>`;
     }
 }

@@ -36,7 +36,10 @@ import {
     initAttractDrifters, stepAttractDrifters, drawAttractDrifters,
     startAttractMode, stopAttractMode
 } from './ui/titleScreen.js';
-import { renderGameOverMenu, stopScoreTally, syncCrtDom, toggleCrt } from './ui/menus.js';
+import {
+    renderGameOverMenu, stopScoreTally, syncCrtDom, toggleCrt,
+    openSettingsMenu, closeSettingsMenu
+} from './ui/menus.js';
 import { 
     keys, showTouchControls, updateToggleTouchButtonText,
     processTouchInput, drawTouchControlsOnTheirCanvas,
@@ -63,6 +66,9 @@ export const loreButton = document.getElementById('loreButton');
 export const titleScreenButton = document.getElementById('titleScreenButton');
 export const toggleTouchButton = document.getElementById('toggleTouchButton');
 export const crtToggleButton = document.getElementById('crtToggleButton');
+export const settingsButton = document.getElementById('settingsButton');
+export const settingsOverlay = document.getElementById('settingsOverlay');
+export const closeSettingsButton = document.getElementById('closeSettingsButton');
 export const infoButton = document.getElementById('infoButton');
 export const instructionsOverlay = document.getElementById('instructionsOverlay');
 export const instructionsText = document.getElementById('instructionsText');
@@ -227,8 +233,8 @@ export function initGame() {
     updatePowerUpStatusDisplay();
     messageOverlay.style.display = 'none';
     titleScreenButton.style.display = 'none';
-    toggleTouchButton.style.display = 'none';
-    if (crtToggleButton) crtToggleButton.style.display = 'none';
+    if (settingsButton) settingsButton.style.display = 'none';
+    if (settingsOverlay) settingsOverlay.style.display = 'none';
     infoButton.style.display = 'none';
     loreButton.style.display = 'none';
     instructionsOverlay.style.display = 'none';
@@ -263,6 +269,8 @@ export function showGameOverScreen() {
     titleScreenButton.style.display = 'inline-block';
     toggleTouchButton.style.display = 'inline-block';
     if (crtToggleButton) crtToggleButton.style.display = 'inline-block';
+    if (settingsButton) settingsButton.style.display = 'inline-block';
+    if (settingsOverlay) settingsOverlay.style.display = 'none';
     infoButton.style.display = 'inline-block';
     geminiAdviceOutput.style.display = 'none';
     messageOverlay.style.display = 'flex';
@@ -288,6 +296,8 @@ export function showStartScreen() {
     titleScreenButton.style.display = 'none';
     toggleTouchButton.style.display = 'inline-block';
     if (crtToggleButton) crtToggleButton.style.display = 'inline-block';
+    if (settingsButton) settingsButton.style.display = 'inline-block';
+    if (settingsOverlay) settingsOverlay.style.display = 'none';
     infoButton.style.display = 'inline-block';
     statsButton.style.display = 'inline-block'; // Show stats button
     geminiAdviceOutput.style.display = 'none';
@@ -313,6 +323,7 @@ export function showStartScreen() {
     renderTitleScreenOverlay(messageTitle, messageText, {
         highScore: hiScore,
         isTouch: showTouchControls,
+        newFlag: true,
     });
 
     enemies.length = 0;
@@ -330,18 +341,10 @@ export function showStartScreen() {
     if (!debugFlags.gallery) {
         startAttractMode({
             isAllowed: () => !gameRunning && !gameOver && !debugFlags.gallery,
-            updateAndDraw: (tick) => {
+            updateAndDraw: () => {
                 background.update(0.65);
                 stepAttractDrifters(gameCanvasWidth, gameCanvasHeight);
                 drawGameElements();
-                if (tick > 0 && tick % 240 === 0) {
-                    const currentHi = statsManager?.getStats?.()?.allTime?.highestScore || 0;
-                    renderTitleScreenOverlay(messageTitle, messageText, {
-                        highScore: currentHi,
-                        isTouch: showTouchControls,
-                        tipIndex: Math.floor(tick / 240),
-                    });
-                }
             },
         });
     }
@@ -757,6 +760,18 @@ if (crtToggleButton) {
     syncCrtDom(crtToggleButton);
     crtToggleButton.addEventListener('click', () => {
         toggleCrt(crtToggleButton);
+    });
+}
+
+if (settingsButton && settingsOverlay) {
+    settingsButton.addEventListener('click', () => {
+        openSettingsMenu(settingsOverlay, messageOverlay);
+    });
+}
+
+if (closeSettingsButton && settingsOverlay) {
+    closeSettingsButton.addEventListener('click', () => {
+        closeSettingsMenu(settingsOverlay, messageOverlay, gameRunning);
     });
 }
 

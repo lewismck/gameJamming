@@ -2,7 +2,7 @@
 import { describe, it, expect, beforeEach } from 'vitest';
 import { setupTestEnv, createCanvasContextMock } from './helpers/setupDom.js';
 
-describe('Menus, Title/Attract Screen, CRT Toggle & Arcade Touch Deck (Step 6)', () => {
+describe('Menus, Title/Attract Screen, Settings Overlay, CRT Toggle & Arcade Touch Deck (Step 6 & 6.1)', () => {
     let titleScreen;
     let menus;
     let input;
@@ -16,28 +16,62 @@ describe('Menus, Title/Attract Screen, CRT Toggle & Arcade Touch Deck (Step 6)',
         input = await import('../js/input.js');
     });
 
-    it('renders the animated BULLET HECK logo, HI-SCORE pill, and adaptive INSERT COIN / TAP START prompt', () => {
+    it('renders the unboxed BULLET HECK logo, HI-SCORE readout, randomized pride flag sweep, and omits INSERT COIN / ticker clutter', () => {
         const titleEl = document.getElementById('messageTitle');
         const textEl = document.getElementById('messageText');
 
         titleScreen.renderTitleScreenOverlay(titleEl, textEl, {
             highScore: 98200,
             isTouch: false,
-            tipIndex: 0,
+            newFlag: true,
+            rng: () => 0, // First flag (PAN_COLORS)
         });
 
         expect(titleEl.textContent).toContain('BULLET');
         expect(titleEl.textContent).toContain('HECK');
         expect(titleEl.textContent).toContain('0098200');
-        expect(titleEl.textContent).toContain('INSERT COIN');
-        expect(textEl.querySelector('.title-ticker')).not.toBeNull();
+        expect(titleEl.querySelector('.title-insert-coin')).toBeNull();
+        expect(textEl.querySelector('.title-ticker')).toBeNull();
 
+        const sweepFirst = titleEl.querySelector('.title-pride-sweep')?.getAttribute('style') || '';
+        expect(sweepFirst).toContain('linear-gradient');
+
+        // Re-render with a different RNG value to verify different pride flags are chosen on load
         titleScreen.renderTitleScreenOverlay(titleEl, textEl, {
             highScore: 98200,
             isTouch: true,
-            tipIndex: 1,
+            newFlag: true,
+            rng: () => 0.45, // Third flag (TRANS_PRIDE_COLORS)
         });
-        expect(titleEl.textContent).toContain('TAP START TO PLAY');
+        const sweepSecond = titleEl.querySelector('.title-pride-sweep')?.getAttribute('style') || '';
+        expect(sweepSecond).toContain('linear-gradient');
+        expect(sweepSecond).not.toBe(sweepFirst);
+    });
+
+    it('consolidates Touch Controls and CRT FX inside the Settings overlay', () => {
+        const messageOverlay = game.messageOverlay;
+        const settingsOverlay = game.settingsOverlay;
+        const settingsBtn = game.settingsButton;
+        const closeSettingsBtn = game.closeSettingsButton;
+
+        // Both toggles live inside #settingsOverlay, not #messageOverlay
+        expect(settingsOverlay.querySelector('#toggleTouchButton')).not.toBeNull();
+        expect(settingsOverlay.querySelector('#crtToggleButton')).not.toBeNull();
+        expect(messageOverlay.querySelector('#toggleTouchButton')).toBeNull();
+        expect(messageOverlay.querySelector('#crtToggleButton')).toBeNull();
+
+        game.showStartScreen();
+        expect(messageOverlay.style.display).toBe('flex');
+        expect(settingsOverlay.style.display).toBe('none');
+
+        settingsBtn.click();
+        expect(settingsOverlay.style.display).toBe('flex');
+        expect(messageOverlay.style.display).toBe('none');
+
+        closeSettingsBtn.click();
+        expect(settingsOverlay.style.display).toBe('none');
+        expect(messageOverlay.style.display).toBe('flex');
+        titleScreen.stopAttractMode();
     });
 
     it('steps and draws attract-mode drifting enemies without throwing', () => {
@@ -91,15 +125,19 @@ describe('Menus, Title/Attract Screen, CRT Toggle & Arcade Touch Deck (Step 6)',
         menus.stopScoreTally();
     });
 
-    it('renders How to Play keycaps/joystick glyphs and draws all 4 power-up instruction icons', () => {
+    it('renders inline keycaps for keyboard instructions, omits redundant emoji pills for touch, and draws all 4 power-up icons', () => {
         const instructionsTextEl = document.getElementById('instructionsText');
 
         menus.renderInstructionsControls(instructionsTextEl, false);
         expect(instructionsTextEl.querySelectorAll('kbd.arcade-key').length).toBe(8);
+        expect(instructionsTextEl.querySelector('.controls-glyph-row')).toBeNull();
+        expect(instructionsTextEl.textContent).toContain('to Move');
+        expect(instructionsTextEl.textContent).toContain('to Shoot');
 
         menus.renderInstructionsControls(instructionsTextEl, true);
-        expect(instructionsTextEl.textContent).toContain('1P STICK');
-        expect(instructionsTextEl.textContent).toContain('FIRE RING');
+        expect(instructionsTextEl.querySelector('.controls-glyph-row')).toBeNull();
+        expect(instructionsTextEl.textContent).not.toContain('1P STICK');
+        expect(instructionsTextEl.textContent).toContain('Touch Controls');
 
         expect(() => game.drawInstructionIcons()).not.toThrow();
     });

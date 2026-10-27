@@ -1,13 +1,6 @@
 import { formatArcadeScore } from './hud.js';
 import { drawEnemyCharacter } from '../render/enemyArt.js';
-import { TOUCH_CONTROLS_TEXT, WASD_CONTROLS_TEXT } from '../constants.js';
-
-const ATTRACT_TIPS = [
-    'TIP: COLLECT RAINBOW STARS TO STACK PRIDE CURTAIN + OMNI-FIRE!',
-    'TIP: ENEMIES FLASH & SQUINT RIGHT BEFORE THEY SHOOT — WATCH THEIR EYES!',
-    'TIP: EVERY 5 KILLS WITHOUT TAKING DAMAGE BOOSTS YOUR COMBO UP TO x5 MAX!',
-    'TIP: PAN SHIELD DEFLECTS BULLETS AND PROTECTS YOUR COMBO STREAK!',
-];
+import { TOUCH_CONTROLS_TEXT, WASD_CONTROLS_TEXT, ALL_PRIDE_FLAGS } from '../constants.js';
 
 const ATTRACT_ARCHETYPES = [
     { type: 'default', shape: 'square', width: 40, height: 40, vx: 0.7, vy: 0.45 },
@@ -21,38 +14,54 @@ let attractRafId = null;
 let attractActive = false;
 let attractTick = 0;
 let attractDrifters = [];
+let activeTitlePrideGradient = null;
 
-export function buildTitleLogoHtml(highScore = 0, isTouch = false) {
+export function pickRandomTitlePrideGradient(rng = Math.random) {
+    const flags = Array.isArray(ALL_PRIDE_FLAGS) && ALL_PRIDE_FLAGS.length > 0
+        ? ALL_PRIDE_FLAGS
+        : [['rgb(255, 33, 140)', 'rgb(255, 216, 0)', 'rgb(33, 177, 255)']];
+    const index = Math.max(0, Math.min(flags.length - 1, Math.floor(rng() * flags.length)));
+    const chosen = flags[index];
+    // Loop back to the first colour at the end so the animated background-position sweep is seamless
+    const stops = [...chosen, chosen[0]];
+    activeTitlePrideGradient = `linear-gradient(90deg, ${stops.join(', ')})`;
+    return activeTitlePrideGradient;
+}
+
+export function getActiveTitlePrideGradient() {
+    if (!activeTitlePrideGradient) {
+        return pickRandomTitlePrideGradient();
+    }
+    return activeTitlePrideGradient;
+}
+
+export function buildTitleLogoHtml(highScore = 0, prideGradient = null) {
     const hiFormatted = formatArcadeScore(highScore);
-    const coinPrompt = isTouch ? 'TAP START TO PLAY' : 'INSERT COIN · PRESS START';
+    const sweepGradient = prideGradient || getActiveTitlePrideGradient();
     return (
         `<span class="title-logo-wrap" aria-label="Bullet Heck">` +
             `<span class="title-logo-top">BULLET</span>` +
             `<span class="title-logo-bottom">H<span class="logo-buzz">E</span>CK</span>` +
-            `<span class="title-pride-sweep" aria-hidden="true"></span>` +
+            `<span class="title-pride-sweep" style="background-image: ${sweepGradient};" aria-hidden="true"></span>` +
         `</span>` +
-        `<span class="title-hiscore-pill">HI-SCORE <strong class="title-hiscore-digits">${hiFormatted}</strong></span>` +
-        `<span class="title-insert-coin">${coinPrompt}</span>`
+        `<span class="title-hiscore-readout">HI-SCORE <strong class="title-hiscore-digits">${hiFormatted}</strong></span>`
     );
 }
 
-export function buildTitleSubtextHtml(isTouch = false, tipIndex = 0) {
+export function buildTitleSubtextHtml(isTouch = false) {
     const controlsCopy = isTouch ? TOUCH_CONTROLS_TEXT : WASD_CONTROLS_TEXT;
-    const tip = ATTRACT_TIPS[Math.abs(tipIndex) % ATTRACT_TIPS.length];
-    return (
-        `<span class="title-controls-hint">${controlsCopy}</span>` +
-        `<span class="title-ticker" aria-live="polite"><span class="title-ticker-inner">${tip}</span></span>`
-    );
+    return `<span class="title-controls-hint">${controlsCopy}</span>`;
 }
 
-export function renderTitleScreenOverlay(titleEl, textEl, { highScore = 0, isTouch = false, tipIndex = 0 } = {}) {
+export function renderTitleScreenOverlay(titleEl, textEl, { highScore = 0, isTouch = false, newFlag = false, rng = Math.random } = {}) {
+    const gradient = newFlag ? pickRandomTitlePrideGradient(rng) : getActiveTitlePrideGradient();
     if (titleEl) {
         titleEl.className = 'title-screen-heading';
-        titleEl.innerHTML = buildTitleLogoHtml(highScore, isTouch);
+        titleEl.innerHTML = buildTitleLogoHtml(highScore, gradient);
     }
     if (textEl) {
         textEl.className = 'title-screen-subtext';
-        textEl.innerHTML = buildTitleSubtextHtml(isTouch, tipIndex);
+        textEl.innerHTML = buildTitleSubtextHtml(isTouch);
     }
 }
 
