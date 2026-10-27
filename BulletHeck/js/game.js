@@ -40,6 +40,10 @@ import {
     renderGameOverMenu, stopScoreTally, syncCrtDom, toggleCrt,
     openSettingsMenu, closeSettingsMenu
 } from './ui/menus.js';
+import { initFloatingTextEvents, updateFloatingTexts, drawFloatingTexts } from './render/fx/floatingText.js';
+import { initBossBannerEvents, updateBossBanner, drawBossBanner } from './render/fx/bossBanner.js';
+import { initBossHealthBarEvents, updateBossHealthBar, drawBossHealthBar } from './render/fx/bossHealthBar.js';
+import { initVignetteEvents, updateDamageVignette, drawDamageVignette } from './render/fx/vignette.js';
 import { 
     keys, showTouchControls, updateToggleTouchButtonText,
     processTouchInput, drawTouchControlsOnTheirCanvas,
@@ -145,6 +149,11 @@ export const background = new BackgroundManager();
 on('boss:killed', () => {
     background.nextSector(true);
 });
+
+initFloatingTextEvents();
+initBossBannerEvents();
+initBossHealthBarEvents();
+initVignetteEvents();
 
 export function setNextPrideBulletColorIndex(value) { nextPrideBulletColorIndex = value; }
 export function setNextThrusterColorIndex(value) { nextThrusterColorIndex = value; }
@@ -482,11 +491,6 @@ function handleCollisions() {
             if (player.isCollidingWith(powerUp)) {
                 powerUp.active = false;
                 statsManager.track('powerUpsCollected', 1);
-                emit('powerup:collected', {
-                    type: powerUp.type,
-                    x: powerUp.x + powerUp.width / 2,
-                    y: powerUp.y + powerUp.height / 2,
-                });
 
                 // Particle Burst
                 for (let i = 0; i < 15; i++) {
@@ -509,6 +513,13 @@ function handleCollisions() {
                 } else if (powerUp.type === 'beamWeapon') {
                     player.activateBeamPowerUp();
                 }
+
+                emit('powerup:collected', {
+                    type: powerUp.type,
+                    x: powerUp.x + powerUp.width / 2,
+                    y: powerUp.y + powerUp.height / 2,
+                    hasOmniFire: Boolean(player.hasOmniFire),
+                });
             }
         });
 
@@ -558,6 +569,11 @@ function updateGameObjects() {
         }
     });
 
+    updateFloatingTexts(1);
+    updateBossBanner(1);
+    updateBossHealthBar(enemies, 1);
+    updateDamageVignette(1);
+
     if (screenFlashTimer > 0) {
         screenFlashTimer--;
     }
@@ -574,18 +590,17 @@ function drawGameElements() {
     stars.forEach(star => star.draw(ctxGame));
     planets.forEach(planet => planet.draw(ctxGame));
 
-    if (player && (player.active || player.isExploding)) player.draw(ctxGame);
+    powerUps.forEach(powerUp => powerUp.draw(ctxGame));
     enemies.forEach(enemy => enemy.draw(ctxGame));
+    if (player && (player.active || player.isExploding)) player.draw(ctxGame);
     playerBullets.forEach(bullet => bullet.draw(ctxGame));
     enemyBullets.forEach(bullet => bullet.draw(ctxGame));
     particles.forEach(particle => particle.draw(ctxGame));
-    powerUps.forEach(powerUp => powerUp.draw(ctxGame));
 
-    if (screenFlashTimer > 0) {
-        const alpha = (screenFlashTimer / screenFlashDuration) * 0.5;
-        ctxGame.fillStyle = `rgba(255, 0, 0, ${alpha})`;
-        ctxGame.fillRect(0, 0, gameCanvasWidth, gameCanvasHeight);
-    }
+    drawFloatingTexts(ctxGame);
+    drawBossHealthBar(ctxGame, gameCanvasWidth);
+    drawBossBanner(ctxGame, gameCanvasWidth, gameCanvasHeight);
+    drawDamageVignette(ctxGame, gameCanvasWidth, gameCanvasHeight, screenFlashTimer);
 
     drawFpsOverlay(ctxGame);
 }
