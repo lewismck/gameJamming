@@ -20,7 +20,9 @@ import {
     originalEnemySpawnInterval, setOriginalEnemySpawnInterval,
     powerUps, spawnPooledParticle, calculateScoreMultiplier, updateScoreDisplay, spawnPowerUp
 } from '../game.js';
+import { playerMaxHealth } from '../constants.js';
 import { BALANCE } from '../balance.js';
+import { evaluateEnemyDrop, computeBossDrops } from '../systems/dropDirector.js';
 
 export class Enemy extends GameObject {
     constructor(x, y, type = 'default', shape = null) {
@@ -240,26 +242,40 @@ export class Enemy extends GameObject {
                 setCanSpawnBoss(true);
                 setCurrentBossSpawnDifficultyThreshold(currentBossSpawnDifficultyThreshold + BALANCE.boss.interval);
                 setEnemySpawnInterval(originalEnemySpawnInterval);
-                for (let i = 0; i < 3; i++) {
-                    const rand = Math.random();
-                    let powerUpType;
-                    if (rand < 0.25) powerUpType = 'curtainShot';
-                    else if (rand < 0.50) powerUpType = 'healthBoost';
-                    else if (rand < 0.75) powerUpType = 'shield';
-                    else powerUpType = 'beamWeapon';
-                    spawnPowerUp(this.x + this.width / 2 + (Math.random() - 0.5) * 50, this.y + this.height / 2 + (Math.random() - 0.5) * 50, powerUpType, 'boss');
+                const bossLoot = computeBossDrops({
+                    playerHealth: player ? player.health : 3,
+                    playerMaxHealth,
+                    hasShield: Boolean(player && player.hasShield),
+                    hasCurtainPowerUp: Boolean(player && player.hasCurtainPowerUp),
+                    hasBeamPowerUp: Boolean(player && player.hasBeamPowerUp),
+                });
+                for (let i = 0; i < bossLoot.length; i++) {
+                    spawnPowerUp(
+                        this.x + this.width / 2 + (Math.random() - 0.5) * 50,
+                        this.y + this.height / 2 + (Math.random() - 0.5) * 50,
+                        bossLoot[i],
+                        'boss'
+                    );
                 }
             } else {
-                const { baseChance, rampDivisor, maxChance } = BALANCE.drops;
-                const currentDropChance = Math.min(maxChance, baseChance + (difficultyTimer / rampDivisor));
-                if (Math.random() < currentDropChance) {
-                    const rand = Math.random();
-                    let powerUpType;
-                    if (rand < 0.40) powerUpType = 'curtainShot';
-                    else if (rand < 0.60) powerUpType = 'healthBoost';
-                    else if (rand < 0.80) powerUpType = 'shield';
-                    else powerUpType = 'beamWeapon';
-                    spawnPowerUp(this.x + this.width / 2, this.y + this.height / 2, powerUpType, 'drop');
+                const decision = evaluateEnemyDrop({
+                    enemyType: this.type,
+                    playerHealth: player ? player.health : 3,
+                    playerMaxHealth,
+                    hasShield: Boolean(player && player.hasShield),
+                    hasCurtainPowerUp: Boolean(player && player.hasCurtainPowerUp),
+                    hasBeamPowerUp: Boolean(player && player.hasBeamPowerUp),
+                    enemyBulletCount: enemyBullets.length,
+                    bossActive,
+                    activePowerUps: powerUps,
+                });
+                if (decision.shouldDrop && decision.type) {
+                    const cx = this.x + this.width / 2;
+                    const cy = this.y + this.height / 2;
+                    spawnPowerUp(cx, cy, decision.type, decision.emergency ? 'emergency' : 'drop');
+                    if (decision.emergency) {
+                        emit('drop:emergency', { x: cx, y: cy, type: decision.type });
+                    }
                 }
             }
 

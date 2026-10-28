@@ -37,10 +37,15 @@ const DEFAULTS = {
         horizontalChance: 0.15,
     },
     drops: {
-        baseChance: 0.15,
-        rampDivisor: 15000,
-        maxChance: 0.5,
-        shieldIntervalFrames: 1800,
+        baseChance: {
+            default: 0.05,
+            heavy: 0.16,
+        },
+        pityStep: 0.015,
+        pityGuarantee: 28,
+        emergencyWindowFrames: 480,    // 8 seconds at 60fps to score a kill after hitting 1 HP
+        emergencyCooldownFrames: 2400, // 40 seconds cooldown between emergency medkits
+        overhealScore: 500,
     },
     boss: {
         firstAt: 3600,         // difficultyTimer frames before the first boss

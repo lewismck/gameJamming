@@ -7,13 +7,13 @@ import {
 afterEach(() => resetBalance());
 
 describe('BALANCE tuning table', () => {
-    it('defaults mirror the legacy constants (no behaviour change in Step 0)', async () => {
+    it('defaults mirror the expected gameplay baseline values', async () => {
         const c = await import('../js/constants.js');
         expect(BALANCE.spawn.baseInterval).toBe(c.baseEnemySpawnInterval);
         expect(BALANCE.spawn.minInterval).toBe(c.minEnemySpawnInterval);
         expect(BALANCE.spawn.heavyChance).toBe(c.heavyEnemySpawnChance);
-        expect(BALANCE.drops.baseChance).toBe(c.powerUpSpawnChance);
-        expect(BALANCE.drops.shieldIntervalFrames).toBe(c.randomShieldSpawnInterval);
+        expect(BALANCE.drops.baseChance).toEqual({ default: 0.05, heavy: 0.16 });
+        expect(BALANCE.drops.pityGuarantee).toBe(28);
         expect(BALANCE.boss.firstAt).toBe(c.bossSpawnDifficultyThreshold);
         expect(BALANCE.player.bulletCooldown).toBe(c.playerBulletCooldown);
     });
@@ -27,10 +27,10 @@ describe('BALANCE tuning table', () => {
     });
 
     it('parses ?tune= overrides with numbers and booleans', () => {
-        const applied = applyTuneOverrides('?tune=player.maxSpeed:7.5,drops.baseChance:0.1,bad.key:3');
-        expect(applied).toEqual(['player.maxSpeed', 'drops.baseChance']);
+        const applied = applyTuneOverrides('?tune=player.maxSpeed:7.5,drops.baseChance.default:0.1,bad.key:3');
+        expect(applied).toEqual(['player.maxSpeed', 'drops.baseChance.default']);
         expect(BALANCE.player.maxSpeed).toBe(7.5);
-        expect(BALANCE.drops.baseChance).toBe(0.1);
+        expect(BALANCE.drops.baseChance.default).toBe(0.1);
     });
 
     it('resetBalance restores defaults while keeping object identity', () => {

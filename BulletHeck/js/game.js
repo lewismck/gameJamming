@@ -47,6 +47,9 @@ import { initBossHealthBarEvents, updateBossHealthBar, drawBossHealthBar } from 
 import { initVignetteEvents, updateDamageVignette, drawDamageVignette } from './render/fx/vignette.js';
 import { BALANCE } from './balance.js';
 import { telemetry, initTelemetryEvents, sampleTelemetry } from './systems/telemetry.js';
+import {
+    dropDirectorState, resetDropDirector, stepDropDirector, initDropDirectorEvents
+} from './systems/dropDirector.js';
 import { 
     keys, showTouchControls, updateToggleTouchButtonText,
     processTouchInput, drawTouchControlsOnTheirCanvas,
@@ -158,6 +161,7 @@ initBossBannerEvents();
 initBossHealthBarEvents();
 initVignetteEvents();
 initTelemetryEvents();
+initDropDirectorEvents();
 
 export function setNextPrideBulletColorIndex(value) { nextPrideBulletColorIndex = value; }
 export function setNextThrusterColorIndex(value) { nextThrusterColorIndex = value; }
@@ -244,6 +248,7 @@ export function initGame(options = {}) {
     planetSpawnTimer = 0;
     screenFlashTimer = 0;
     randomShieldSpawnTimer = 0;
+    resetDropDirector();
     bossActive = false;
     canSpawnBoss = true;
     currentBossSpawnDifficultyThreshold = BALANCE.boss.firstAt;
@@ -545,10 +550,14 @@ function handleCollisions() {
                         45
                     );
                 }
+                let overheal = false;
+                let overhealScore = 0;
                 if (powerUp.type === 'curtainShot') {
                     player.activateCurtainPowerUp();
                 } else if (powerUp.type === 'healthBoost') {
-                    player.collectHealthPowerUp();
+                    const res = player.collectHealthPowerUp();
+                    overheal = Boolean(res && res.overheal);
+                    overhealScore = (res && res.overhealScore) || 0;
                 } else if (powerUp.type === 'shield') {
                     player.activateShield();
                 } else if (powerUp.type === 'beamWeapon') {
@@ -560,6 +569,8 @@ function handleCollisions() {
                     x: powerUp.x + powerUp.width / 2,
                     y: powerUp.y + powerUp.height / 2,
                     hasOmniFire: Boolean(player.hasOmniFire),
+                    overheal,
+                    overhealScore,
                 });
             }
         });
@@ -677,6 +688,8 @@ export function getDirectorRows() {
         ['HP', `${player ? player.health : 0}/${playerMaxHealth}`],
         ['KILLS', r.kills],
         ['DROPS', `${r.drops.total} (${dropRate})`],
+        ['PITY', `${dropDirectorState.killsSinceLastDrop}/${BALANCE.drops.pityGuarantee}`],
+        ['EMERG', dropDirectorState.emergencyActiveFrames > 0 ? 'ARMED' : (dropDirectorState.emergencyCooldownFrames > 0 ? `CD ${Math.ceil(dropDirectorState.emergencyCooldownFrames / 60)}s` : 'READY')],
         ['HP@FULL', r.dropsAtFullHp.healthBoost],
         ['HITS', r.hits],
         ['BOSS AT', bossActive ? 'ACTIVE' : currentBossSpawnDifficultyThreshold],
@@ -700,11 +713,7 @@ function increaseDifficulty() {
 export function stepGame() {
     if (!gameRunning || gameOver) return false;
 
-    randomShieldSpawnTimer++;
-    if (randomShieldSpawnTimer >= BALANCE.drops.shieldIntervalFrames) {
-        spawnRandomShieldPowerUp();
-        randomShieldSpawnTimer = 0;
-    }
+    stepDropDirector();
 
     if (!bossActive && canSpawnBoss && difficultyTimer >= currentBossSpawnDifficultyThreshold) {
         spawnBoss();

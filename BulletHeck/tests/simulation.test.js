@@ -24,12 +24,11 @@ describe('Headless balance simulation harness', () => {
         expect(byTypeSum).toBe(r.run.drops.total);
     });
 
-    it('baseline report: legacy balance (documents the problems later steps fix)', async () => {
+    it('Drop Director keeps overall drop rate controlled and never drops health at full HP', async () => {
         const r = await runSimulation({ seed: 11, seconds: 300, god: true });
-        // Legacy behaviour: drop chance ramps toward 50% so drops are plentiful.
         const dropRate = r.run.drops.total / Math.max(1, r.run.kills);
         // eslint-disable-next-line no-console
-        console.info('[sim baseline]', JSON.stringify({
+        console.info('[sim step-2]', JSON.stringify({
             kills: r.run.kills,
             drops: r.run.drops,
             dropRate: dropRate.toFixed(2),
@@ -38,6 +37,7 @@ describe('Headless balance simulation harness', () => {
             bosses: r.run.bossesKilled,
             peakBullets: r.run.peakEnemyBullets,
         }));
-        expect(dropRate).toBeGreaterThan(0.1);
+        expect(r.run.dropsAtFullHp.healthBoost).toBe(0);
+        expect(dropRate).toBeLessThan(0.35); // Down from ~0.68 in legacy
     });
 });

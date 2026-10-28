@@ -19,6 +19,7 @@ import {
     spawnPooledParticle, createHitParticles, screenFlashTimer, setScreenFlashTimer,
     consecutiveKills, setConsecutiveKills,
     currentScoreMultiplier, setCurrentScoreMultiplier, calculateScoreMultiplier,
+    score, setScore,
     updateScoreDisplay, gameOver, setGameOver, gameRunning, setGameRunning, 
     showGameOverScreen, shieldPulseAngle, setShieldPulseAngle, nextThrusterColorIndex, setNextThrusterColorIndex
 } from '../game.js';
@@ -225,9 +226,16 @@ export class Player extends GameObject {
     }
 
     collectHealthPowerUp() {
-        setPlayerMaxHealth(playerMaxHealth + 1);
-        this.health = playerMaxHealth;
-        updateHealthDisplay();
+        let overheal = false;
+        const overhealScore = BALANCE.drops.overhealScore ?? 500;
+        if (this.health < playerMaxHealth) {
+            this.health = Math.min(playerMaxHealth, this.health + 1);
+            updateHealthDisplay();
+        } else {
+            overheal = true;
+            setScore(score + overhealScore * currentScoreMultiplier);
+            updateScoreDisplay();
+        }
         const count = Math.max(4, Math.round(15 * getQualityConfig().particleMultiplier));
         for (let i = 0; i < count; i++) {
             spawnPooledParticle(this.x + this.width / 2, this.y + this.height / 2,
@@ -235,6 +243,7 @@ export class Player extends GameObject {
                 '#4ADE80',
                 Math.random() * 2 + 1, 20 + Math.random() * 10);
         }
+        return { overheal, overhealScore: overhealScore * currentScoreMultiplier };
     }
 
 

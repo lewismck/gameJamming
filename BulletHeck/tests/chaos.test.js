@@ -1,27 +1,42 @@
-import { describe, it, expect } from 'vitest';
-import { powerUpSpawnChance } from '../js/constants.js';
+import { describe, it, expect, beforeEach } from 'vitest';
+import {
+    resetDropDirector,
+    evaluateEnemyDrop,
+    computeDropWeights,
+} from '../js/systems/dropDirector.js';
+import { BALANCE, resetBalance } from '../js/balance.js';
 
-describe('Chaos Update Logic', () => {
-    describe('Dynamic Power-Up Drop Chance', () => {
-        it('calculates correct drop chance based on difficulty', () => {
-            const calculateDropChance = (difficultyTimer) => {
-                return Math.min(0.5, powerUpSpawnChance + (difficultyTimer / 15000));
-            };
+describe('Chaos & Drop Director Logic', () => {
+    beforeEach(() => {
+        resetBalance();
+        resetDropDirector();
+    });
 
-            // At difficulty 0
-            expect(calculateDropChance(0)).toBe(powerUpSpawnChance); // 0.15
+    describe('Pity-Based Drop Chance & State Weights', () => {
+        it('starts at low base chance and rises via pity until guaranteed at pityGuarantee', () => {
+            // Roll = 0.999 always misses until pityGuarantee is reached
+            let guaranteedAt = -1;
+            for (let k = 1; k <= BALANCE.drops.pityGuarantee; k++) {
+                const res = evaluateEnemyDrop({
+                    enemyType: 'default',
+                    playerHealth: 3,
+                    playerMaxHealth: 3,
+                    rng: () => 0.999,
+                });
+                if (res.shouldDrop) {
+                    guaranteedAt = k;
+                    break;
+                }
+            }
+            expect(guaranteedAt).toBe(BALANCE.drops.pityGuarantee);
+        });
 
-            // At difficulty 1500
-            expect(calculateDropChance(1500)).toBeCloseTo(0.25);
+        it('assigns zero weight to healthBoost at full HP and high weight at 1 HP', () => {
+            const fullWeights = computeDropWeights({ playerHealth: 3, playerMaxHealth: 3 });
+            expect(fullWeights.healthBoost).toBe(0);
 
-            // At difficulty 3000
-            expect(calculateDropChance(3000)).toBeCloseTo(0.35);
-
-            // At difficulty 5250 (0.15 + 5250/15000 = 0.5)
-            expect(calculateDropChance(5250)).toBeCloseTo(0.5);
-
-            // At extreme difficulty (should cap at 0.5)
-            expect(calculateDropChance(100000)).toBe(0.5);
+            const criticalWeights = computeDropWeights({ playerHealth: 1, playerMaxHealth: 3 });
+            expect(criticalWeights.healthBoost).toBeGreaterThan(fullWeights.curtainShot * 4);
         });
     });
 

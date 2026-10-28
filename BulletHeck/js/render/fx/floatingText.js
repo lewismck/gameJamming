@@ -251,8 +251,13 @@ export function initFloatingTextEvents() {
             text = 'BEAM ME UP!';
             color = PALETTE.electricCyan;
         } else if (type === 'healthBoost') {
-            text = '+1 ENERGY!';
-            color = PALETTE.neonMint;
+            if (payload.overheal) {
+                text = `+${payload.overhealScore || 500} OVERHEAL!`;
+                color = PALETTE.solarGold;
+            } else {
+                text = '+1 ENERGY!';
+                color = PALETTE.neonMint;
+            }
         }
 
         const x = Math.max(70, Math.min((gameCanvasWidth || 400) - 70, payload.x ?? 200));
@@ -268,6 +273,23 @@ export function initFloatingTextEvents() {
             fontSize: 11,
             rainbow,
             kind: 'pickup',
+        });
+    });
+
+    on('drop:emergency', (payload = {}) => {
+        const x = Math.max(90, Math.min((gameCanvasWidth || 400) - 90, payload.x ?? 200));
+        const y = Math.max(60, (payload.y ?? 300) - 22);
+        spawnFloatingText({
+            text: 'MEDKIT INBOUND!',
+            x,
+            y,
+            vx: 0,
+            vy: -1.1,
+            duration: 65,
+            color: PALETTE.neonMint,
+            fontSize: 12,
+            rainbow: false,
+            kind: 'combo',
         });
     });
 }
