@@ -3,7 +3,7 @@ import { getSprite, drawSprite } from './spriteCache.js';
 
 const BOSS_SPRITE_SIZE = 104;
 
-// 3 Cycling Boss Variants (0: RIDLEE bio-queen, 1: RAD MAXX chrome war-rig, 2: DISCO INFERNO synth-sphere)
+// 3 Cycling Boss Hull Variants (0: RIDLEE / GUNBOAT DIPLOMAT bio-queen, 1: WAYLAND-UTANI / VOIGHT-KAMPFF corporate dreadnought, 2: HYDROGEN SONATA / WINTERMUTE-X AI core)
 function getBossHullSprite(variant = 0, damageStage = 0, isFlash = false) {
     const v = ((variant % 3) + 3) % 3;
     return getSprite(`boss-hull-v${v}-d${damageStage}-${isFlash ? 'flash' : 'base'}`, BOSS_SPRITE_SIZE, BOSS_SPRITE_SIZE, (g) => {

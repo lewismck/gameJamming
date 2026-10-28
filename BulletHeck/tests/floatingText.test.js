@@ -83,11 +83,11 @@ describe('Floating Score Popups, Combo Callouts & Boss Presentation (Step 7)', (
         }
 
         // Check parody name rotation
-        expect(bossBanner.getBossNameForIndex(1)).toBe('RAD MAXX');
-        expect(bossBanner.getBossNameForIndex(2)).toBe('THE BREAKFAST CLUBBER');
-        expect(bossBanner.getBossNameForIndex(3)).toBe('DISCO INFERNO');
-        expect(bossBanner.getBossNameForIndex(4)).toBe('THE NEVERENDING STORMY');
-        expect(bossBanner.getBossNameForIndex(5)).toBe('GHOST BUSTA');
+        expect(bossBanner.getBossNameForIndex(1)).toBe('WAYLAND-UTANI');
+        expect(bossBanner.getBossNameForIndex(2)).toBe('HYDROGEN SONATA');
+        expect(bossBanner.getBossNameForIndex(3)).toBe('GUNBOAT DIPLOMAT');
+        expect(bossBanner.getBossNameForIndex(4)).toBe('VOIGHT-KAMPFF');
+        expect(bossBanner.getBossNameForIndex(5)).toBe('WINTERMUTE-X');
 
         events.emit('boss:killed', { boss: mockBoss, index: 1 });
         expect(bossBanner.getBossBannerState().active).toBe(true);
@@ -100,7 +100,7 @@ describe('Floating Score Popups, Combo Callouts & Boss Presentation (Step 7)', (
         const mockBoss = { active: true, type: 'boss', health: 100, maxHealth: 100 };
 
         events.emit('boss:spawned', { boss: mockBoss, index: 3 });
-        expect(bossHealthBar.getBossHealthBarState().bossName).toBe('DISCO INFERNO');
+        expect(bossHealthBar.getBossHealthBarState().bossName).toBe('GUNBOAT DIPLOMAT');
 
         // Deal damage to cross 66% threshold
         mockBoss.health = 50;

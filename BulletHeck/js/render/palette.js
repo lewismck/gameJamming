@@ -20,9 +20,9 @@ export const PALETTE = {
 
 export const BOSS_NAMES = [
     'RIDLEE',
-    'RAD MAXX',
-    'THE BREAKFAST CLUBBER',
-    'DISCO INFERNO',
-    'THE NEVERENDING STORMY',
-    'GHOST BUSTA',
+    'WAYLAND-UTANI',
+    'HYDROGEN SONATA',
+    'GUNBOAT DIPLOMAT',
+    'VOIGHT-KAMPFF',
+    'WINTERMUTE-X',
 ];

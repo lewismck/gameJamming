@@ -1019,7 +1019,7 @@ export function registerDefaultGalleryItems() {
         e.pulseTimer = t;
         e.draw(ctx);
     });
-    ['RIDLEE', 'RAD MAXX', 'DISCO INFERNO'].forEach((bName, vIdx) => {
+    ['RIDLEE', 'WAYLAND-UTANI', 'HYDROGEN SONATA'].forEach((bName, vIdx) => {
         registerGalleryItem(`Boss: ${bName}`, (ctx, cx, cy, t) => {
             const b = new Enemy(cx - 32, cy - 32, 'boss');
             b.width = 64;

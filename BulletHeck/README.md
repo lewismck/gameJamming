@@ -27,7 +27,7 @@ Append any of the following query parameters to the URL (they can be combined, e
 | Query Parameter | Description |
 | :--- | :--- |
 | `?debug=fps` | Shows live FPS, average frame time (ms), and active quality tier (`[HIGH]` / `[MED]` / `[LOW]`) in the top-left corner of the canvas. |
-| `?gallery` | Launches the interactive **Sprite Gallery** instead of starting the game, displaying all player states, enemies (`Cubert`, `Squiddo`, `Saucy`, `Wormo`, `Bruiser`), bosses (`RIDLEE`, `RAD MAXX`, `DISCO INFERNO`), bullets, power-up capsules, and background sector previews. |
+| `?gallery` | Launches the interactive **Sprite Gallery** instead of starting the game, displaying all player states, enemies (`Cubert`, `Squiddo`, `Saucy`, `Wormo`, `Bruiser`), bosses (`RIDLEE`, `WAYLAND-UTANI`, `HYDROGEN SONATA`), bullets, power-up capsules, and background sector previews. |
 | `?sector=0..5` | Forces the starting background sector (`0`: Neon Nebula, `1`: Synth Grid, `2`: Asteroid Alley, `3`: Circuit City, `4`: Candy Cosmos, `5`: Hyperspace Warp). |
 | `?boss` | Spawns a boss immediately when starting a game to test the warning banner, on-canvas boss health bar, and sector clear transition. |
 | `?god` | Makes the player invincible to enemy bullets and collisions. |
