@@ -1,6 +1,7 @@
 import { PALETTE } from '../render/palette.js';
 import { shieldDuration, beamDuration } from '../constants.js';
 import { statsManager } from '../stats.js';
+import { pacingState } from '../systems/pacingDirector.js';
 
 let prevHealthValue = null;
 let prevMaxHealthValue = null;
@@ -25,11 +26,12 @@ export function renderScoreHud(scoreEl, multiplierEl, score, multiplier = 1) {
         const hiScore = Math.max(score, allTimeHigh);
         const scoreStr = formatArcadeScore(score);
         const hiStr = formatArcadeScore(hiScore);
+        const secNum = Math.max(1, pacingState?.sector || 1);
 
         scoreEl.innerHTML =
             `<span class="hud-tag hud-1up">1UP</span>` +
             `<span class="hud-digits" data-score="${score}">${scoreStr}</span>` +
-            `<span class="hud-hi-wrap"><span class="hud-tag hud-hi-tag">HI</span><span class="hud-digits hud-hi-digits">${hiStr}</span></span>`;
+            `<span class="hud-hi-wrap"><span class="hud-tag hud-hi-tag">HI</span><span class="hud-digits hud-hi-digits">${hiStr}</span><span class="hud-tag hud-sec-tag">SEC ${secNum}</span></span>`;
     }
 
     if (multiplierEl) {

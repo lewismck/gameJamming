@@ -45,6 +45,9 @@ export function triggerBossWarningBanner(bossIndex = 0, bossEntity = null) {
     if (bossEntity && typeof bossEntity === 'object') {
         bossEntity.bossName = name;
     }
+    if (bannerState.active && bannerState.mode === 'warning' && bannerState.bossName === name) {
+        return bannerState;
+    }
     bannerState.active = true;
     bannerState.mode = 'warning';
     bannerState.bossName = name;

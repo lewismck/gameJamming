@@ -23,6 +23,7 @@ import {
 import { playerMaxHealth } from '../constants.js';
 import { BALANCE } from '../balance.js';
 import { evaluateEnemyDrop, computeBossDrops } from '../systems/dropDirector.js';
+import { pacingState, canEnemyFire } from '../systems/pacingDirector.js';
 
 export class Enemy extends GameObject {
     constructor(x, y, type = 'default', shape = null) {
@@ -65,6 +66,8 @@ export class Enemy extends GameObject {
         this.rotationAngle = 0;
 
         let enemyHealth, shootInterval, projectileType, projectileSize, projectileColor, projectileShapeProp, projectileSpeed;
+        const effIntensity = Math.max(0.1, pacingState.intensity || 0.18);
+        const calmMult = pacingState.wavePhase === 'lull' ? 1.25 : 1.0;
 
         if (type === 'boss') {
             const bossesKilled = statsManager.currentStats.bossesKilled;
@@ -79,24 +82,24 @@ export class Enemy extends GameObject {
             this.speedY = 0.2 + Math.random() * 0.2;
             this.movementPattern = 'bossPatrol';
         } else if (type === 'heavy') {
-            enemyHealth = Math.min(maxEnemyHealth * 2, Math.floor(baseEnemyHealth * 2.5 + difficultyTimer / 900));
-            shootInterval = 150 - Math.min(90, difficultyTimer / 700);
+            enemyHealth = Math.min(maxEnemyHealth * 2, Math.floor(baseEnemyHealth * 2.5 + effIntensity * 4));
+            shootInterval = Math.round(Math.max(60, 155 - effIntensity * 75) * calmMult);
             projectileType = 'heavySpecial';
             projectileSize = 16;
             projectileColor = '#F87171';
             projectileShapeProp = 'circle';
-            projectileSpeed = baseEnemyBulletSpeed * 0.8 + (difficultyTimer / 4000) * (maxEnemyBulletSpeed - baseEnemyBulletSpeed);
+            projectileSpeed = baseEnemyBulletSpeed * 0.8 + Math.min(1, effIntensity * 0.85) * (maxEnemyBulletSpeed - baseEnemyBulletSpeed);
             this.speedX = (Math.random() - 0.5) * 1.2;
             this.speedY = 0.35 + Math.random() * 0.6;
             this.movementPattern = Math.random() < 0.5 ? 'sine' : 'linear';
         } else { // Default
-            enemyHealth = Math.min(maxEnemyHealth, Math.floor(baseEnemyHealth + difficultyTimer / 1800));
-            shootInterval = 90 - Math.min(60, difficultyTimer / 600);
+            enemyHealth = Math.min(maxEnemyHealth, Math.floor(baseEnemyHealth + effIntensity * 2.4));
+            shootInterval = Math.round(Math.max(36, 98 - effIntensity * 52) * calmMult);
             projectileType = 'defaultCurtain';
             projectileSize = 10;
             projectileColor = '#FCA5A5';
             projectileShapeProp = 'rect';
-            projectileSpeed = baseEnemyBulletSpeed + (difficultyTimer / 3600) * (maxEnemyBulletSpeed - baseEnemyBulletSpeed);
+            projectileSpeed = baseEnemyBulletSpeed + Math.min(1, effIntensity * 0.9) * (maxEnemyBulletSpeed - baseEnemyBulletSpeed);
             this.speedX = (Math.random() - 0.5) * 2.4;
             this.speedY = 0.6 + Math.random() * 0.6;
             this.movementPattern = Math.random() < 0.5 ? 'sine' : 'linear';
@@ -162,6 +165,10 @@ export class Enemy extends GameObject {
         }
     }
     shoot() {
+        // Enforce soft cap on active enemy bullets: hold fire when cap is reached
+        if (!canEnemyFire(enemyBullets.length, 1, pacingState.intensity)) {
+            return;
+        }
         const centerX = this.x + this.width / 2;
         const centerY = this.y + this.height / 2;
 
@@ -169,6 +176,7 @@ export class Enemy extends GameObject {
             const bulletsInSpread = 8;
             const angleIncrement = (Math.PI * 2) / bulletsInSpread;
             for (let i = 0; i < bulletsInSpread; i++) {
+                if (enemyBullets.length >= pacingState.bulletCap) break;
                 const angle = i * angleIncrement + this.rotationAngle / 2;
                 const dx = Math.cos(angle);
                 const dy = Math.sin(angle);
@@ -190,12 +198,14 @@ export class Enemy extends GameObject {
                 dx, dy, false, this.projectileColor, this.projectileSize, this.projectileSpeed, this.projectileShape
             ));
         } else {
-            const bulletsInCurtain = 3 + Math.floor(difficultyTimer / 1200);
+            const effInt = Math.max(0.1, pacingState.intensity || 0.18);
+            const bulletsInCurtain = Math.min(6, 2 + Math.floor(effInt * 3.2));
             const angleSpread = Math.PI / (6 + bulletsInCurtain * 0.5);
             let targetX = player.x + player.width / 2;
             let targetY = player.y + player.height / 2;
             let angleToPlayer = Math.atan2(targetY - centerY, targetX - centerX);
             for (let i = 0; i < bulletsInCurtain; i++) {
+                if (enemyBullets.length >= pacingState.bulletCap) break;
                 let angle = angleToPlayer - (angleSpread * (bulletsInCurtain - 1) / 2) + (i * angleSpread);
                 if (bulletsInCurtain === 1 && player.active) angle = angleToPlayer;
                 else if (bulletsInCurtain === 1) angle = Math.PI / 2;

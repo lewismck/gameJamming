@@ -42,7 +42,9 @@ import {
     openSettingsMenu, closeSettingsMenu
 } from './ui/menus.js';
 import { initFloatingTextEvents, updateFloatingTexts, drawFloatingTexts } from './render/fx/floatingText.js';
-import { initBossBannerEvents, updateBossBanner, drawBossBanner } from './render/fx/bossBanner.js';
+import {
+    initBossBannerEvents, updateBossBanner, drawBossBanner, triggerBossWarningBanner
+} from './render/fx/bossBanner.js';
 import { initBossHealthBarEvents, updateBossHealthBar, drawBossHealthBar } from './render/fx/bossHealthBar.js';
 import { initVignetteEvents, updateDamageVignette, drawDamageVignette } from './render/fx/vignette.js';
 import { BALANCE } from './balance.js';
@@ -50,6 +52,9 @@ import { telemetry, initTelemetryEvents, sampleTelemetry } from './systems/telem
 import {
     dropDirectorState, resetDropDirector, stepDropDirector, initDropDirectorEvents
 } from './systems/dropDirector.js';
+import {
+    pacingState, resetPacingDirector, stepPacingDirector, notifyBossSpawned, initPacingDirectorEvents
+} from './systems/pacingDirector.js';
 import { 
     keys, showTouchControls, updateToggleTouchButtonText,
     processTouchInput, drawTouchControlsOnTheirCanvas,
@@ -162,6 +167,11 @@ initBossHealthBarEvents();
 initVignetteEvents();
 initTelemetryEvents();
 initDropDirectorEvents();
+initPacingDirectorEvents();
+
+on('sector:started', () => {
+    updateScoreDisplay();
+});
 
 export function setNextPrideBulletColorIndex(value) { nextPrideBulletColorIndex = value; }
 export function setNextThrusterColorIndex(value) { nextThrusterColorIndex = value; }
@@ -249,6 +259,7 @@ export function initGame(options = {}) {
     screenFlashTimer = 0;
     randomShieldSpawnTimer = 0;
     resetDropDirector();
+    resetPacingDirector(1);
     bossActive = false;
     canSpawnBoss = true;
     currentBossSpawnDifficultyThreshold = BALANCE.boss.firstAt;
@@ -391,15 +402,18 @@ function spawnBoss() {
     canSpawnBoss = false;
     originalEnemySpawnInterval = enemySpawnInterval;
     enemySpawnInterval = 999999;
+    notifyBossSpawned();
     emit('boss:spawned', { boss, index: statsManager.currentStats.bossesKilled });
 }
 
-function spawnEnemy() {
+export function spawnEnemyFromSpec(spec = {}) {
     if (bossActive) return;
 
-    const isHorizontal = Math.random() < BALANCE.spawn.horizontalChance;
-    const isBurst = Math.random() < BALANCE.spawn.burstChance; // chance for a burst spawn
-    const spawnCount = isBurst ? Math.floor(Math.random() * 3) + 3 : 1; // 3 to 5 enemies in a burst
+    const isHorizontal = Boolean(spec.horizontal);
+    const isBurst = Boolean(spec.isBurst);
+    const spawnCount = spec.count || (isBurst ? 3 : 1);
+    const enemyType = spec.type || 'default';
+    const enemyShape = spec.shape || null;
 
     let baseX, baseY, baseSpeedX, baseSpeedY;
 
@@ -415,11 +429,10 @@ function spawnEnemy() {
     }
 
     for (let i = 0; i < spawnCount; i++) {
-        let x = baseX + (isBurst ? (Math.random() - 0.5) * 80 : 0);
-        let y = baseY + (isBurst ? (Math.random() - 0.5) * 80 : 0);
+        const x = baseX + (isBurst ? (Math.random() - 0.5) * 80 : 0);
+        const y = baseY + (isBurst ? (Math.random() - 0.5) * 80 : 0);
 
-        const enemyType = Math.random() < BALANCE.spawn.heavyChance ? 'heavy' : 'default';
-        const enemy = new Enemy(x, y, enemyType);
+        const enemy = new Enemy(x, y, enemyType, enemyShape);
 
         if (isHorizontal) {
             enemy.speedX = baseSpeedX + (isBurst ? (Math.random() - 0.5) * 0.5 : 0);
@@ -431,12 +444,24 @@ function spawnEnemy() {
             enemy.health = Math.max(1, Math.floor(enemy.health * 0.5));
             enemy.width *= 0.8;
             enemy.height *= 0.8;
-            // Also reduce their bullet speed and rate slightly so the burst isn't overwhelming
             enemy.shootInterval *= 1.5;
         }
 
         enemies.push(enemy);
     }
+}
+
+function spawnEnemy() {
+    if (bossActive) return;
+    const isHorizontal = Math.random() < BALANCE.spawn.horizontalChance;
+    const isBurst = Math.random() < BALANCE.spawn.burstChance;
+    const enemyType = Math.random() < BALANCE.spawn.heavyChance ? 'heavy' : 'default';
+    spawnEnemyFromSpec({
+        type: enemyType,
+        horizontal: isHorizontal,
+        isBurst,
+        count: isBurst ? Math.floor(Math.random() * 3) + 3 : 1,
+    });
 }
 
 /**
@@ -679,12 +704,17 @@ export function getDirectorRows() {
     const r = telemetry.run;
     const secs = Math.floor(r.frames / 60);
     const dropRate = r.kills > 0 ? `${Math.round((r.drops.total / r.kills) * 100)}%` : '-';
+    const sectorFramesTotal = Math.round((BALANCE.pacing.sectorSeconds ?? 75) * 60);
+    const bossCountdown = pacingState.phase === 'waves'
+        ? `${Math.max(0, Math.ceil((sectorFramesTotal - pacingState.sectorFrame) / 60))}s`
+        : pacingState.phase.toUpperCase();
     return [
         ['TIME', `${Math.floor(secs / 60)}:${String(secs % 60).padStart(2, '0')}`],
-        ['DIFFICULTY', difficultyTimer],
-        ['SPAWN INT', Math.round(enemySpawnInterval)],
+        ['SECTOR', `${pacingState.sector} (${pacingState.wavePhase.toUpperCase()})`],
+        ['INTENSITY', `${pacingState.intensity.toFixed(2)} (${pacingState.adaptive >= 0 ? '+' : ''}${pacingState.adaptive.toFixed(2)})`],
+        ['BUDGET', `${pacingState.budget.toFixed(1)}/${BALANCE.pacing.maxStoredBudget}`],
         ['ENEMIES', `${enemies.length} (pk ${r.peakEnemies})`],
-        ['E-BULLETS', `${enemyBullets.length} (pk ${r.peakEnemyBullets})`],
+        ['E-BULLETS', `${enemyBullets.length}/${pacingState.bulletCap} (pk ${r.peakEnemyBullets})`],
         ['HP', `${player ? player.health : 0}/${playerMaxHealth}`],
         ['KILLS', r.kills],
         ['DROPS', `${r.drops.total} (${dropRate})`],
@@ -692,17 +722,12 @@ export function getDirectorRows() {
         ['EMERG', dropDirectorState.emergencyActiveFrames > 0 ? 'ARMED' : (dropDirectorState.emergencyCooldownFrames > 0 ? `CD ${Math.ceil(dropDirectorState.emergencyCooldownFrames / 60)}s` : 'READY')],
         ['HP@FULL', r.dropsAtFullHp.healthBoost],
         ['HITS', r.hits],
-        ['BOSS AT', bossActive ? 'ACTIVE' : currentBossSpawnDifficultyThreshold],
+        ['BOSS AT', bossActive ? 'ACTIVE' : bossCountdown],
     ];
 }
 
 function increaseDifficulty() {
     setDifficultyTimer(difficultyTimer + 1);
-    if (!bossActive) {
-        const { baseInterval, minInterval, rampDivisor } = BALANCE.spawn;
-        const rawInterval = Math.max(minInterval, baseInterval - (difficultyTimer / rampDivisor));
-        setEnemySpawnInterval(rawInterval / (playfieldScale ? playfieldScale.spawn : 1));
-    }
 }
 
 /**
@@ -715,19 +740,27 @@ export function stepGame() {
 
     stepDropDirector();
 
-    if (!bossActive && canSpawnBoss && difficultyTimer >= currentBossSpawnDifficultyThreshold) {
+    const pacingActions = stepPacingDirector({
+        playerHealth: player ? player.health : 3,
+        playerMaxHealth,
+        activeEnemies: enemies.length,
+        bossActive,
+        playfieldSpawnScale: playfieldScale ? playfieldScale.spawn : 1,
+    });
+
+    if (pacingActions.triggerWarning) {
+        triggerBossWarningBanner(statsManager.currentStats.bossesKilled, null);
+    }
+    if (pacingActions.spawnBoss && !bossActive && canSpawnBoss) {
         spawnBoss();
+    }
+    for (let i = 0; i < pacingActions.spawns.length; i++) {
+        spawnEnemyFromSpec(pacingActions.spawns[i]);
     }
 
     updateGameObjects();
     if (player && player.active) player.shoot();
     handleCollisions();
-
-    enemySpawnTimer++;
-    if (enemySpawnTimer >= enemySpawnInterval && !bossActive) {
-        spawnEnemy();
-        enemySpawnTimer = 0;
-    }
 
     increaseDifficulty();
     sampleTelemetry({ enemyBullets: enemyBullets.length, enemies: enemies.length });

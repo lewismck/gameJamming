@@ -51,6 +51,28 @@ const DEFAULTS = {
         firstAt: 3600,         // difficultyTimer frames before the first boss
         interval: 3600,        // extra frames between subsequent bosses
     },
+    pacing: {
+        sectorSeconds: 75,     // duration of normal wave phase per sector before boss warning
+        warningSeconds: 2,     // clear-out warning window before boss enters
+        breatherSeconds: 6,    // post-boss calm breather before next sector starts
+        wavePushSeconds: 10,   // high-pressure part of each sawtooth wave
+        waveLullSeconds: 4,    // brief breathing room within each wave cycle
+        baseIntensity: 0.18,
+        sectorStep: 0.13,
+        sectorRamp: 0.12,
+        pushBonus: 0.08,
+        lullRelief: -0.10,
+        adaptiveMin: -0.12,
+        adaptiveMax: 0.10,
+        noHitSecondsForPush: 30,
+        baseBudgetPerSec: 1.15,
+        intensityBudgetScale: 2.35,
+        maxStoredBudget: 10,
+    },
+    caps: {
+        enemyBulletsMin: 110,
+        enemyBulletsMax: 260,
+    },
 };
 
 function deepClone(obj) {
