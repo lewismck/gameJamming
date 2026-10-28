@@ -24,6 +24,7 @@ import { playerMaxHealth } from '../constants.js';
 import { BALANCE } from '../balance.js';
 import { evaluateEnemyDrop, computeBossDrops } from '../systems/dropDirector.js';
 import { pacingState, canEnemyFire } from '../systems/pacingDirector.js';
+import { initBossState, checkBossPhaseTransition, updateBoss, executeBossPattern, drawBossTelegraphs } from '../systems/bossPatterns.js';
 
 export class Enemy extends GameObject {
     constructor(x, y, type = 'default', shape = null, behavior = null) {
@@ -48,7 +49,7 @@ export class Enemy extends GameObject {
             color = '#A78BFA';
         } else { // Default
             determinedShape = determinedShape || enemyShapes[Math.floor(Math.random() * enemyShapes.length)];
-            size = 35 + Math.random() * 15;
+            size = behavior === 'swarm' ? 35 : (35 + Math.random() * 15);
             color = '#F472B6';
         }
 
@@ -112,6 +113,7 @@ export class Enemy extends GameObject {
             this.speedX = 0.5 + Math.random() * 0.5;
             this.speedY = 0.2 + Math.random() * 0.2;
             this.movementPattern = 'bossPatrol';
+            initBossState(this, bossesKilled);
         } else if (type === 'heavy') {
             enemyHealth = Math.min(maxEnemyHealth * 2, Math.floor(baseEnemyHealth * 2.5 + effIntensity * 4));
             shootInterval = Math.round(Math.max(60, 155 - effIntensity * 75) * calmMult);
@@ -187,14 +189,7 @@ export class Enemy extends GameObject {
 
         if (this.type === 'boss') {
             this.rotationAngle += 0.01;
-            this.x += this.speedX;
-            if (this.x < 0 || this.x + this.width > gameCanvasWidth) {
-                this.speedX *= -1;
-                this.x = Math.max(0, Math.min(this.x, gameCanvasWidth - this.width));
-            }
-            if (this.y < gameCanvasHeight / 6) {
-                this.y += this.speedY;
-            }
+            updateBoss(this, player, gameCanvasWidth, gameCanvasHeight, 1);
         } else if (this.behavior === 'diver') {
             // Squiddo Diver: approach hover height -> flash telegraph -> high-speed dash at locked target
             if (this.diveState === 'approach') {
@@ -274,11 +269,11 @@ export class Enemy extends GameObject {
             this.y += this.speedY * scaleY;
         }
 
-        if (this.y > gameCanvasHeight + 50 || this.x < -this.width - 60 || this.x > gameCanvasWidth + 60) {
+        if (this.type !== 'boss' && (this.y > gameCanvasHeight + 50 || this.x < -this.width - 60 || this.x > gameCanvasWidth + 60)) {
             this.active = false;
         }
 
-        if (this.behavior !== 'sniper' && this.behavior !== 'diver') {
+        if (this.behavior !== 'sniper' && this.behavior !== 'diver' && this.type !== 'boss') {
             this.shootTimer--;
             if (this.shootTimer <= 0 && player && player.active) {
                 this.shoot();
@@ -324,19 +319,7 @@ export class Enemy extends GameObject {
         const centerY = this.y + this.height / 2;
 
         if (this.type === 'boss') {
-            const bulletsInSpread = 8;
-            const angleIncrement = (Math.PI * 2) / bulletsInSpread;
-            for (let i = 0; i < bulletsInSpread; i++) {
-                if (enemyBullets.length >= pacingState.bulletCap) break;
-                const angle = i * angleIncrement + this.rotationAngle / 2;
-                const dx = Math.cos(angle);
-                const dy = Math.sin(angle);
-                enemyBullets.push(new Bullet(
-                    centerX - this.projectileSize / 2,
-                    centerY - this.projectileSize / 2,
-                    dx, dy, false, this.projectileColor, this.projectileSize, this.projectileSpeed, this.projectileShape
-                ));
-            }
+            executeBossPattern(this, player, gameCanvasWidth, gameCanvasHeight);
         } else if (this.type === 'heavy') {
             let targetX = player.x + player.width / 2;
             let targetY = player.y + player.height / 2;
@@ -420,11 +403,18 @@ export class Enemy extends GameObject {
         }
     }
     takeDamage(amount) {
+        if (this.type === 'boss' && this.phaseTransitionTimer > 0) {
+            return;
+        }
         this.health -= amount;
         this.color = 'white';
         this.hitFlashTimer = enemyHitFlashDuration;
         this.squashTimer = 8;
         emit('enemy:hit', { enemy: this });
+
+        if (this.type === 'boss') {
+            checkBossPhaseTransition(this);
+        }
 
         if (this.health <= 0) {
             this.active = false;
@@ -506,6 +496,7 @@ export class Enemy extends GameObject {
         if (!this.active) return;
         if (this.type === 'boss') {
             drawBossCharacter(context, this, player, this.bossVariant || 0);
+            drawBossTelegraphs(context, this, player, gameCanvasWidth);
         } else {
             drawEnemyCharacter(context, this, player);
         }

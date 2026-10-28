@@ -135,7 +135,7 @@ export function computeEnemyBulletCap(intensity = pacingState.intensity) {
  * Returns true if an enemy is allowed to fire new bullets without exceeding the soft cap.
  */
 export function canEnemyFire(currentBulletCount = 0, bulletsToFire = 1, intensity = pacingState.intensity) {
-    const cap = computeEnemyBulletCap(intensity);
+    const cap = pacingState.bulletCap || computeEnemyBulletCap(intensity);
     if (currentBulletCount >= cap) return false;
     // Allow the volley if we are below cap (don't clip mid-volley unless already at cap)
     return true;

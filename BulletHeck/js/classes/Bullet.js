@@ -5,7 +5,7 @@ import { drawPlayerBullet } from '../render/playerArt.js';
 import { drawEnemyBullet } from '../render/enemyArt.js';
 
 export class Bullet extends GameObject {
-    constructor(x, y, dx, dy, isPlayerBullet = false, color = null, size = null, speed = null, shape = 'rect') {
+    constructor(x, y, dx, dy, isPlayerBullet = false, color = null, size = null, speed = null, shape = 'rect', options = {}) {
         const defaultSize = isPlayerBullet ? 8 : 10;
         const defaultColor = isPlayerBullet ? '#A7F3D0' : '#FCA5A5';
         const finalSize = size !== null ? size : defaultSize;
@@ -21,6 +21,16 @@ export class Bullet extends GameObject {
         this.isPlayerBullet = isPlayerBullet;
         this.damage = (this.shape === 'circle' && !this.isPlayerBullet) ? 2 : 1;
 
+        // Kinematic modifiers (for boss patterns, homing, and upgrades)
+        this.delay = options.delay || 0;
+        this.accel = options.accel || 0;
+        this.curve = options.curve || 0;
+        this.minSpeed = options.minSpeed !== undefined ? options.minSpeed : 0.2;
+        this.maxSpeed = options.maxSpeed !== undefined ? options.maxSpeed : 16;
+        this.retargetFrames = options.retargetAt || 0;
+        this.retargetTarget = options.retargetTarget || null;
+        this.retargetSpeed = options.retargetSpeed !== undefined ? options.retargetSpeed : null;
+
         // Rotation for enemy bullets
         this.angle = 0;
         this.rotationSpeed = 0;
@@ -29,6 +39,41 @@ export class Bullet extends GameObject {
         }
     }
     update() {
+        if (this.delay > 0) {
+            this.delay--;
+            this.angle += this.rotationSpeed;
+            return;
+        }
+
+        if (this.retargetFrames > 0) {
+            this.retargetFrames--;
+            if (this.retargetFrames === 0 && this.retargetTarget) {
+                const target = this.retargetTarget;
+                const tx = (typeof target.x === 'number' ? target.x : 0) + (target.width ? target.width / 2 : 0);
+                const ty = (typeof target.y === 'number' ? target.y : 0) + (target.height ? target.height / 2 : 0);
+                const cx = this.x + this.width / 2;
+                const cy = this.y + this.height / 2;
+                const ang = Math.atan2(ty - cy, tx - cx);
+                this.dx = Math.cos(ang);
+                this.dy = Math.sin(ang);
+                if (this.retargetSpeed !== null && this.retargetSpeed !== undefined) {
+                    this.speed = this.retargetSpeed;
+                }
+            }
+        }
+
+        if (this.curve) {
+            const curAng = Math.atan2(this.dy, this.dx) + this.curve;
+            this.dx = Math.cos(curAng);
+            this.dy = Math.sin(curAng);
+        }
+
+        if (this.accel) {
+            this.speed += this.accel;
+            if (this.speed < this.minSpeed) this.speed = this.minSpeed;
+            if (this.speed > this.maxSpeed) this.speed = this.maxSpeed;
+        }
+
         this.x += this.dx * this.speed;
         this.y += this.dy * this.speed;
         this.angle += this.rotationSpeed;

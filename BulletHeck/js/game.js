@@ -407,7 +407,7 @@ function spawnBoss() {
 }
 
 export function spawnEnemyFromSpec(spec = {}) {
-    if (bossActive) return;
+    if (bossActive && !spec.isMinion) return;
 
     const isHorizontal = Boolean(spec.horizontal);
     const isBurst = Boolean(spec.isBurst);

@@ -292,4 +292,22 @@ export function initFloatingTextEvents() {
             kind: 'combo',
         });
     });
+
+    on('boss:phase', (payload = {}) => {
+        const phase = payload.phase || 2;
+        const text = phase === 3 ? 'PHASE 3 RAGE!!' : 'PHASE 2!';
+        const color = phase === 3 ? PALETTE.dangerRed : PALETTE.solarGold;
+        spawnFloatingText({
+            text,
+            x: payload.boss ? (payload.boss.x + payload.boss.width / 2) : ((gameCanvasWidth || 400) / 2),
+            y: payload.boss ? Math.max(60, payload.boss.y - 12) : 100,
+            vx: 0,
+            vy: -0.6,
+            duration: 60,
+            color,
+            fontSize: phase === 3 ? 15 : 13,
+            rainbow: phase === 3,
+            kind: 'combo',
+        });
+    });
 }

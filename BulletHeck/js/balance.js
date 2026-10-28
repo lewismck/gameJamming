@@ -50,6 +50,14 @@ const DEFAULTS = {
     boss: {
         firstAt: 3600,         // difficultyTimer frames before the first boss
         interval: 3600,        // extra frames between subsequent bosses
+        phase2HpThreshold: 0.66,
+        phase3HpThreshold: 0.33,
+        phaseTransitionFrames: 45,
+        rageSpeedScale: 1.35,
+        rageShootIntervalMultiplier: 0.78,
+        safeGapWidth: 64,      // guaranteed minimum dodging gap (in pixels) for wall patterns
+        loopSpeedBonus: 0.08,  // per-loop bullet speed boost (+8%, capped at +25%)
+        loopMaxBonus: 0.25,
     },
     pacing: {
         sectorSeconds: 75,     // duration of normal wave phase per sector before boss warning

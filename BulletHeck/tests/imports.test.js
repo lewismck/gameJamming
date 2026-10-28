@@ -42,4 +42,12 @@ describe('Import Verification', () => {
         const { drawInstructionIcons } = await import('../js/game.js');
         expect(drawInstructionIcons).toBeDefined();
     });
+
+    it('can import bossPatterns', async () => {
+        const { initBossState, checkBossPhaseTransition, updateBoss, executeBossPattern } = await import('../js/systems/bossPatterns.js');
+        expect(initBossState).toBeDefined();
+        expect(checkBossPhaseTransition).toBeDefined();
+        expect(updateBoss).toBeDefined();
+        expect(executeBossPattern).toBeDefined();
+    });
 });
