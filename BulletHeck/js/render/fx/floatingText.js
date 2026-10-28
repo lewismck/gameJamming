@@ -310,4 +310,19 @@ export function initFloatingTextEvents() {
             kind: 'combo',
         });
     });
+
+    on('bomb:earned', (payload = {}) => {
+        spawnFloatingText({
+            text: '+1 BOMB!',
+            x: (gameCanvasWidth || 400) / 2,
+            y: Math.max(80, (gameCanvasHeight || 600) * 0.38),
+            vx: 0,
+            vy: -0.7,
+            duration: 65,
+            color: PALETTE.solarGold,
+            fontSize: 14,
+            rainbow: true,
+            kind: 'combo',
+        });
+    });
 }

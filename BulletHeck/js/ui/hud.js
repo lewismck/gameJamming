@@ -7,6 +7,7 @@ let prevHealthValue = null;
 let prevMaxHealthValue = null;
 let prevMultiplierValue = 1;
 let lastPowerUpSignature = '';
+let lastHeckSignature = '';
 
 export function formatArcadeScore(value) {
     const clamped = Math.max(0, Math.floor(Number(value) || 0));
@@ -18,6 +19,7 @@ export function resetHudState() {
     prevMaxHealthValue = null;
     prevMultiplierValue = 1;
     lastPowerUpSignature = '';
+    lastHeckSignature = '';
 }
 
 export function renderScoreHud(scoreEl, multiplierEl, score, multiplier = 1) {
@@ -166,4 +168,29 @@ export function renderPowerUpHud(powerUpEl, player, prideColors = []) {
         `<div class="powerup-bar-track">` +
             `<div class="powerup-bar-fill" style="width:${pct}%;background:${barBackground};"></div>` +
         `</div>`;
+}
+
+export function renderHeckHud(heckEl, state = {}) {
+    if (!heckEl) return;
+    const meter = Math.max(0, Math.min(100, Math.floor(state.meter || 0)));
+    const bombs = Math.max(0, Math.floor(state.bombs || 0));
+    const maxBombs = 3;
+
+    const sig = `${meter}:${bombs}`;
+    if (sig === lastHeckSignature) return;
+    lastHeckSignature = sig;
+
+    let chipsHtml = '';
+    for (let i = 0; i < maxBombs; i++) {
+        const isFilled = i < bombs;
+        chipsHtml += `<span class="heck-chip ${isFilled ? 'filled' : 'empty'}">${isFilled ? '💣' : '·'}</span>`;
+    }
+
+    heckEl.className = 'hud-heck-box';
+    heckEl.innerHTML =
+        `<span class="hud-tag heck-tag">HECK</span>` +
+        `<div class="heck-bar-wrap" role="progressbar" aria-valuenow="${meter}" aria-valuemin="0" aria-valuemax="100">` +
+            `<div class="heck-bar-fill" style="width: ${meter}%"></div>` +
+        `</div>` +
+        `<div class="heck-chips">${chipsHtml}</div>`;
 }

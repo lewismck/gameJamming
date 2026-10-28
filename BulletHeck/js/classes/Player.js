@@ -11,6 +11,7 @@ import { debugFlags } from '../debug.js';
 import { drawPlayerShip } from '../render/playerArt.js';
 import { getQualityConfig } from '../render/quality.js';
 import { BALANCE } from '../balance.js';
+import { heckState } from '../systems/grazeBomb.js';
 import {
     playerShotTimer, setPlayerShotTimer, playerBullets, 
     currentPrideFlagColors, setCurrentPrideFlagColors,
@@ -369,6 +370,7 @@ export class Player extends GameObject {
         if (this.muzzleFlashTimer > 0) this.muzzleFlashTimer--;
         if (playerShotTimer > 0) setPlayerShotTimer(playerShotTimer - 1);
         if (this.invincibilityTimer > 0) this.invincibilityTimer--;
+        if (heckState && heckState.grazePulseTimer > 0) heckState.grazePulseTimer--;
 
         if (this.isExploding) {
             this.explosionTimer--;

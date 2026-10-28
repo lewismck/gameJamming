@@ -1,6 +1,7 @@
 import { PALETTE } from './palette.js';
 import { getSprite, drawSprite } from './spriteCache.js';
 import { PAN_COLORS } from '../constants.js';
+import { heckState } from '../systems/grazeBomb.js';
 
 const SHIP_SPRITE_SIZE = 48;
 
@@ -446,6 +447,19 @@ export function drawPlayerShip(context, player, prideColors = [], shieldPulseAng
     if (player.hasBeamPowerUp && player.beamActive) {
         drawPlayerBeam(context, player.beamAngle, tick);
     }
+
+    // Genre-standard player hitbox "core" dot
+    const isGrazeActive = (heckState?.grazePulseTimer || 0) > 0;
+    const corePulse = isGrazeActive ? 1.6 : (1 + Math.sin(tick * 0.12) * 0.18);
+    context.save();
+    context.fillStyle = isGrazeActive ? PALETTE.laserYellow : PALETTE.starWhite;
+    context.strokeStyle = isGrazeActive ? PALETTE.hotPink : PALETTE.electricCyan;
+    context.lineWidth = 1.6;
+    context.beginPath();
+    context.arc(0, 0, 3.2 * corePulse, 0, Math.PI * 2);
+    context.fill();
+    context.stroke();
+    context.restore();
 
     context.restore();
 }

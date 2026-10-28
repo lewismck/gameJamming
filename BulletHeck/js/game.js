@@ -31,7 +31,8 @@ import { debugFlags, drawFpsOverlay, drawDirectorOverlay, recordFrameTime, regis
 import { renderScale, clearSpriteCache } from './render/spriteCache.js';
 import { initQualityManager, getQualityConfig } from './render/quality.js';
 import { BackgroundManager, SECTOR_NAMES } from './render/background/BackgroundManager.js';
-import { renderScoreHud, renderHealthHud, renderPowerUpHud, resetHudState } from './ui/hud.js';
+import { PALETTE } from './render/palette.js';
+import { renderScoreHud, renderHealthHud, renderPowerUpHud, renderHeckHud, resetHudState } from './ui/hud.js';
 import {
     renderTitleScreenOverlay,
     initAttractDrifters, stepAttractDrifters, drawAttractDrifters,
@@ -55,6 +56,7 @@ import {
 import {
     pacingState, resetPacingDirector, stepPacingDirector, notifyBossSpawned, initPacingDirectorEvents
 } from './systems/pacingDirector.js';
+import { heckState, resetHeckState, evaluateGraze, triggerHeckBomb } from './systems/grazeBomb.js';
 import { 
     keys, showTouchControls, updateToggleTouchButtonText,
     processTouchInput, drawTouchControlsOnTheirCanvas,
@@ -71,6 +73,7 @@ export const scoreDisplay = document.getElementById('score');
 export const multiplierDisplay = document.getElementById('multiplier');
 export const healthDisplay = document.getElementById('health');
 export const powerUpStatusDisplay = document.getElementById('powerUpStatus');
+export const heckDisplay = document.getElementById('heckStatus');
 
 export const messageOverlay = document.getElementById('messageOverlay');
 export const messageTitle = document.getElementById('messageTitle');
@@ -260,6 +263,7 @@ export function initGame(options = {}) {
     randomShieldSpawnTimer = 0;
     resetDropDirector();
     resetPacingDirector(1);
+    resetHeckState();
     bossActive = false;
     canSpawnBoss = true;
     currentBossSpawnDifficultyThreshold = BALANCE.boss.firstAt;
@@ -274,6 +278,7 @@ export function initGame(options = {}) {
     updateScoreDisplay();
     updateHealthDisplay();
     updatePowerUpStatusDisplay();
+    updateHeckDisplay();
     messageOverlay.style.display = 'none';
     titleScreenButton.style.display = 'none';
     if (settingsButton) settingsButton.style.display = 'none';
@@ -302,6 +307,39 @@ export function updateHealthDisplay() {
 
 export function updatePowerUpStatusDisplay() {
     renderPowerUpHud(powerUpStatusDisplay, player, currentPrideFlagColors);
+}
+
+export function updateHeckDisplay() {
+    renderHeckHud(heckDisplay, heckState);
+}
+
+export function useHeckBomb() {
+    const res = triggerHeckBomb({
+        player,
+        enemies,
+        enemyBullets,
+        scoreMultiplier: currentScoreMultiplier,
+        spawnParticle: spawnPooledParticle,
+        createHitFx: createHitParticles,
+    });
+    if (res.success) {
+        if (res.bonusScore > 0) {
+            setScore(score + res.bonusScore);
+            updateScoreDisplay();
+        }
+        setScreenFlashTimer(screenFlashDuration);
+        spawnFloatingText({
+            text: 'HECK BOMB!!',
+            x: player.x + player.width / 2,
+            y: Math.max(60, player.y - 18),
+            color: PALETTE.hotPink,
+            fontSize: 16,
+            rainbow: true,
+            kind: 'combo',
+        });
+        updateHeckDisplay();
+    }
+    return res;
 }
 
 export function showGameOverScreen() {
@@ -617,6 +655,17 @@ function handleCollisions() {
             if (bullet.isCollidingWith(player)) {
                 bullet.active = false;
                 player.takeDamage(bullet.damage);
+            } else {
+                const grazed = evaluateGraze(player, bullet, currentScoreMultiplier);
+                if (grazed) {
+                    const pts = (BALANCE.graze?.score ?? 50) * currentScoreMultiplier;
+                    setScore(score + pts);
+                    updateScoreDisplay();
+                    updateHeckDisplay();
+                    const bx = bullet.x + bullet.width / 2;
+                    const by = bullet.y + bullet.height / 2;
+                    spawnPooledParticle(bx, by, (Math.random() - 0.5) * 3, (Math.random() - 0.5) * 3, PALETTE.laserYellow, 2, 12);
+                }
             }
         }
     });
@@ -785,6 +834,7 @@ export function getDirectorRows() {
         ['ENEMIES', `${enemies.length} (pk ${r.peakEnemies})`],
         ['E-BULLETS', `${enemyBullets.length}/${pacingState.bulletCap} (pk ${r.peakEnemyBullets})`],
         ['HP', `${player ? player.health : 0}/${playerMaxHealth}`],
+        ['HECK', `${Math.floor(heckState.meter)}% (${heckState.bombs} bomb${heckState.bombs === 1 ? '' : 's'}) (grz ${telemetry.run.grazes})`],
         ['KILLS', r.kills],
         ['DROPS', `${r.drops.total} (${dropRate})`],
         ['PITY', `${dropDirectorState.killsSinceLastDrop}/${BALANCE.drops.pityGuarantee}`],
@@ -828,7 +878,17 @@ export function stepGame() {
     }
 
     updateGameObjects();
-    if (player && player.active) player.shoot();
+    if (player && player.active) {
+        if (keys && (keys[' '] || keys['Spacebar'] || keys['b'] || keys['B'])) {
+            if (!keys._bombTriggered) {
+                keys._bombTriggered = true;
+                useHeckBomb();
+            }
+        } else if (keys) {
+            keys._bombTriggered = false;
+        }
+        player.shoot();
+    }
     handleCollisions();
 
     increaseDifficulty();

@@ -47,6 +47,19 @@ const DEFAULTS = {
         emergencyCooldownFrames: 2400, // 40 seconds cooldown between emergency medkits
         overhealScore: 500,
     },
+    graze: {
+        radius: 18,            // proximity margin beyond collision boundary that triggers a graze
+        score: 50,             // base score points per bullet grazed
+        meterGain: 2.2,        // percentage added to HECK meter per graze (~45 grazes = 1 bomb)
+        meterMax: 100,
+    },
+    bomb: {
+        startingCharges: 1,    // bombs available at the start of each run
+        maxCharges: 3,         // max stored bomb charges
+        damage: 35,            // damage dealt to each enemy on screen
+        iframes: 90,           // 1.5 seconds of invulnerability (90 frames at 60fps)
+        bulletClearScore: 20,  // score per cleared bullet
+    },
     boss: {
         firstAt: 3600,         // difficultyTimer frames before the first boss
         interval: 3600,        // extra frames between subsequent bosses

@@ -238,6 +238,60 @@
     animation: hudHitShake 0.3s ease-in-out;
 }
 
+/* HECK Meter & Bomb Chips */
+.hud-heck-box {
+    display: flex;
+    align-items: center;
+    gap: 0.3rem;
+    font-size: 0.62rem;
+    min-width: 90px;
+    padding: 0.28rem 0.45rem;
+}
+
+.heck-tag {
+    background-color: var(--neon-pink, #FF2E97);
+    color: var(--star-white, #FFF7FF);
+    letter-spacing: 0.04em;
+    font-size: 0.58em;
+    padding: 0.12rem 0.26rem;
+    border-radius: 0.2rem;
+}
+
+.heck-bar-wrap {
+    flex-grow: 1;
+    min-width: 32px;
+    height: 9px;
+    background: #0B0620;
+    border: 1.5px solid #2D1E52;
+    border-radius: 2px;
+    overflow: hidden;
+    transform: skewX(-12deg);
+}
+
+.heck-bar-fill {
+    height: 100%;
+    background: linear-gradient(90deg, #9D4DFF 0%, #FF2E97 60%, #22F0FF 100%);
+    box-shadow: 0 0 6px rgba(255, 46, 151, 0.6);
+    transition: width 0.15s ease;
+}
+
+.heck-chips {
+    display: inline-flex;
+    align-items: center;
+    gap: 2px;
+    font-size: 0.85em;
+}
+
+.heck-chip.filled {
+    color: var(--laser-yellow, #FFE45E);
+    text-shadow: 0 0 6px rgba(255, 228, 94, 0.7);
+}
+
+.heck-chip.empty {
+    color: #475569;
+    opacity: 0.45;
+}
+
 @keyframes arcadeStepBlink {
     0%, 100% { opacity: 1; }
     50% { opacity: 0.25; }

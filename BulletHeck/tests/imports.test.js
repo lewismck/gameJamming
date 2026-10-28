@@ -50,4 +50,12 @@ describe('Import Verification', () => {
         expect(updateBoss).toBeDefined();
         expect(executeBossPattern).toBeDefined();
     });
+
+    it('can import grazeBomb system', async () => {
+        const { heckState, resetHeckState, evaluateGraze, triggerHeckBomb } = await import('../js/systems/grazeBomb.js');
+        expect(heckState).toBeDefined();
+        expect(resetHeckState).toBeDefined();
+        expect(evaluateGraze).toBeDefined();
+        expect(triggerHeckBomb).toBeDefined();
+    });
 });

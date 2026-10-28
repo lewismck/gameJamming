@@ -5,13 +5,14 @@ import {
 } from './constants.js';
 import {
     touchControlsCanvas, ctxTouch, toggleTouchButton, messageText, instructionsText, resizeCanvas,
-    gameRunning, gameOver, messageTitle
+    gameRunning, gameOver, messageTitle, useHeckBomb
 } from './game.js';
 import { PALETTE } from './render/palette.js';
 import { renderInstructionsControls } from './ui/menus.js';
 import { renderTitleScreenOverlay } from './ui/titleScreen.js';
 import { statsManager } from './stats.js';
 import { BALANCE } from './balance.js';
+import { heckState } from './systems/grazeBomb.js';
 
 // Input State
 export const keys = {};
@@ -86,6 +87,53 @@ function drawDeckScrew(ctx, x, y) {
     ctx.stroke();
 }
 
+function drawDeckBombButton(ctx, cx, cy, state = {}) {
+    const hasBombs = (state.bombs || 0) > 0;
+    const meter = Math.floor(state.meter || 0);
+
+    ctx.save();
+    // Bezel ring
+    ctx.fillStyle = '#070312';
+    ctx.beginPath();
+    ctx.arc(cx, cy, 26, 0, Math.PI * 2);
+    ctx.fill();
+    ctx.strokeStyle = hasBombs ? PALETTE.laserYellow : '#2D1E52';
+    ctx.lineWidth = hasBombs ? 2.5 : 1.5;
+    ctx.stroke();
+
+    // Button cap
+    ctx.fillStyle = hasBombs ? PALETTE.hotPink : '#160F29';
+    ctx.beginPath();
+    ctx.arc(cx, cy, 21, 0, Math.PI * 2);
+    ctx.fill();
+
+    // Subtle inner bevel
+    ctx.strokeStyle = hasBombs ? PALETTE.solarGold : 'rgba(255, 255, 255, 0.15)';
+    ctx.lineWidth = 1.5;
+    ctx.beginPath();
+    ctx.arc(cx, cy, 18, 0, Math.PI * 2);
+    ctx.stroke();
+
+    ctx.textAlign = 'center';
+    ctx.textBaseline = 'middle';
+    if (hasBombs) {
+        ctx.fillStyle = PALETTE.starWhite;
+        ctx.font = 'bold 8px "Press Start 2P", monospace';
+        ctx.fillText('BOMB', cx, cy - 4);
+        ctx.fillStyle = PALETTE.laserYellow;
+        ctx.font = '7px "Press Start 2P", monospace';
+        ctx.fillText(`x${state.bombs}`, cx, cy + 7);
+    } else {
+        ctx.fillStyle = '#94A3B8';
+        ctx.font = '7px "Press Start 2P", monospace';
+        ctx.fillText('HECK', cx, cy - 4);
+        ctx.fillStyle = PALETTE.solarGold;
+        ctx.font = '6px "Press Start 2P", monospace';
+        ctx.fillText(`${meter}%`, cx, cy + 6);
+    }
+    ctx.restore();
+}
+
 export function drawTouchControlsOnTheirCanvas() {
     const logicalWidth = gameCanvasWidth || touchControlsCanvas.width;
     const logicalHeight = touchControlsHeight || touchControlsCanvas.height;
@@ -113,21 +161,10 @@ export function drawTouchControlsOnTheirCanvas() {
     drawDeckScrew(ctxTouch, 12, logicalHeight - 12);
     drawDeckScrew(ctxTouch, logicalWidth - 12, logicalHeight - 12);
 
-    // Center "1P" silkscreen plate
+    // Center BOMB pushbutton
     const centerX = logicalWidth / 2;
     const centerY = logicalHeight / 2;
-    ctxTouch.fillStyle = 'rgba(7, 3, 18, 0.75)';
-    ctxTouch.strokeStyle = 'rgba(34, 240, 255, 0.35)';
-    ctxTouch.lineWidth = 1.5;
-    ctxTouch.beginPath();
-    ctxTouch.rect(centerX - 34, 10, 68, 20);
-    ctxTouch.fill();
-    ctxTouch.stroke();
-    ctxTouch.fillStyle = PALETTE.solarGold;
-    ctxTouch.font = '9px "Press Start 2P", monospace';
-    ctxTouch.textAlign = 'center';
-    ctxTouch.textBaseline = 'middle';
-    ctxTouch.fillText('1P DECK', centerX, 20);
+    drawDeckBombButton(ctxTouch, centerX, centerY, heckState);
 
     ctxTouch.globalAlpha = Math.max(0.82, touchControlAlpha);
 
@@ -326,6 +363,17 @@ export function handleTouchStart(event) {
         const touchX = touch.clientX - rect.left;
         const touchY = touch.clientY - rect.top;
 
+        // Check center BOMB pushbutton tap
+        const centerX = logicalWidth / 2;
+        const centerY = logicalHeight / 2;
+        if (Math.hypot(touchX - centerX, touchY - centerY) <= 30) {
+            useHeckBomb();
+            if (typeof navigator !== 'undefined' && navigator.vibrate) {
+                try { navigator.vibrate(40); } catch (_) {}
+            }
+            continue;
+        }
+
         const dxMove = touchX - positions.move.x;
         const dyMove = touchY - positions.move.y;
         const inLeftHalf = BALANCE.touch.floatingOrigin && touchX < halfWidth;
@@ -477,6 +525,11 @@ export function updateToggleTouchButtonText() {
 
 // Event Listeners
 window.addEventListener('keydown', (e) => {
+    if (e.code === 'Space' || e.key === ' ' || e.key === 'b' || e.key === 'B') {
+        if (typeof document !== 'undefined' && (e.target === document.body || e.target === document.documentElement)) {
+            e.preventDefault();
+        }
+    }
     keys[e.key] = true;
 });
 

@@ -14,6 +14,8 @@ function emptyRun() {
         collected: 0,
         peakEnemyBullets: 0,
         peakEnemies: 0,
+        grazes: 0,
+        bombsUsed: 0,
     };
 }
 
@@ -52,6 +54,8 @@ const onSpawned = ({ type, playerHealth, playerMaxHealth } = {}) => {
     }
 };
 const onCollected = () => { telemetry.run.collected++; };
+const onGraze = () => { telemetry.run.grazes++; };
+const onBomb = () => { telemetry.run.bombsUsed++; };
 
 export function initTelemetryEvents() {
     on('game:start', onStart);
@@ -59,4 +63,6 @@ export function initTelemetryEvents() {
     on('player:hit', onHit);
     on('powerup:spawned', onSpawned);
     on('powerup:collected', onCollected);
+    on('graze:triggered', onGraze);
+    on('bomb:activated', onBomb);
 }
