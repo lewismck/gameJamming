@@ -18,8 +18,9 @@ import {
     currentBossSpawnDifficultyThreshold, setCurrentBossSpawnDifficultyThreshold,
     enemySpawnInterval, setEnemySpawnInterval,
     originalEnemySpawnInterval, setOriginalEnemySpawnInterval,
-    powerUps, spawnPooledParticle, calculateScoreMultiplier, updateScoreDisplay
+    powerUps, spawnPooledParticle, calculateScoreMultiplier, updateScoreDisplay, spawnPowerUp
 } from '../game.js';
+import { BALANCE } from '../balance.js';
 
 export class Enemy extends GameObject {
     constructor(x, y, type = 'default', shape = null) {
@@ -237,7 +238,7 @@ export class Enemy extends GameObject {
                 emit('boss:killed', { boss: this, index: statsManager.currentStats.bossesKilled });
                 setBossActive(false);
                 setCanSpawnBoss(true);
-                setCurrentBossSpawnDifficultyThreshold(currentBossSpawnDifficultyThreshold + 3600);
+                setCurrentBossSpawnDifficultyThreshold(currentBossSpawnDifficultyThreshold + BALANCE.boss.interval);
                 setEnemySpawnInterval(originalEnemySpawnInterval);
                 for (let i = 0; i < 3; i++) {
                     const rand = Math.random();
@@ -246,10 +247,11 @@ export class Enemy extends GameObject {
                     else if (rand < 0.50) powerUpType = 'healthBoost';
                     else if (rand < 0.75) powerUpType = 'shield';
                     else powerUpType = 'beamWeapon';
-                    powerUps.push(new PowerUp(this.x + this.width / 2 + (Math.random() - 0.5) * 50, this.y + this.height / 2 + (Math.random() - 0.5) * 50, powerUpType));
+                    spawnPowerUp(this.x + this.width / 2 + (Math.random() - 0.5) * 50, this.y + this.height / 2 + (Math.random() - 0.5) * 50, powerUpType, 'boss');
                 }
             } else {
-                const currentDropChance = Math.min(0.5, powerUpSpawnChance + (difficultyTimer / 15000));
+                const { baseChance, rampDivisor, maxChance } = BALANCE.drops;
+                const currentDropChance = Math.min(maxChance, baseChance + (difficultyTimer / rampDivisor));
                 if (Math.random() < currentDropChance) {
                     const rand = Math.random();
                     let powerUpType;
@@ -257,7 +259,7 @@ export class Enemy extends GameObject {
                     else if (rand < 0.60) powerUpType = 'healthBoost';
                     else if (rand < 0.80) powerUpType = 'shield';
                     else powerUpType = 'beamWeapon';
-                    powerUps.push(new PowerUp(this.x + this.width / 2, this.y + this.height / 2, powerUpType));
+                    spawnPowerUp(this.x + this.width / 2, this.y + this.height / 2, powerUpType, 'drop');
                 }
             }
 

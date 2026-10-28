@@ -32,3 +32,5 @@ Append any of the following query parameters to the URL (they can be combined, e
 | `?boss` | Spawns a boss immediately when starting a game to test the warning banner, on-canvas boss health bar, and sector clear transition. |
 | `?god` | Makes the player invincible to enemy bullets and collisions. |
 | `?quality=low\|med\|high` | Locks the rendering quality tier (`high`: 2× DPR / 100% particles; `med`: 1.5× DPR / 65% particles; `low`: 1× DPR / 35% particles / CRT flicker off). When omitted, quality automatically steps down if frame time exceeds 18 ms over 2 seconds. |
+| `?debug=director` | Shows the gameplay director panel (run time, difficulty, spawn interval, enemy/bullet counts & peaks, HP, kills, drops & drop rate, health-at-full drops, hits, next boss). Combine with fps via `?debug=fps,director`. |
+| `?tune=path:value,...` | Overrides gameplay tuning values from `js/balance.js` without rebuilding, e.g. `?tune=player.maxSpeed:7,spawn.heavyChance:0.4`. Unknown keys are ignored with a console warning. |

@@ -10,6 +10,7 @@ import { emit } from '../events.js';
 import { debugFlags } from '../debug.js';
 import { drawPlayerShip } from '../render/playerArt.js';
 import { getQualityConfig } from '../render/quality.js';
+import { BALANCE } from '../balance.js';
 import {
     playerShotTimer, setPlayerShotTimer, playerBullets, 
     currentPrideFlagColors, setCurrentPrideFlagColors,
@@ -27,11 +28,11 @@ export class Player extends GameObject {
     constructor(x, y) {
         const baseSize = 30;
         super(x, y, baseSize, baseSize, '#34D399');
-        this.speed = 0.6; // Acceleration
+        this.speed = BALANCE.player.accel; // Acceleration
         this.vx = 0;
         this.vy = 0;
-        this.maxSpeed = 6;
-        this.friction = 0.92;
+        this.maxSpeed = BALANCE.player.maxSpeed;
+        this.friction = BALANCE.player.friction;
         this.health = playerMaxHealth;
         this.isExploding = false;
         this.explosionTimer = 0;
@@ -56,7 +57,7 @@ export class Player extends GameObject {
         this.thrusterParticleInterval = 3;
         this.isMoving = false;
         this.invincibilityTimer = 0;
-        this.invincibilityDuration = 60; // 60 frames = 1 second at 60fps
+        this.invincibilityDuration = BALANCE.player.iframes; // 60 frames = 1 second at 60fps
         this.aimAngle = -Math.PI / 2;
         this.muzzleFlashTimer = 0;
         this.renderTick = 0;
@@ -128,13 +129,13 @@ export class Player extends GameObject {
                 setNextPrideBulletColorIndex((nextPrideBulletColorIndex + 1) % currentPrideFlagColors.length);
                 playerBullets.push(new Bullet(this.x + this.width / 2 - 3, this.y + this.height / 2 - 3, dx, dy, true, bulletColor, 6, 8, 'rect'));
             }
-            setPlayerShotTimer(playerBulletCooldown * 1.5);
+            setPlayerShotTimer(BALANCE.player.bulletCooldown * 1.5);
         } else {
             const magnitude = Math.sqrt(shootDirectionDx * shootDirectionDx + shootDirectionDy * shootDirectionDy);
             const normDx = magnitude > 0 ? shootDirectionDx / magnitude : 0;
             const normDy = magnitude > 0 ? shootDirectionDy / magnitude : 0;
             playerBullets.push(new Bullet(this.x + this.width / 2 - 4, this.y + this.height / 2 - 4, normDx, normDy, true, '#22D3EE', 8, 7, 'rect'));
-            setPlayerShotTimer(playerBulletCooldown);
+            setPlayerShotTimer(BALANCE.player.bulletCooldown);
         }
     }
 

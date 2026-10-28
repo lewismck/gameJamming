@@ -6,6 +6,8 @@
 //   ?boss        -> spawn boss immediately on game start
 //   ?god         -> player takes no damage
 //   ?quality=low|med|high -> force rendering quality tier
+//   ?debug=director -> gameplay director/telemetry panel (intensity, drops, caps)
+//   ?tune=path:value,... -> override BALANCE values (see js/balance.js)
 
 import { parseQualityParam, recordFrameForQuality, getQualityTier } from './render/quality.js';
 
@@ -18,6 +20,7 @@ export function parseDebugFlags(search = typeof window !== 'undefined' ? window.
         : null;
     return {
         fps: debugParam.split(',').includes('fps') || params.has('fps'),
+        director: debugParam.split(',').includes('director'),
         gallery: params.has('gallery'),
         sector,
         boss: params.has('boss'),
@@ -135,4 +138,36 @@ export function startGallery(canvas, ctx) {
 
 export function stopGallery() {
     galleryRunning = false;
+}
+
+
+// --- Gameplay Director / Telemetry panel (?debug=director) ---
+/**
+ * Draws a compact readout of live gameplay state. `rows` is an array of
+ * [label, value] pairs supplied by game.js so this module stays decoupled.
+ */
+export function drawDirectorOverlay(ctx, rows = [], canvasWidth = 800) {
+    if (!debugFlags.director || !ctx || rows.length === 0) return;
+    const lineH = 12;
+    const w = 190;
+    const h = rows.length * lineH + 12;
+    const x = Math.max(8, canvasWidth - w - 8);
+    const y = 40;
+    ctx.save();
+    ctx.fillStyle = 'rgba(11, 6, 32, 0.84)';
+    ctx.fillRect(x, y, w, h);
+    ctx.strokeStyle = '#FF2E97';
+    ctx.lineWidth = 1;
+    ctx.strokeRect(x, y, w, h);
+    ctx.font = '10px monospace';
+    ctx.textBaseline = 'top';
+    rows.forEach(([label, value], i) => {
+        ctx.fillStyle = '#22F0FF';
+        ctx.textAlign = 'left';
+        ctx.fillText(String(label), x + 6, y + 6 + i * lineH);
+        ctx.fillStyle = '#FFF7FF';
+        ctx.textAlign = 'right';
+        ctx.fillText(String(value), x + w - 6, y + 6 + i * lineH);
+    });
+    ctx.restore();
 }

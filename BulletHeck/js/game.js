@@ -27,7 +27,7 @@ import { Planet } from './classes/Planet.js';
 import { Particle, acquireParticle, releaseParticle } from './classes/Particle.js';
 import { statsManager } from './stats.js';
 import { on, emit } from './events.js';
-import { debugFlags, drawFpsOverlay, recordFrameTime, registerGalleryItem } from './debug.js';
+import { debugFlags, drawFpsOverlay, drawDirectorOverlay, recordFrameTime, registerGalleryItem } from './debug.js';
 import { renderScale, clearSpriteCache } from './render/spriteCache.js';
 import { initQualityManager, getQualityConfig } from './render/quality.js';
 import { BackgroundManager, SECTOR_NAMES } from './render/background/BackgroundManager.js';
@@ -45,6 +45,8 @@ import { initFloatingTextEvents, updateFloatingTexts, drawFloatingTexts } from '
 import { initBossBannerEvents, updateBossBanner, drawBossBanner } from './render/fx/bossBanner.js';
 import { initBossHealthBarEvents, updateBossHealthBar, drawBossHealthBar } from './render/fx/bossHealthBar.js';
 import { initVignetteEvents, updateDamageVignette, drawDamageVignette } from './render/fx/vignette.js';
+import { BALANCE } from './balance.js';
+import { telemetry, initTelemetryEvents, sampleTelemetry } from './systems/telemetry.js';
 import { 
     keys, showTouchControls, updateToggleTouchButtonText,
     processTouchInput, drawTouchControlsOnTheirCanvas,
@@ -155,6 +157,7 @@ initFloatingTextEvents();
 initBossBannerEvents();
 initBossHealthBarEvents();
 initVignetteEvents();
+initTelemetryEvents();
 
 export function setNextPrideBulletColorIndex(value) { nextPrideBulletColorIndex = value; }
 export function setNextThrusterColorIndex(value) { nextThrusterColorIndex = value; }
@@ -194,7 +197,7 @@ export function setDifficultyTimer(value) { difficultyTimer = value; }
 
 // --- Game Logic ---
 
-export function initGame() {
+export function initGame(options = {}) {
     stopAttractMode();
     stopScoreTally();
     gameOver = false;
@@ -216,8 +219,10 @@ export function initGame() {
     // I need to change constants.js.
 
     player = new Player(gameCanvasWidth / 2 - 15, gameCanvasHeight - 50);
-    // Reset health to base?
-    player.health = 3; // Hardcoded base health since playerMaxHealth might be modified
+    // Reset max health every run (retrying from Game Over previously kept any
+    // max-HP gained in the last run).
+    setPlayerMaxHealth(BALANCE.player.baseHp);
+    player.health = playerMaxHealth;
 
     enemies.length = 0;
     playerBullets.length = 0;
@@ -229,8 +234,10 @@ export function initGame() {
     // keys is in input.js
     enemySpawnTimer = 0;
     difficultyTimer = 0;
-    enemySpawnInterval = baseEnemySpawnInterval;
-    originalEnemySpawnInterval = baseEnemySpawnInterval;
+    playerShotTimer = 0;
+    shieldPulseAngle = 0;
+    enemySpawnInterval = BALANCE.spawn.baseInterval;
+    originalEnemySpawnInterval = BALANCE.spawn.baseInterval;
     nextPrideBulletColorIndex = 0;
     nextThrusterColorIndex = 0;
     starSpawnTimer = 0;
@@ -239,7 +246,7 @@ export function initGame() {
     randomShieldSpawnTimer = 0;
     bossActive = false;
     canSpawnBoss = true;
-    currentBossSpawnDifficultyThreshold = 3600;
+    currentBossSpawnDifficultyThreshold = BALANCE.boss.firstAt;
     background.reset();
 
     statsManager.resetCurrentStats(); // Reset stats for new game
@@ -263,7 +270,7 @@ export function initGame() {
     if (debugFlags.boss) {
         spawnBoss();
     }
-    gameLoop();
+    if (!options.headless) gameLoop();
 }
 
 export function updateScoreDisplay() {
@@ -385,8 +392,8 @@ function spawnBoss() {
 function spawnEnemy() {
     if (bossActive) return;
 
-    const isHorizontal = Math.random() < 0.15;
-    const isBurst = Math.random() < 0.20; // 20% chance for a burst spawn
+    const isHorizontal = Math.random() < BALANCE.spawn.horizontalChance;
+    const isBurst = Math.random() < BALANCE.spawn.burstChance; // chance for a burst spawn
     const spawnCount = isBurst ? Math.floor(Math.random() * 3) + 3 : 1; // 3 to 5 enemies in a burst
 
     let baseX, baseY, baseSpeedX, baseSpeedY;
@@ -406,7 +413,7 @@ function spawnEnemy() {
         let x = baseX + (isBurst ? (Math.random() - 0.5) * 80 : 0);
         let y = baseY + (isBurst ? (Math.random() - 0.5) * 80 : 0);
 
-        const enemyType = Math.random() < heavyEnemySpawnChance ? 'heavy' : 'default';
+        const enemyType = Math.random() < BALANCE.spawn.heavyChance ? 'heavy' : 'default';
         const enemy = new Enemy(x, y, enemyType);
 
         if (isHorizontal) {
@@ -427,12 +434,30 @@ function spawnEnemy() {
     }
 }
 
+/**
+ * Single entry point for putting a power-up into the world. All drops go
+ * through here so the (upcoming) Drop Director and telemetry see every spawn.
+ */
+export function spawnPowerUp(x, y, type, source = 'drop') {
+    const powerUp = new PowerUp(x, y, type);
+    powerUps.push(powerUp);
+    emit('powerup:spawned', {
+        type,
+        source,
+        x,
+        y,
+        playerHealth: player ? player.health : 0,
+        playerMaxHealth,
+    });
+    return powerUp;
+}
+
 function spawnRandomShieldPowerUp() {
     const existingShieldPowerUp = powerUps.find(p => p.type === 'shield');
     if (player && !player.hasShield && !existingShieldPowerUp) {
         const x = Math.random() * (gameCanvasWidth - 20) + 10;
         const y = Math.random() * (gameCanvasHeight / 2) + 50;
-        powerUps.push(new PowerUp(x, y, 'shield'));
+        spawnPowerUp(x, y, 'shield', 'timer');
     }
 }
 
@@ -630,14 +655,71 @@ function drawGameElements() {
     drawDamageVignette(ctxGame, gameCanvasWidth, gameCanvasHeight, screenFlashTimer);
 
     drawFpsOverlay(ctxGame);
+    if (debugFlags.director && gameRunning) {
+        drawDirectorOverlay(ctxGame, getDirectorRows(), gameCanvasWidth);
+    }
+}
+
+/** Live gameplay readout for ?debug=director (extended by later director steps). */
+export function getDirectorRows() {
+    const r = telemetry.run;
+    const secs = Math.floor(r.frames / 60);
+    const dropRate = r.kills > 0 ? `${Math.round((r.drops.total / r.kills) * 100)}%` : '-';
+    return [
+        ['TIME', `${Math.floor(secs / 60)}:${String(secs % 60).padStart(2, '0')}`],
+        ['DIFFICULTY', difficultyTimer],
+        ['SPAWN INT', Math.round(enemySpawnInterval)],
+        ['ENEMIES', `${enemies.length} (pk ${r.peakEnemies})`],
+        ['E-BULLETS', `${enemyBullets.length} (pk ${r.peakEnemyBullets})`],
+        ['HP', `${player ? player.health : 0}/${playerMaxHealth}`],
+        ['KILLS', r.kills],
+        ['DROPS', `${r.drops.total} (${dropRate})`],
+        ['HP@FULL', r.dropsAtFullHp.healthBoost],
+        ['HITS', r.hits],
+        ['BOSS AT', bossActive ? 'ACTIVE' : currentBossSpawnDifficultyThreshold],
+    ];
 }
 
 function increaseDifficulty() {
     setDifficultyTimer(difficultyTimer + 1);
     if (!bossActive) {
-        const rawInterval = Math.max(minEnemySpawnInterval, baseEnemySpawnInterval - (difficultyTimer / 300));
+        const { baseInterval, minInterval, rampDivisor } = BALANCE.spawn;
+        const rawInterval = Math.max(minInterval, baseInterval - (difficultyTimer / rampDivisor));
         setEnemySpawnInterval(rawInterval / (playfieldScale ? playfieldScale.spawn : 1));
     }
+}
+
+/**
+ * Advance the simulation by exactly one frame (no rendering, no rAF).
+ * Used by gameLoop() and by the headless balance simulations in tests.
+ * Returns false once the run is no longer active.
+ */
+export function stepGame() {
+    if (!gameRunning || gameOver) return false;
+
+    randomShieldSpawnTimer++;
+    if (randomShieldSpawnTimer >= BALANCE.drops.shieldIntervalFrames) {
+        spawnRandomShieldPowerUp();
+        randomShieldSpawnTimer = 0;
+    }
+
+    if (!bossActive && canSpawnBoss && difficultyTimer >= currentBossSpawnDifficultyThreshold) {
+        spawnBoss();
+    }
+
+    updateGameObjects();
+    if (player && player.active) player.shoot();
+    handleCollisions();
+
+    enemySpawnTimer++;
+    if (enemySpawnTimer >= enemySpawnInterval && !bossActive) {
+        spawnEnemy();
+        enemySpawnTimer = 0;
+    }
+
+    increaseDifficulty();
+    sampleTelemetry({ enemyBullets: enemyBullets.length, enemies: enemies.length });
+    return true;
 }
 
 function gameLoop() {
@@ -654,28 +736,7 @@ function gameLoop() {
         return;
     }
 
-    randomShieldSpawnTimer++;
-    if (randomShieldSpawnTimer >= randomShieldSpawnInterval) {
-        spawnRandomShieldPowerUp();
-        randomShieldSpawnTimer = 0;
-    }
-
-    if (!bossActive && canSpawnBoss && difficultyTimer >= currentBossSpawnDifficultyThreshold) {
-        spawnBoss();
-    }
-
-
-    updateGameObjects();
-    if (player && player.active) player.shoot();
-    handleCollisions();
-
-    enemySpawnTimer++;
-    if (enemySpawnTimer >= enemySpawnInterval && !bossActive) {
-        spawnEnemy();
-        enemySpawnTimer = 0;
-    }
-
-    increaseDifficulty();
+    stepGame();
     drawGameElements();
     if (showTouchControls) {
         drawTouchControlsOnTheirCanvas();
