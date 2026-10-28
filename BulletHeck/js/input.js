@@ -11,6 +11,7 @@ import { PALETTE } from './render/palette.js';
 import { renderInstructionsControls } from './ui/menus.js';
 import { renderTitleScreenOverlay } from './ui/titleScreen.js';
 import { statsManager } from './stats.js';
+import { BALANCE } from './balance.js';
 
 // Input State
 export const keys = {};
@@ -21,6 +22,43 @@ export function toggleShowTouchControls() {
 }
 export let movementTouch = { id: null, x: 0, y: 0, active: false, baseX: 0, baseY: 0 };
 export let shootingTouch = { id: null, x: 0, y: 0, active: false, baseX: 0, baseY: 0 };
+
+// Analog touch state read directly by Player for smooth 360-degree movement and aiming
+export const analogMove = { x: 0, y: 0, active: false };
+export const analogAim = { angle: -Math.PI / 2, active: false };
+
+export function resetTouchState() {
+    movementTouch.id = null;
+    movementTouch.active = false;
+    shootingTouch.id = null;
+    shootingTouch.active = false;
+    analogMove.x = 0;
+    analogMove.y = 0;
+    analogMove.active = false;
+    analogAim.active = false;
+}
+
+/**
+ * Shapes a raw stick displacement (dx, dy) against a physical drag radius:
+ * - Applies a circular dead zone (BALANCE.touch.deadZone)
+ * - Applies a non-linear response curve (BALANCE.touch.curve) for fine micro-control near center
+ * - Guarantees magnitude <= 1 in all directions (including diagonals)
+ */
+export function shapeStick(dx, dy, radius = (touchControlRadius - touchNubRadius) * BALANCE.touch.dragRadiusMultiplier) {
+    const safeRadius = Math.max(1, radius);
+    const hyp = Math.hypot(dx, dy);
+    if (hyp === 0) return { x: 0, y: 0, magnitude: 0 };
+    const mag = Math.min(1, hyp / safeRadius);
+    const dz = Math.max(0, Math.min(0.95, BALANCE.touch.deadZone));
+    if (mag <= dz) return { x: 0, y: 0, magnitude: 0 };
+    const normalized = (mag - dz) / (1 - dz);
+    const scaled = Math.min(1, Math.pow(normalized, BALANCE.touch.curve));
+    return {
+        x: (dx / hyp) * scaled,
+        y: (dy / hyp) * scaled,
+        magnitude: scaled,
+    };
+}
 
 export function getTouchControlPositions() {
     const logicalWidth = gameCanvasWidth || touchControlsCanvas.width;
@@ -94,12 +132,17 @@ export function drawTouchControlsOnTheirCanvas() {
     ctxTouch.globalAlpha = Math.max(0.82, touchControlAlpha);
 
     // 2. Left Control: Ball-Top Arcade Joystick (MOVE)
-    const moveBaseX = positions.move.x;
-    const moveBaseY = positions.move.y;
-    const moveNubX = movementTouch.active ? movementTouch.x : moveBaseX;
-    const moveNubY = movementTouch.active ? movementTouch.y : moveBaseY;
-    const moveDx = moveNubX - moveBaseX;
-    const moveDy = moveNubY - moveBaseY;
+    const moveBaseX = (movementTouch.active && movementTouch.baseX > 0) ? movementTouch.baseX : positions.move.x;
+    const moveBaseY = (movementTouch.active && movementTouch.baseY > 0) ? movementTouch.baseY : positions.move.y;
+    const rawMoveDx = movementTouch.active ? (movementTouch.x - moveBaseX) : 0;
+    const rawMoveDy = movementTouch.active ? (movementTouch.y - moveBaseY) : 0;
+    const rawMoveDist = Math.hypot(rawMoveDx, rawMoveDy);
+    const visualMaxTravel = touchControlRadius - touchNubRadius;
+    const visualMoveScale = rawMoveDist > visualMaxTravel ? (visualMaxTravel / rawMoveDist) : 1;
+    const moveDx = rawMoveDx * visualMoveScale;
+    const moveDy = rawMoveDy * visualMoveScale;
+    const moveNubX = moveBaseX + moveDx;
+    const moveNubY = moveBaseY + moveDy;
 
     // Recessed gate well
     ctxTouch.fillStyle = '#070312';
@@ -180,14 +223,18 @@ export function drawTouchControlsOnTheirCanvas() {
     ctxTouch.fillText('MOVE', moveBaseX, moveBaseY + touchControlRadius + 10);
 
     // 3. Right Control: Neon Fire Ring (FIRE)
-    const shootBaseX = positions.shoot.x;
-    const shootBaseY = positions.shoot.y;
-    const shootNubX = shootingTouch.active ? shootingTouch.x : shootBaseX;
-    const shootNubY = shootingTouch.active ? shootingTouch.y : shootBaseY;
-    const shootDx = shootNubX - shootBaseX;
-    const shootDy = shootNubY - shootBaseY;
+    const shootBaseX = (shootingTouch.active && shootingTouch.baseX > 0) ? shootingTouch.baseX : positions.shoot.x;
+    const shootBaseY = (shootingTouch.active && shootingTouch.baseY > 0) ? shootingTouch.baseY : positions.shoot.y;
+    const rawShootDx = shootingTouch.active ? (shootingTouch.x - shootBaseX) : 0;
+    const rawShootDy = shootingTouch.active ? (shootingTouch.y - shootBaseY) : 0;
+    const rawShootDist = Math.hypot(rawShootDx, rawShootDy);
+    const visualShootScale = rawShootDist > visualMaxTravel ? (visualMaxTravel / rawShootDist) : 1;
+    const shootDx = rawShootDx * visualShootScale;
+    const shootDy = rawShootDy * visualShootScale;
+    const shootNubX = shootBaseX + shootDx;
+    const shootNubY = shootBaseY + shootDy;
     const shootDist = Math.hypot(shootDx, shootDy);
-    const aimAngle = Math.atan2(shootDy, shootDx);
+    const aimAngle = Math.atan2(rawShootDy, rawShootDx);
 
     // Recessed reticle well
     ctxTouch.fillStyle = '#070312';
@@ -268,38 +315,58 @@ export function drawTouchControlsOnTheirCanvas() {
 export function handleTouchStart(event) {
     event.preventDefault();
     const positions = getTouchControlPositions();
+    const logicalWidth = gameCanvasWidth || touchControlsCanvas.width || 400;
+    const logicalHeight = touchControlsHeight || touchControlsCanvas.height || 150;
+    const halfWidth = logicalWidth / 2;
+    const clampMargin = touchControlRadius + 8;
+
     for (let i = 0; i < event.changedTouches.length; i++) {
         const touch = event.changedTouches[i];
         const rect = touchControlsCanvas.getBoundingClientRect();
         const touchX = touch.clientX - rect.left;
         const touchY = touch.clientY - rect.top;
 
-        let dxMove = touchX - positions.move.x;
-        let dyMove = touchY - positions.move.y;
-        if (Math.sqrt(dxMove * dxMove + dyMove * dyMove) <= touchControlRadius + 20 && movementTouch.id === null) {
+        const dxMove = touchX - positions.move.x;
+        const dyMove = touchY - positions.move.y;
+        const inLeftHalf = BALANCE.touch.floatingOrigin && touchX < halfWidth;
+        if ((inLeftHalf || Math.hypot(dxMove, dyMove) <= touchControlRadius + 20) && movementTouch.id === null) {
             movementTouch.id = touch.identifier;
             movementTouch.active = true;
-            movementTouch.baseX = positions.move.x;
-            movementTouch.baseY = positions.move.y;
+            if (BALANCE.touch.floatingOrigin) {
+                movementTouch.baseX = Math.max(clampMargin, Math.min(halfWidth - clampMargin / 2, touchX));
+                movementTouch.baseY = Math.max(clampMargin / 2, Math.min(logicalHeight - clampMargin / 2, touchY));
+            } else {
+                movementTouch.baseX = positions.move.x;
+                movementTouch.baseY = positions.move.y;
+            }
             movementTouch.x = touchX;
             movementTouch.y = touchY;
+            continue;
         }
 
-        let dxShoot = touchX - positions.shoot.x;
-        let dyShoot = touchY - positions.shoot.y;
-        if (Math.sqrt(dxShoot * dxShoot + dyShoot * dyShoot) <= touchControlRadius + 20 && shootingTouch.id === null) {
+        const dxShoot = touchX - positions.shoot.x;
+        const dyShoot = touchY - positions.shoot.y;
+        const inRightHalf = BALANCE.touch.floatingOrigin && touchX >= halfWidth;
+        if ((inRightHalf || Math.hypot(dxShoot, dyShoot) <= touchControlRadius + 20) && shootingTouch.id === null) {
             shootingTouch.id = touch.identifier;
             shootingTouch.active = true;
-            shootingTouch.baseX = positions.shoot.x;
-            shootingTouch.baseY = positions.shoot.y;
+            if (BALANCE.touch.floatingOrigin) {
+                shootingTouch.baseX = Math.max(halfWidth + clampMargin / 2, Math.min(logicalWidth - clampMargin, touchX));
+                shootingTouch.baseY = Math.max(clampMargin / 2, Math.min(logicalHeight - clampMargin / 2, touchY));
+            } else {
+                shootingTouch.baseX = positions.shoot.x;
+                shootingTouch.baseY = positions.shoot.y;
+            }
             shootingTouch.x = touchX;
             shootingTouch.y = touchY;
         }
     }
+    processTouchInput();
 }
 
 export function handleTouchMove(event) {
     event.preventDefault();
+    const maxDrag = (touchControlRadius - touchNubRadius) * BALANCE.touch.dragRadiusMultiplier;
     for (let i = 0; i < event.changedTouches.length; i++) {
         const touch = event.changedTouches[i];
         const rect = touchControlsCanvas.getBoundingClientRect();
@@ -309,11 +376,11 @@ export function handleTouchMove(event) {
         if (touch.identifier === movementTouch.id) {
             let dx = touchX - movementTouch.baseX;
             let dy = touchY - movementTouch.baseY;
-            let dist = Math.sqrt(dx * dx + dy * dy);
+            let dist = Math.hypot(dx, dy);
 
-            if (dist > touchControlRadius - touchNubRadius) {
-                dx = (dx / dist) * (touchControlRadius - touchNubRadius);
-                dy = (dy / dist) * (touchControlRadius - touchNubRadius);
+            if (dist > maxDrag) {
+                dx = (dx / dist) * maxDrag;
+                dy = (dy / dist) * maxDrag;
             }
             movementTouch.x = movementTouch.baseX + dx;
             movementTouch.y = movementTouch.baseY + dy;
@@ -322,16 +389,17 @@ export function handleTouchMove(event) {
         if (touch.identifier === shootingTouch.id) {
             let dx = touchX - shootingTouch.baseX;
             let dy = touchY - shootingTouch.baseY;
-            let dist = Math.sqrt(dx * dx + dy * dy);
+            let dist = Math.hypot(dx, dy);
 
-            if (dist > touchControlRadius - touchNubRadius) {
-                dx = (dx / dist) * (touchControlRadius - touchNubRadius);
-                dy = (dy / dist) * (touchControlRadius - touchNubRadius);
+            if (dist > maxDrag) {
+                dx = (dx / dist) * maxDrag;
+                dy = (dy / dist) * maxDrag;
             }
             shootingTouch.x = shootingTouch.baseX + dx;
             shootingTouch.y = shootingTouch.baseY + dy;
         }
     }
+    processTouchInput();
 }
 
 export function handleTouchEnd(event) {
@@ -347,48 +415,45 @@ export function handleTouchEnd(event) {
             shootingTouch.active = false;
         }
     }
-    keys['w'] = keys['W'] = false;
-    keys['s'] = keys['S'] = false;
-    keys['a'] = keys['A'] = false;
-    keys['d'] = keys['D'] = false;
-    keys['ArrowUp'] = false;
-    keys['ArrowDown'] = false;
-    keys['ArrowLeft'] = false;
-    keys['ArrowRight'] = false;
+    processTouchInput();
 }
 
 export function processTouchInput() {
-    if (!showTouchControls) return;
+    if (!showTouchControls) {
+        analogMove.x = 0;
+        analogMove.y = 0;
+        analogMove.active = false;
+        analogAim.active = false;
+        return;
+    }
 
-    keys['w'] = keys['W'] = false;
-    keys['s'] = keys['S'] = false;
-    keys['a'] = keys['A'] = false;
-    keys['d'] = keys['D'] = false;
-    keys['ArrowUp'] = false;
-    keys['ArrowDown'] = false;
-    keys['ArrowLeft'] = false;
-    keys['ArrowRight'] = false;
+    const dragRadius = (touchControlRadius - touchNubRadius) * BALANCE.touch.dragRadiusMultiplier;
 
     if (movementTouch.active) {
         const dx = movementTouch.x - movementTouch.baseX;
         const dy = movementTouch.y - movementTouch.baseY;
-        const deadZone = 10;
-
-        if (dy < -deadZone) keys['w'] = keys['W'] = true;
-        if (dy > deadZone) keys['s'] = keys['S'] = true;
-        if (dx < -deadZone) keys['a'] = keys['A'] = true;
-        if (dx > deadZone) keys['d'] = keys['D'] = true;
+        const shaped = shapeStick(dx, dy, dragRadius);
+        analogMove.x = shaped.x;
+        analogMove.y = shaped.y;
+        analogMove.active = shaped.magnitude > 0;
+    } else {
+        analogMove.x = 0;
+        analogMove.y = 0;
+        analogMove.active = false;
     }
 
     if (shootingTouch.active) {
         const dx = shootingTouch.x - shootingTouch.baseX;
         const dy = shootingTouch.y - shootingTouch.baseY;
-        const deadZone = 10;
-
-        if (dy < -deadZone) keys['ArrowUp'] = true;
-        if (dy > deadZone) keys['ArrowDown'] = true;
-        if (dx < -deadZone) keys['ArrowLeft'] = true;
-        if (dx > deadZone) keys['ArrowRight'] = true;
+        const shaped = shapeStick(dx, dy, dragRadius);
+        if (shaped.magnitude > 0) {
+            analogAim.angle = Math.atan2(dy, dx);
+            analogAim.active = true;
+        } else {
+            analogAim.active = false;
+        }
+    } else {
+        analogAim.active = false;
     }
 }
 

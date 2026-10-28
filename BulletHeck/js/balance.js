@@ -12,6 +12,21 @@ const DEFAULTS = {
         iframes: 60,
         baseHp: 3,
         bulletCooldown: 12,
+        analogSteer: 0.25,
+    },
+    touch: {
+        deadZone: 0.12,
+        curve: 1.6,
+        dragRadiusMultiplier: 1.4,
+        floatingOrigin: true,
+    },
+    pickups: {
+        magnetRadius: 80,
+        magnetPull: 0.55,
+        magnetMaxSpeed: 6.5,
+        collectPadding: 6,
+        fallSpeed: 0.75,
+        maxOnScreen: 2,
     },
     spawn: {
         baseInterval: 150,     // frames between spawns at difficulty 0

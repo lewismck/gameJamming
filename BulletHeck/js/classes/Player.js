@@ -5,7 +5,7 @@ import {
     ALL_PRIDE_FLAGS, PAN_COLORS, playerBulletCooldown, screenFlashDuration
 } from '../constants.js';
 import { statsManager } from '../stats.js';
-import { keys } from '../input.js';
+import { keys, analogMove, analogAim } from '../input.js';
 import { emit } from '../events.js';
 import { debugFlags } from '../debug.js';
 import { drawPlayerShip } from '../render/playerArt.js';
@@ -68,16 +68,26 @@ export class Player extends GameObject {
         let movedX = false;
         let movedY = false;
 
-        if (keys['w'] || keys['W']) { this.vy -= this.speed; movedY = true; }
-        if (keys['s'] || keys['S']) { this.vy += this.speed; movedY = true; }
-        if (keys['a'] || keys['A']) { this.vx -= this.speed; movedX = true; }
-        if (keys['d'] || keys['D']) { this.vx += this.speed; movedX = true; }
+        if (analogMove.active) {
+            const steer = BALANCE.player.analogSteer ?? 0.25;
+            const targetVx = analogMove.x * this.maxSpeed;
+            const targetVy = analogMove.y * this.maxSpeed;
+            this.vx += (targetVx - this.vx) * steer;
+            this.vy += (targetVy - this.vy) * steer;
+            movedX = Math.abs(analogMove.x) > 0.01;
+            movedY = Math.abs(analogMove.y) > 0.01;
+        } else {
+            if (keys['w'] || keys['W']) { this.vy -= this.speed; movedY = true; }
+            if (keys['s'] || keys['S']) { this.vy += this.speed; movedY = true; }
+            if (keys['a'] || keys['A']) { this.vx -= this.speed; movedX = true; }
+            if (keys['d'] || keys['D']) { this.vx += this.speed; movedX = true; }
+
+            // Apply friction
+            this.vx *= this.friction;
+            this.vy *= this.friction;
+        }
 
         this.isMoving = (movedX || movedY) || (Math.abs(this.vx) > 0.1 || Math.abs(this.vy) > 0.1);
-
-        // Apply friction
-        this.vx *= this.friction;
-        this.vy *= this.friction;
 
         // Limit speed
         const currentSpeed = Math.sqrt(this.vx * this.vx + this.vy * this.vy);
@@ -98,15 +108,22 @@ export class Player extends GameObject {
     shoot() {
         if (this.isExploding || playerShotTimer > 0) return;
 
-        let shootDirectionDx = 0, shootDirectionDy = 0;
-        if (keys['ArrowUp']) shootDirectionDy = -1;
-        if (keys['ArrowDown']) shootDirectionDy = 1;
-        if (keys['ArrowLeft']) shootDirectionDx = -1;
-        if (keys['ArrowRight']) shootDirectionDx = 1;
+        let aimAngle = null;
+        if (analogAim.active) {
+            aimAngle = analogAim.angle;
+        } else {
+            let shootDirectionDx = 0, shootDirectionDy = 0;
+            if (keys['ArrowUp']) shootDirectionDy = -1;
+            if (keys['ArrowDown']) shootDirectionDy = 1;
+            if (keys['ArrowLeft']) shootDirectionDx = -1;
+            if (keys['ArrowRight']) shootDirectionDx = 1;
+            if (shootDirectionDx !== 0 || shootDirectionDy !== 0) {
+                aimAngle = Math.atan2(shootDirectionDy, shootDirectionDx);
+            }
+        }
 
-        if (shootDirectionDx === 0 && shootDirectionDy === 0) return;
+        if (aimAngle === null) return;
 
-        const aimAngle = Math.atan2(shootDirectionDy, shootDirectionDx);
         this.aimAngle = aimAngle;
 
         if (this.hasBeamPowerUp) {
@@ -131,9 +148,8 @@ export class Player extends GameObject {
             }
             setPlayerShotTimer(BALANCE.player.bulletCooldown * 1.5);
         } else {
-            const magnitude = Math.sqrt(shootDirectionDx * shootDirectionDx + shootDirectionDy * shootDirectionDy);
-            const normDx = magnitude > 0 ? shootDirectionDx / magnitude : 0;
-            const normDy = magnitude > 0 ? shootDirectionDy / magnitude : 0;
+            const normDx = Math.cos(aimAngle);
+            const normDy = Math.sin(aimAngle);
             playerBullets.push(new Bullet(this.x + this.width / 2 - 4, this.y + this.height / 2 - 4, normDx, normDy, true, '#22D3EE', 8, 7, 'rect'));
             setPlayerShotTimer(BALANCE.player.bulletCooldown);
         }

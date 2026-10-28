@@ -50,7 +50,7 @@ import { telemetry, initTelemetryEvents, sampleTelemetry } from './systems/telem
 import { 
     keys, showTouchControls, updateToggleTouchButtonText,
     processTouchInput, drawTouchControlsOnTheirCanvas,
-    initTouchControls, toggleShowTouchControls} from './input.js';
+    initTouchControls, toggleShowTouchControls, resetTouchState } from './input.js';
 
 export const gameCanvas = document.getElementById('gameCanvas');
 export const ctxGame = gameCanvas.getContext('2d');
@@ -231,7 +231,7 @@ export function initGame(options = {}) {
     particles.length = 0;
     stars.length = 0;
     planets.length = 0;
-    // keys is in input.js
+    resetTouchState();
     enemySpawnTimer = 0;
     difficultyTimer = 0;
     playerShotTimer = 0;
@@ -525,7 +525,10 @@ function handleCollisions() {
 
     if (player.active && !player.isExploding) {
         powerUps.forEach(powerUp => {
-            if (player.isCollidingWith(powerUp)) {
+            const collected = typeof powerUp.isCollectedBy === 'function'
+                ? powerUp.isCollectedBy(player)
+                : player.isCollidingWith(powerUp);
+            if (collected) {
                 powerUp.active = false;
                 statsManager.track('powerUpsCollected', 1);
 
