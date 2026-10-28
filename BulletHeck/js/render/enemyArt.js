@@ -5,7 +5,11 @@ const BASE_SPRITE_SIZE = 64;
 
 export function getEnemyCharacterKind(enemy) {
     if (enemy.type === 'boss') return 'boss';
-    if (enemy.type === 'heavy') return 'bruiser';
+    if (enemy.type === 'heavy' || enemy.behavior === 'tank') return 'bruiser';
+    if (enemy.behavior === 'diver') return 'squiddo';
+    if (enemy.behavior === 'sniper') return 'saucy';
+    if (enemy.behavior === 'minelayer') return 'wormo';
+    if (enemy.behavior === 'swarm') return 'cubert';
     if (enemy.shape === 'triangle') return 'squiddo';
     if (enemy.shape === 'oblongRectangle') {
         return enemy.width >= enemy.height ? 'saucy' : 'wormo';
@@ -310,7 +314,11 @@ export function drawEnemyCharacter(context, enemy, player) {
     const centerY = enemy.y + enemy.height / 2;
     const tick = enemy.pulseTimer || 0;
     const isFlash = enemy.hitFlashTimer > 0;
-    const isTelegraph = enemy.shootTimer < 20;
+    const isBehaviorTelegraph = Boolean(
+        (enemy.behavior === 'diver' && enemy.diveState === 'telegraph') ||
+        (enemy.behavior === 'sniper' && enemy.sniperAimTimer > 0)
+    );
+    const isTelegraph = enemy.shootTimer < 20 || isBehaviorTelegraph;
     const isBlink = !isTelegraph && (Math.floor((tick + enemy.x) / 10) % 14 === 0);
     const kind = getEnemyCharacterKind(enemy);
 
@@ -321,6 +329,39 @@ export function drawEnemyCharacter(context, enemy, player) {
 
     context.save();
     context.translate(centerX, centerY);
+
+    // Sniper laser-sight telegraph line (Saucy)
+    if (enemy.behavior === 'sniper' && enemy.sniperAimTimer > 0 && typeof enemy.sniperTargetX === 'number') {
+        const dx = enemy.sniperTargetX - centerX;
+        const dy = enemy.sniperTargetY - centerY;
+        const len = Math.max(1, Math.hypot(dx, dy));
+        const rayX = (dx / len) * 900;
+        const rayY = (dy / len) * 900;
+        const blink = enemy.sniperAimTimer < 12 && (enemy.sniperAimTimer % 2 === 0);
+        context.save();
+        context.strokeStyle = blink ? PALETTE.starWhite : PALETTE.dangerRed;
+        context.lineWidth = blink ? 2.4 : 1.5;
+        context.globalAlpha = 0.78;
+        context.beginPath();
+        context.moveTo(0, 0);
+        context.lineTo(rayX, rayY);
+        context.stroke();
+        context.restore();
+    }
+
+    // Diver dash telegraph target chevron (Squiddo)
+    if (enemy.behavior === 'diver' && enemy.diveState === 'telegraph') {
+        const ang = Math.atan2((enemy.diveVy || 1), (enemy.diveVx || 0));
+        context.save();
+        context.strokeStyle = tick % 4 < 2 ? PALETTE.solarGold : PALETTE.hotPink;
+        context.lineWidth = 2;
+        context.globalAlpha = 0.85;
+        context.beginPath();
+        context.moveTo(0, 0);
+        context.lineTo(Math.cos(ang) * 44, Math.sin(ang) * 44);
+        context.stroke();
+        context.restore();
+    }
 
     // Warm attack telegraph ring before shooting
     if (isTelegraph && !isFlash) {

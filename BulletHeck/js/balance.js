@@ -73,6 +73,14 @@ const DEFAULTS = {
         enemyBulletsMin: 110,
         enemyBulletsMax: 260,
     },
+    enemies: {
+        diverTelegraphFrames: 36,  // 0.6s warning flash before Squiddo dashes
+        diverDashSpeed: 6.2,
+        sniperAimFrames: 36,       // 0.6s laser sight telegraph before Saucy fires
+        sniperBulletSpeed: 6.5,
+        mineSpeedY: 0.55,
+        swarmSizeScale: 0.72,
+    },
 };
 
 function deepClone(obj) {

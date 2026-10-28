@@ -26,9 +26,17 @@ import { evaluateEnemyDrop, computeBossDrops } from '../systems/dropDirector.js'
 import { pacingState, canEnemyFire } from '../systems/pacingDirector.js';
 
 export class Enemy extends GameObject {
-    constructor(x, y, type = 'default', shape = null) {
+    constructor(x, y, type = 'default', shape = null, behavior = null) {
         let size, color, enemyWidth, enemyHeight;
         let determinedShape = shape;
+
+        if (behavior === 'diver') determinedShape = 'triangle';
+        else if (behavior === 'sniper' || behavior === 'minelayer') determinedShape = 'oblongRectangle';
+        else if (behavior === 'swarm') determinedShape = 'square';
+        else if (behavior === 'tank') {
+            type = 'heavy';
+            determinedShape = 'square';
+        }
 
         if (type === 'boss') {
             determinedShape = 'circle';
@@ -45,7 +53,15 @@ export class Enemy extends GameObject {
         }
 
         if (determinedShape === 'oblongRectangle' && type !== 'boss') {
-            if (Math.random() < 0.5) {
+            if (behavior === 'sniper') {
+                // Saucy saucer: wider than tall
+                enemyWidth = size * 1.6;
+                enemyHeight = size / 1.5;
+            } else if (behavior === 'minelayer') {
+                // Wormo caterpillar: taller than wide
+                enemyWidth = size / 1.5;
+                enemyHeight = size * 1.6;
+            } else if (Math.random() < 0.5) {
                 enemyWidth = size * (1.5 + Math.random() * 0.5);
                 enemyHeight = size / (1.5 + Math.random() * 0.5);
             } else {
@@ -61,9 +77,24 @@ export class Enemy extends GameObject {
 
         this.type = type;
         this.shape = determinedShape;
+        this.behavior = behavior || (type === 'boss' ? 'boss' : (type === 'heavy' ? 'tank' : 'default'));
         this.originalColor = color;
         this.hitFlashTimer = 0;
         this.rotationAngle = 0;
+
+        // Behaviour-specific state fields
+        this.diveState = 'approach'; // 'approach' | 'telegraph' | 'dash'
+        this.diveTimer = 0;
+        this.diveHoverY = Math.min(200, Math.max(70, (gameCanvasHeight || 600) * 0.24));
+        this.diveVx = 0;
+        this.diveVy = 0;
+
+        this.sniperState = 'enter';  // 'enter' | 'cooldown' | 'aim'
+        this.sniperParkY = Math.min(130, Math.max(52, (gameCanvasHeight || 600) * 0.14));
+        this.sniperAimTimer = 0;
+        this.sniperTargetX = x;
+        this.sniperTargetY = (gameCanvasHeight || 600);
+        this.sinePhase = Math.random() * Math.PI * 2;
 
         let enemyHealth, shootInterval, projectileType, projectileSize, projectileColor, projectileShapeProp, projectileSpeed;
         const effIntensity = Math.max(0.1, pacingState.intensity || 0.18);
@@ -117,6 +148,32 @@ export class Enemy extends GameObject {
         this.projectileShape = projectileShapeProp;
         this.projectileSpeed = projectileSpeed;
 
+        // Apply tactical behaviour overrides
+        if (this.behavior === 'swarm') {
+            const scale = BALANCE.enemies?.swarmSizeScale ?? 0.72;
+            this.width *= scale;
+            this.height *= scale;
+            this.health = 1;
+            this.maxHealth = 1;
+            this.movementPattern = 'sine';
+            this.speedY = 1.05;
+            this.shootInterval = Math.round(this.shootInterval * 1.65);
+            this.shootTimer = this.shootInterval;
+        } else if (this.behavior === 'diver') {
+            this.speedY = 1.35;
+            this.speedX = (Math.random() - 0.5) * 1.1;
+            this.shootInterval = 999999; // Divers attack by telegraphed dash + burst on launch
+            this.shootTimer = 999999;
+        } else if (this.behavior === 'sniper') {
+            this.speedY = 1.25;
+            this.speedX = (Math.random() < 0.5 ? 1 : -1) * 0.9;
+            this.shootInterval = Math.round(Math.max(55, 115 - effIntensity * 40) * calmMult);
+            this.shootTimer = 45;
+        } else if (this.behavior === 'minelayer') {
+            this.shootInterval = Math.round(Math.max(42, 78 - effIntensity * 28) * calmMult);
+            this.shootTimer = 30;
+        }
+
         // Visual enhancements
         this.pulseTimer = Math.random() * 100;
         this.glowColor = color; // Use base color for glow
@@ -126,6 +183,7 @@ export class Enemy extends GameObject {
     update() {
         this.age++;
         this.pulseTimer++;
+        const scaleY = playfieldScale ? playfieldScale.speedY : 1;
 
         if (this.type === 'boss') {
             this.rotationAngle += 0.01;
@@ -137,21 +195,95 @@ export class Enemy extends GameObject {
             if (this.y < gameCanvasHeight / 6) {
                 this.y += this.speedY;
             }
-        } else if (this.movementPattern === 'sine') {
-            this.x += Math.sin(this.age * (Math.random() * 0.05 + 0.01)) * (this.type === 'heavy' ? 1.5 : 2) + this.speedX;
+        } else if (this.behavior === 'diver') {
+            // Squiddo Diver: approach hover height -> flash telegraph -> high-speed dash at locked target
+            if (this.diveState === 'approach') {
+                this.x += Math.sin(this.age * 0.06 + this.sinePhase) * 1.4 + this.speedX;
+                this.y += this.speedY * scaleY;
+                if (this.y >= this.diveHoverY) {
+                    this.diveState = 'telegraph';
+                    this.diveTimer = BALANCE.enemies?.diverTelegraphFrames ?? 36;
+                    const cx = this.x + this.width / 2;
+                    const cy = this.y + this.height / 2;
+                    const tx = player && player.active ? (player.x + player.width / 2) : cx;
+                    const ty = player && player.active ? (player.y + player.height / 2) : (gameCanvasHeight + 40);
+                    const ang = Math.atan2(ty - cy, tx - cx);
+                    const dashSpd = BALANCE.enemies?.diverDashSpeed ?? 6.2;
+                    this.diveVx = Math.cos(ang) * dashSpd;
+                    this.diveVy = Math.max(2.2, Math.sin(ang) * dashSpd);
+                }
+            } else if (this.diveState === 'telegraph') {
+                this.diveTimer--;
+                // Keep tracking player during the first half of the telegraph, lock during the final half
+                if (this.diveTimer > (BALANCE.enemies?.diverTelegraphFrames ?? 36) * 0.45 && player && player.active) {
+                    const cx = this.x + this.width / 2;
+                    const cy = this.y + this.height / 2;
+                    const tx = player.x + player.width / 2;
+                    const ty = player.y + player.height / 2;
+                    const ang = Math.atan2(ty - cy, tx - cx);
+                    const dashSpd = BALANCE.enemies?.diverDashSpeed ?? 6.2;
+                    this.diveVx = Math.cos(ang) * dashSpd;
+                    this.diveVy = Math.max(2.2, Math.sin(ang) * dashSpd);
+                }
+                if (this.diveTimer <= 0) {
+                    this.diveState = 'dash';
+                    this.shoot(); // Fire a pair of side-sparks as the dive begins
+                }
+            } else {
+                this.x += this.diveVx;
+                this.y += this.diveVy * scaleY;
+            }
+        } else if (this.behavior === 'sniper') {
+            // Saucy Sniper: descend to park height -> strafe -> lock 0.6s aim line -> fire fast precision bolt
+            if (this.y < this.sniperParkY) {
+                this.y += this.speedY * scaleY;
+            } else {
+                this.x += this.speedX;
+                if (this.x < 16 || this.x + this.width > gameCanvasWidth - 16) {
+                    this.speedX *= -1;
+                    this.x = Math.max(16, Math.min(this.x, gameCanvasWidth - this.width - 16));
+                }
+            }
+            if (this.sniperAimTimer > 0) {
+                // Track player during early aim, lock sight in final 10 frames so player can dodge
+                if (this.sniperAimTimer > 10 && player && player.active) {
+                    this.sniperTargetX = player.x + player.width / 2;
+                    this.sniperTargetY = player.y + player.height / 2;
+                }
+                this.sniperAimTimer--;
+                if (this.sniperAimTimer === 0 && player && player.active) {
+                    this.fireSniperShot();
+                    this.shootTimer = this.shootInterval;
+                }
+            } else if (this.y >= this.sniperParkY) {
+                this.shootTimer--;
+                if (this.shootTimer <= 0 && player && player.active) {
+                    this.sniperAimTimer = BALANCE.enemies?.sniperAimFrames ?? 36;
+                    this.sniperTargetX = player.x + player.width / 2;
+                    this.sniperTargetY = player.y + player.height / 2;
+                }
+            }
         } else {
-            this.x += this.speedX;
-        }
-        if (this.type !== 'boss') {
-            this.y += this.speedY * (playfieldScale ? playfieldScale.speedY : 1);
+            if (this.movementPattern === 'sine') {
+                const freq = this.behavior === 'swarm' ? 0.08 : 0.035;
+                const amp = this.behavior === 'swarm' ? 2.6 : (this.type === 'heavy' ? 1.5 : 2);
+                this.x += Math.sin(this.age * freq + this.sinePhase) * amp + this.speedX;
+            } else {
+                this.x += this.speedX;
+            }
+            this.y += this.speedY * scaleY;
         }
 
-        if (this.y > gameCanvasHeight || this.x < -this.width || this.x > gameCanvasWidth) this.active = false;
+        if (this.y > gameCanvasHeight + 50 || this.x < -this.width - 60 || this.x > gameCanvasWidth + 60) {
+            this.active = false;
+        }
 
-        this.shootTimer--;
-        if (this.shootTimer <= 0 && player.active) {
-            this.shoot();
-            this.shootTimer = this.shootInterval;
+        if (this.behavior !== 'sniper' && this.behavior !== 'diver') {
+            this.shootTimer--;
+            if (this.shootTimer <= 0 && player && player.active) {
+                this.shoot();
+                this.shootTimer = this.shootInterval;
+            }
         }
 
         if (this.hitFlashTimer > 0) {
@@ -163,6 +295,25 @@ export class Enemy extends GameObject {
         if (this.squashTimer > 0) {
             this.squashTimer--;
         }
+    }
+
+    fireSniperShot() {
+        if (!canEnemyFire(enemyBullets.length, 1, pacingState.intensity)) return;
+        const centerX = this.x + this.width / 2;
+        const centerY = this.y + this.height / 2;
+        const ang = Math.atan2(this.sniperTargetY - centerY, this.sniperTargetX - centerX);
+        const spd = BALANCE.enemies?.sniperBulletSpeed ?? 6.5;
+        enemyBullets.push(new Bullet(
+            centerX - 6,
+            centerY - 6,
+            Math.cos(ang),
+            Math.sin(ang),
+            false,
+            '#FF3B3B',
+            12,
+            spd,
+            'rect'
+        ));
     }
     shoot() {
         // Enforce soft cap on active enemy bullets: hold fire when cap is reached
@@ -196,6 +347,55 @@ export class Enemy extends GameObject {
                 centerX - this.projectileSize / 2,
                 centerY - this.projectileSize / 2,
                 dx, dy, false, this.projectileColor, this.projectileSize, this.projectileSpeed, this.projectileShape
+            ));
+        } else if (this.behavior === 'minelayer') {
+            // Wormo Mine-Layer: drops slow-drifting hazard mines with gentle horizontal drift
+            const mineSpd = BALANCE.enemies?.mineSpeedY ?? 0.55;
+            const driftX = (Math.random() - 0.5) * 0.35;
+            enemyBullets.push(new Bullet(
+                centerX - 8,
+                centerY - 8,
+                driftX,
+                1,
+                false,
+                '#FACC15',
+                16,
+                mineSpd,
+                'circle'
+            ));
+        } else if (this.behavior === 'diver') {
+            // Diver launch sparks: 2 flank shards angled slightly outward from the dive vector
+            const baseAng = Math.atan2(this.diveVy || 1, this.diveVx || 0);
+            [-0.38, 0.38].forEach(offset => {
+                if (enemyBullets.length >= pacingState.bulletCap) return;
+                const a = baseAng + offset;
+                enemyBullets.push(new Bullet(
+                    centerX - 5,
+                    centerY - 5,
+                    Math.cos(a),
+                    Math.sin(a),
+                    false,
+                    '#FF8A3D',
+                    10,
+                    this.projectileSpeed,
+                    'rect'
+                ));
+            });
+        } else if (this.behavior === 'swarm') {
+            // Swarm Cubert: single aimed shard so a 6-unit snake doesn't flood the screen
+            const targetX = player.x + player.width / 2;
+            const targetY = player.y + player.height / 2;
+            const ang = Math.atan2(targetY - centerY, targetX - centerX);
+            enemyBullets.push(new Bullet(
+                centerX - 4,
+                centerY - 4,
+                Math.cos(ang),
+                Math.sin(ang),
+                false,
+                this.projectileColor,
+                9,
+                this.projectileSpeed * 0.9,
+                'rect'
             ));
         } else {
             const effInt = Math.max(0.1, pacingState.intensity || 0.18);

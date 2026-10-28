@@ -414,6 +414,75 @@ export function spawnEnemyFromSpec(spec = {}) {
     const spawnCount = spec.count || (isBurst ? 3 : 1);
     const enemyType = spec.type || 'default';
     const enemyShape = spec.shape || null;
+    const enemyBehavior = spec.behavior || null;
+    const formation = spec.formation || null;
+
+    if (formation === 'v_formation') {
+        const centerX = Math.random() * (gameCanvasWidth - 160) + 80;
+        for (let i = 0; i < spawnCount; i++) {
+            const offset = i - (spawnCount - 1) / 2;
+            const x = centerX + offset * 45;
+            const y = -40 - Math.abs(offset) * 35;
+            const enemy = new Enemy(x, y, enemyType, enemyShape, enemyBehavior);
+            enemy.speedX = 0;
+            enemy.speedY = 1.2;
+            enemies.push(enemy);
+        }
+        return;
+    }
+
+    if (formation === 'line_sweep') {
+        const step = (gameCanvasWidth - 80) / (spawnCount + 1);
+        for (let i = 0; i < spawnCount; i++) {
+            const x = 40 + (i + 1) * step;
+            const y = -40;
+            const enemy = new Enemy(x, y, enemyType, enemyShape, enemyBehavior);
+            enemy.speedX = 0;
+            enemy.speedY = 1.3;
+            enemies.push(enemy);
+        }
+        return;
+    }
+
+    if (formation === 'pincer') {
+        for (let i = 0; i < spawnCount; i++) {
+            const fromLeft = (i % 2 === 0);
+            const x = fromLeft ? -40 : gameCanvasWidth;
+            const y = Math.random() * (gameCanvasHeight * 0.35) + 30;
+            const enemy = new Enemy(x, y, enemyType, enemyShape, enemyBehavior);
+            enemy.speedX = fromLeft ? (2.5 + Math.random()) : -(2.5 + Math.random());
+            enemy.speedY = (Math.random() - 0.5) * 0.4;
+            enemies.push(enemy);
+        }
+        return;
+    }
+
+    if (formation === 'swarm_snake') {
+        const baseX = Math.random() * (gameCanvasWidth - 100) + 50;
+        for (let i = 0; i < spawnCount; i++) {
+            const x = baseX;
+            const y = -40 - i * 32;
+            const enemy = new Enemy(x, y, enemyType, enemyShape, 'swarm');
+            enemy.sinePhase = i * 0.45;
+            enemies.push(enemy);
+        }
+        return;
+    }
+
+    if (formation === 'ring_drop') {
+        const centerX = gameCanvasWidth / 2;
+        const ringRadius = 130;
+        for (let i = 0; i < spawnCount; i++) {
+            const angle = Math.PI * 0.15 + (i / Math.max(1, spawnCount - 1)) * Math.PI * 0.7;
+            const x = centerX + Math.cos(angle) * ringRadius;
+            const y = -50 - Math.sin(angle) * (ringRadius * 0.5);
+            const enemy = new Enemy(x, y, enemyType, enemyShape, enemyBehavior);
+            enemy.speedX = (Math.random() - 0.5) * 0.5;
+            enemy.speedY = 1.1;
+            enemies.push(enemy);
+        }
+        return;
+    }
 
     let baseX, baseY, baseSpeedX, baseSpeedY;
 
@@ -432,7 +501,7 @@ export function spawnEnemyFromSpec(spec = {}) {
         const x = baseX + (isBurst ? (Math.random() - 0.5) * 80 : 0);
         const y = baseY + (isBurst ? (Math.random() - 0.5) * 80 : 0);
 
-        const enemy = new Enemy(x, y, enemyType, enemyShape);
+        const enemy = new Enemy(x, y, enemyType, enemyShape, enemyBehavior);
 
         if (isHorizontal) {
             enemy.speedX = baseSpeedX + (isBurst ? (Math.random() - 0.5) * 0.5 : 0);

@@ -10,11 +10,11 @@ import { BALANCE } from '../balance.js';
 import { on, emit } from '../events.js';
 
 export const ENEMY_THREAT_COSTS = {
-    cubert: { cost: 1, type: 'default', shape: 'square' },
-    squiddo: { cost: 1, type: 'default', shape: 'triangle' },
-    saucy: { cost: 2, type: 'default', shape: 'oblongRectangle' },
-    wormo: { cost: 2, type: 'default', shape: 'oblongRectangle', horizontal: true },
-    bruiser: { cost: 4, type: 'heavy', shape: 'square' },
+    cubert: { cost: 1, type: 'default', shape: 'square', behavior: 'default' },
+    squiddo: { cost: 1, type: 'default', shape: 'triangle', behavior: 'diver' },
+    saucy: { cost: 2, type: 'default', shape: 'oblongRectangle', behavior: 'sniper' },
+    wormo: { cost: 2, type: 'default', shape: 'oblongRectangle', horizontal: true, behavior: 'minelayer' },
+    bruiser: { cost: 4, type: 'heavy', shape: 'square', behavior: 'tank' },
 };
 
 export const pacingState = {
@@ -196,6 +196,78 @@ export function pickThreatSpawn({
     }
 
     const spec = ENEMY_THREAT_COSTS[chosenKey];
+
+    // Check if we can trigger a structured formation (unlocked by intensity)
+    if (budget >= 2.5 && rng() < 0.35) {
+        const formationOptions = [];
+        // V-formation: 3 divers (Squiddo)
+        if (intensity >= 0.20 && budget >= 3.0) {
+            formationOptions.push({
+                formation: 'v_formation',
+                key: 'squiddo',
+                count: 3,
+                totalCost: 3.0,
+                type: 'default',
+                shape: 'triangle',
+                behavior: 'diver',
+            });
+        }
+        // Swarm Snake: 6 small Cubert swarmers
+        if (intensity >= 0.25 && budget >= 2.5) {
+            formationOptions.push({
+                formation: 'swarm_snake',
+                key: 'cubert',
+                count: 6,
+                totalCost: 2.5,
+                type: 'default',
+                shape: 'square',
+                behavior: 'swarm',
+            });
+        }
+        // Pincer: 2 enemies from opposite edges
+        if (intensity >= 0.32 && budget >= 3.0) {
+            formationOptions.push({
+                formation: 'pincer',
+                key: 'wormo',
+                count: 2,
+                totalCost: 3.0,
+                type: 'default',
+                shape: 'oblongRectangle',
+                behavior: 'minelayer',
+                horizontal: true,
+            });
+        }
+        // Line sweep: 4 enemies across the top
+        if (intensity >= 0.40 && budget >= 3.5) {
+            formationOptions.push({
+                formation: 'line_sweep',
+                key: 'squiddo',
+                count: 4,
+                totalCost: 3.5,
+                type: 'default',
+                shape: 'triangle',
+                behavior: 'diver',
+            });
+        }
+        // Ring drop: 5 enemies dropping in an arc
+        if (intensity >= 0.50 && budget >= 4.5) {
+            formationOptions.push({
+                formation: 'ring_drop',
+                key: 'saucy',
+                count: 5,
+                totalCost: 4.5,
+                type: 'default',
+                shape: 'oblongRectangle',
+                behavior: 'sniper',
+            });
+        }
+
+        if (formationOptions.length > 0) {
+            const pick = formationOptions[Math.floor(rng() * formationOptions.length)];
+            return pick;
+        }
+    }
+
     // During push phase with ample budget, occasionally spawn a small 3-enemy mini-pack of 1-cost enemies
     if (spec.cost === 1 && budget >= 2.5 && rng() < 0.22) {
         return {
