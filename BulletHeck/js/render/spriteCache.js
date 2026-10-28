@@ -1,9 +1,12 @@
 // Offscreen/Canvas sprite cache with DPR scaling
+import { getQualityConfig } from './quality.js';
+
 const cache = new Map();
 
 export function renderScale() {
+    const maxDpr = getQualityConfig().maxDpr || 2;
     if (typeof window !== 'undefined' && window.devicePixelRatio) {
-        return Math.min(window.devicePixelRatio, 2);
+        return Math.min(window.devicePixelRatio, maxDpr);
     }
     return 1;
 }

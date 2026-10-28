@@ -1,6 +1,5 @@
 import { GameObject } from './GameObject.js';
 import { Bullet } from './Bullet.js';
-import { Particle } from './Particle.js';
 import { PowerUp } from './PowerUp.js';
 import {
     gameCanvasWidth, gameCanvasHeight, enemyShapes, baseEnemyHealth, bossHealthMultiplier,
@@ -11,6 +10,7 @@ import { statsManager } from '../stats.js';
 import { emit } from '../events.js';
 import { drawEnemyCharacter } from '../render/enemyArt.js';
 import { drawBossCharacter } from '../render/bossArt.js';
+import { getQualityConfig } from '../render/quality.js';
 import {
     difficultyTimer, player, enemyBullets, consecutiveKills, setConsecutiveKills,
     currentScoreMultiplier, setCurrentScoreMultiplier,
@@ -18,7 +18,7 @@ import {
     currentBossSpawnDifficultyThreshold, setCurrentBossSpawnDifficultyThreshold,
     enemySpawnInterval, setEnemySpawnInterval,
     originalEnemySpawnInterval, setOriginalEnemySpawnInterval,
-    powerUps, particles, calculateScoreMultiplier, updateScoreDisplay
+    powerUps, spawnPooledParticle, calculateScoreMultiplier, updateScoreDisplay
 } from '../game.js';
 
 export class Enemy extends GameObject {
@@ -261,15 +261,16 @@ export class Enemy extends GameObject {
                 }
             }
 
-            const particleCount = this.type === 'boss' ? 100 : (this.type === 'heavy' ? 30 : 20);
+            const baseParticleCount = this.type === 'boss' ? 100 : (this.type === 'heavy' ? 30 : 20);
+            const particleCount = Math.max(5, Math.round(baseParticleCount * getQualityConfig().particleMultiplier));
             const particleSpeed = this.type === 'boss' ? 10 : (this.type === 'heavy' ? 7 : 5);
             for (let i = 0; i < particleCount; i++) {
-                particles.push(new Particle(this.x + this.width / 2, this.y + this.height / 2,
+                spawnPooledParticle(this.x + this.width / 2, this.y + this.height / 2,
                     (Math.random() - 0.5) * particleSpeed,
                     (Math.random() - 0.5) * particleSpeed,
                     this.originalColor,
                     Math.random() * (this.type === 'boss' ? 4 : (this.type === 'heavy' ? 3 : 2)) + 1,
-                    (this.type === 'boss' ? 60 : (this.type === 'heavy' ? 30 : 20)) + Math.random() * 20));
+                    (this.type === 'boss' ? 60 : (this.type === 'heavy' ? 30 : 20)) + Math.random() * 20);
             }
         }
     }

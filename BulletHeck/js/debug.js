@@ -5,6 +5,9 @@
 //   ?sector=N    -> force starting background sector N
 //   ?boss        -> spawn boss immediately on game start
 //   ?god         -> player takes no damage
+//   ?quality=low|med|high -> force rendering quality tier
+
+import { parseQualityParam, recordFrameForQuality, getQualityTier } from './render/quality.js';
 
 export function parseDebugFlags(search = typeof window !== 'undefined' ? window.location.search : '') {
     const params = new URLSearchParams(search);
@@ -19,6 +22,7 @@ export function parseDebugFlags(search = typeof window !== 'undefined' ? window.
         sector,
         boss: params.has('boss'),
         god: params.has('god'),
+        quality: parseQualityParam(search),
     };
 }
 
@@ -33,27 +37,28 @@ export function recordFrameTime(now = typeof performance !== 'undefined' ? perfo
         const dt = now - lastFrameStamp;
         frameTimes.push(dt);
         if (frameTimes.length > 60) frameTimes.shift();
+        recordFrameForQuality(dt);
     }
     lastFrameStamp = now;
 }
 
 export function drawFpsOverlay(ctx) {
     if (!debugFlags.fps) return;
-    recordFrameTime();
     const avg = frameTimes.length
         ? frameTimes.reduce((a, b) => a + b, 0) / frameTimes.length
         : 16.7;
     const fps = Math.round(1000 / Math.max(0.1, avg));
+    const tier = (getQualityTier() || 'high').toUpperCase();
     ctx.save();
-    ctx.fillStyle = 'rgba(11, 6, 32, 0.8)';
-    ctx.fillRect(8, 8, 138, 26);
+    ctx.fillStyle = 'rgba(11, 6, 32, 0.84)';
+    ctx.fillRect(8, 8, 176, 26);
     ctx.strokeStyle = '#22F0FF';
     ctx.lineWidth = 1;
-    ctx.strokeRect(8, 8, 138, 26);
+    ctx.strokeRect(8, 8, 176, 26);
     ctx.fillStyle = avg <= 18 ? '#7CFF4F' : '#FF3355';
     ctx.font = '10px monospace';
     ctx.textBaseline = 'middle';
-    ctx.fillText(`${fps} FPS (${avg.toFixed(1)}ms)`, 14, 21);
+    ctx.fillText(`${fps} FPS (${avg.toFixed(1)}ms) [${tier}]`, 14, 21);
     ctx.restore();
 }
 

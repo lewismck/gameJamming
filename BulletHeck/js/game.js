@@ -24,11 +24,12 @@ import { Bullet } from './classes/Bullet.js';
 import { PowerUp } from './classes/PowerUp.js';
 import { Star } from './classes/Star.js';
 import { Planet } from './classes/Planet.js';
-import { Particle } from './classes/Particle.js';
+import { Particle, acquireParticle, releaseParticle } from './classes/Particle.js';
 import { statsManager } from './stats.js';
 import { on, emit } from './events.js';
-import { debugFlags, drawFpsOverlay, registerGalleryItem } from './debug.js';
+import { debugFlags, drawFpsOverlay, recordFrameTime, registerGalleryItem } from './debug.js';
 import { renderScale, clearSpriteCache } from './render/spriteCache.js';
+import { initQualityManager, getQualityConfig } from './render/quality.js';
 import { BackgroundManager, SECTOR_NAMES } from './render/background/BackgroundManager.js';
 import { renderScoreHud, renderHealthHud, renderPowerUpHud, resetHudState } from './ui/hud.js';
 import {
@@ -167,7 +168,17 @@ export function setCurrentScoreMultiplier(value) {
 }
 export function setScore(value) { score = value; }
 export function setPlayerShotTimer(value) { playerShotTimer = value; }
-export function addParticle(particle) { particles.push(particle); }
+export function addParticle(particle) {
+    const maxP = getQualityConfig().maxParticles || 260;
+    if (particles.length >= maxP) {
+        const dropped = particles.pop();
+        releaseParticle(dropped);
+    }
+    particles.push(particle);
+}
+export function spawnPooledParticle(x, y, dx, dy, color, size, lifespan) {
+    addParticle(acquireParticle(x, y, dx, dy, color, size, lifespan));
+}
 export function setBossActive(value) { bossActive = value; }
 export function setCanSpawnBoss(value) { canSpawnBoss = true; }
 export function setCurrentBossSpawnDifficultyThreshold(value) { currentBossSpawnDifficultyThreshold = value; }
@@ -472,8 +483,9 @@ function handleCollisions() {
                 const distance = Math.sqrt(dx * dx + dy * dy);
                 if (distance < player.shieldRadius + bullet.width / 2) {
                     bullet.active = false;
-                    for (let i = 0; i < 3; i++) {
-                        particles.push(new Particle(bullet.x, bullet.y, (Math.random() - 0.5) * 2, (Math.random() - 0.5) * 2, PAN_COLORS[Math.floor(Math.random() * PAN_COLORS.length)], 2, 10));
+                    const pCount = Math.max(1, Math.round(3 * getQualityConfig().particleMultiplier));
+                    for (let i = 0; i < pCount; i++) {
+                        spawnPooledParticle(bullet.x, bullet.y, (Math.random() - 0.5) * 2, (Math.random() - 0.5) * 2, PAN_COLORS[Math.floor(Math.random() * PAN_COLORS.length)], 2, 10);
                     }
                     return;
                 }
@@ -493,8 +505,9 @@ function handleCollisions() {
                 statsManager.track('powerUpsCollected', 1);
 
                 // Particle Burst
-                for (let i = 0; i < 15; i++) {
-                    particles.push(new Particle(
+                const burstCount = Math.max(4, Math.round(15 * getQualityConfig().particleMultiplier));
+                for (let i = 0; i < burstCount; i++) {
+                    spawnPooledParticle(
                         powerUp.x + powerUp.width / 2,
                         powerUp.y + powerUp.height / 2,
                         (Math.random() - 0.5) * 5,
@@ -502,7 +515,7 @@ function handleCollisions() {
                         powerUp.color,
                         Math.random() * 3 + 2,
                         45
-                    ));
+                    );
                 }
                 if (powerUp.type === 'curtainShot') {
                     player.activateCurtainPowerUp();
@@ -560,14 +573,28 @@ function updateGameObjects() {
     background.update(1);
     if (player && (player.active || player.isExploding)) player.update();
 
-    [stars, planets, playerBullets, enemyBullets, enemies, particles, powerUps].forEach(arr => {
-        arr.forEach(obj => obj.update());
+    const entityLists = [stars, planets, playerBullets, enemyBullets, enemies, particles, powerUps];
+    for (let l = 0; l < entityLists.length; l++) {
+        const arr = entityLists[l];
+        const isParticleList = arr === particles;
+        for (let i = 0; i < arr.length; i++) {
+            arr[i].update();
+        }
+        // Swap-remove inactive entities in O(1) without array shifting
         for (let i = arr.length - 1; i >= 0; i--) {
             if (!arr[i].active) {
-                arr.splice(i, 1);
+                const removed = arr[i];
+                const lastIdx = arr.length - 1;
+                if (i !== lastIdx) {
+                    arr[i] = arr[lastIdx];
+                }
+                arr.pop();
+                if (isParticleList) {
+                    releaseParticle(removed);
+                }
             }
         }
-    });
+    }
 
     updateFloatingTexts(1);
     updateBossBanner(1);
@@ -618,6 +645,7 @@ function gameLoop() {
         if (gameOver) { /* Handled by showGameOverScreen */ }
         return;
     }
+    recordFrameTime();
     if (gameOver) {
         if (!messageOverlay.style.display || messageOverlay.style.display === 'none') {
             showGameOverScreen();
@@ -748,12 +776,23 @@ export function calculateScoreMultiplier() {
 }
 
 export function createHitParticles(x, y, color, count = 5) {
-    for (let i = 0; i < count; i++) {
-        const p = new Particle(x, y, (Math.random() - 0.5) * 4, (Math.random() - 0.5) * 4,
-            color, Math.random() * 2 + 1, 15 + Math.random() * 15);
-        particles.push(p);
+    const scaledCount = Math.max(1, Math.round(count * getQualityConfig().particleMultiplier));
+    for (let i = 0; i < scaledCount; i++) {
+        spawnPooledParticle(
+            x,
+            y,
+            (Math.random() - 0.5) * 4,
+            (Math.random() - 0.5) * 4,
+            color,
+            Math.random() * 2 + 1,
+            15 + Math.random() * 15
+        );
     }
 }
+
+initQualityManager(undefined, () => {
+    resizeCanvas();
+});
 
 // UI Event Listeners
 restartButton.addEventListener('click', () => {

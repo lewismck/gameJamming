@@ -1,6 +1,5 @@
 import { GameObject } from './GameObject.js';
 import { Bullet } from './Bullet.js';
-import { Particle } from './Particle.js';
 import {
     gameCanvasWidth, gameCanvasHeight, playerMaxHealth, setPlayerMaxHealth, shieldDuration, beamDuration,
     ALL_PRIDE_FLAGS, PAN_COLORS, playerBulletCooldown, screenFlashDuration
@@ -10,12 +9,13 @@ import { keys } from '../input.js';
 import { emit } from '../events.js';
 import { debugFlags } from '../debug.js';
 import { drawPlayerShip } from '../render/playerArt.js';
+import { getQualityConfig } from '../render/quality.js';
 import {
     playerShotTimer, setPlayerShotTimer, playerBullets, 
     currentPrideFlagColors, setCurrentPrideFlagColors,
     nextPrideBulletColorIndex, setNextPrideBulletColorIndex,
     updatePowerUpStatusDisplay, updateHealthDisplay,
-    particles, createHitParticles, screenFlashTimer, setScreenFlashTimer,
+    spawnPooledParticle, createHitParticles, screenFlashTimer, setScreenFlashTimer,
     consecutiveKills, setConsecutiveKills,
     currentScoreMultiplier, setCurrentScoreMultiplier, calculateScoreMultiplier,
     updateScoreDisplay, gameOver, setGameOver, gameRunning, setGameRunning, 
@@ -211,11 +211,12 @@ export class Player extends GameObject {
         setPlayerMaxHealth(playerMaxHealth + 1);
         this.health = playerMaxHealth;
         updateHealthDisplay();
-        for (let i = 0; i < 15; i++) {
-            particles.push(new Particle(this.x + this.width / 2, this.y + this.height / 2,
+        const count = Math.max(4, Math.round(15 * getQualityConfig().particleMultiplier));
+        for (let i = 0; i < count; i++) {
+            spawnPooledParticle(this.x + this.width / 2, this.y + this.height / 2,
                 (Math.random() - 0.5) * 3, (Math.random() - 0.5) * 3,
                 '#4ADE80',
-                Math.random() * 2 + 1, 20 + Math.random() * 10));
+                Math.random() * 2 + 1, 20 + Math.random() * 10);
         }
     }
 
@@ -253,10 +254,11 @@ export class Player extends GameObject {
         this.hasBeamPowerUp = false;
         this.beamActive = false;
         updatePowerUpStatusDisplay();
-        for (let i = 0; i < 50; i++) {
-            particles.push(new Particle(this.x + this.width / 2, this.y + this.height / 2,
+        const count = Math.max(12, Math.round(50 * getQualityConfig().particleMultiplier));
+        for (let i = 0; i < count; i++) {
+            spawnPooledParticle(this.x + this.width / 2, this.y + this.height / 2,
                 (Math.random() - 0.5) * 8, (Math.random() - 0.5) * 8,
-                '#F87171', Math.random() * 3 + 1, 30 + Math.random() * 30));
+                '#F87171', Math.random() * 3 + 1, 30 + Math.random() * 30);
         }
     }
 
@@ -310,7 +312,7 @@ export class Player extends GameObject {
                     this.thrusterParticleTimer = 0;
                     const thrusterColor = PAN_COLORS[nextThrusterColorIndex];
                     setNextThrusterColorIndex((nextThrusterColorIndex + 1) % PAN_COLORS.length);
-                    particles.push(new Particle(
+                    spawnPooledParticle(
                         this.x + this.width / 2,
                         this.y + this.height,
                         (Math.random() - 0.5) * 1,
@@ -318,7 +320,7 @@ export class Player extends GameObject {
                         thrusterColor,
                         Math.random() * 2 + 3,
                         10 + Math.random() * 10
-                    ));
+                    );
                 }
             } else {
                 this.thrusterParticleTimer = 0;
@@ -326,7 +328,7 @@ export class Player extends GameObject {
 
             // At 1 HP, emit periodic smoke & warning spark particles
             if (this.health === 1 && this.renderTick % 9 === 0) {
-                particles.push(new Particle(
+                spawnPooledParticle(
                     this.x + this.width / 2 + (Math.random() - 0.5) * 12,
                     this.y + this.height / 2,
                     (Math.random() - 0.5) * 1.6,
@@ -334,7 +336,7 @@ export class Player extends GameObject {
                     this.renderTick % 18 === 0 ? '#FFE45E' : '#9CA3AF',
                     Math.random() * 2 + 2,
                     16 + Math.random() * 10
-                ));
+                );
             }
         }
         this.renderTick++;
