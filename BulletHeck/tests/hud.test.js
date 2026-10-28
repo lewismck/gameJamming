@@ -86,4 +86,13 @@ describe('Arcade HUD & Segmented ENERGY Health Bar (Step 5)', () => {
         expect(fill).not.toBeNull();
         expect(fill.getAttribute('style')).toContain('width:52%');
     });
+
+    it('ensures CSS hides #heckStatus when touch controls are active on the arcade deck', async () => {
+        const fs = await import('fs');
+        const path = await import('path');
+        const cssContent = fs.readFileSync(path.resolve(process.cwd(), 'css/hud.css'), 'utf-8');
+
+        expect(cssContent).toContain('body.touch-controls-active #heckStatus');
+        expect(cssContent).toContain('display: none !important');
+    });
 });

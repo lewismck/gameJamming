@@ -18,6 +18,9 @@ import { heckState } from './systems/grazeBomb.js';
 export const keys = {};
 export let isMobile = /Mobi|Android|iPhone|iPad|iPod/i.test(navigator.userAgent);
 export let showTouchControls = isMobile;
+if (typeof document !== 'undefined' && document.body) {
+    document.body.classList.toggle('touch-controls-active', showTouchControls);
+}
 export function toggleShowTouchControls() {
     showTouchControls = !showTouchControls;
 }
@@ -87,33 +90,91 @@ function drawDeckScrew(ctx, x, y) {
     ctx.stroke();
 }
 
-function drawDeckBombButton(ctx, cx, cy, state = {}) {
-    const hasBombs = (state.bombs || 0) > 0;
-    const meter = Math.floor(state.meter || 0);
+export function drawDeckBombButton(ctx, cx, cy, state = {}) {
+    const bombs = Math.max(0, Math.floor(state.bombs || 0));
+    const hasBombs = bombs > 0;
+    const maxBombs = BALANCE?.bomb?.maxCharges || 3;
+    const meter = Math.max(0, Math.min(100, Math.floor(state.meter || 0)));
+    const isFullCapacity = bombs >= maxBombs;
+    const isGrazePulsing = (state.grazePulseTimer || 0) > 0;
+
+    // Radial gauge progress towards the next bomb (or 100% full if at max capacity)
+    const progress = isFullCapacity ? 1 : Math.max(0, Math.min(1, meter / 100));
 
     ctx.save();
-    // Bezel ring
+
+    // 1. Recessed bezel plate base
     ctx.fillStyle = '#070312';
     ctx.beginPath();
-    ctx.arc(cx, cy, 26, 0, Math.PI * 2);
+    ctx.arc(cx, cy, 27, 0, Math.PI * 2);
     ctx.fill();
-    ctx.strokeStyle = hasBombs ? PALETTE.laserYellow : '#2D1E52';
-    ctx.lineWidth = hasBombs ? 2.5 : 1.5;
+
+    // 2. Annular progress track groove
+    ctx.strokeStyle = '#18102B';
+    ctx.lineWidth = 3.5;
+    ctx.beginPath();
+    ctx.arc(cx, cy, 24.5, 0, Math.PI * 2);
     ctx.stroke();
 
-    // Button cap
+    // 3. Radial progress arc (ticks clockwise from 12 o'clock: -PI/2)
+    if (progress > 0.005) {
+        const startAngle = -Math.PI / 2;
+        const endAngle = startAngle + progress * (Math.PI * 2);
+
+        let arcColor;
+        if (isGrazePulsing || isFullCapacity) {
+            arcColor = PALETTE.solarGold;
+        } else {
+            arcColor = PALETTE.electricCyan;
+        }
+
+        ctx.strokeStyle = arcColor;
+        ctx.lineWidth = 3.5;
+        ctx.lineCap = progress >= 0.98 ? 'butt' : 'round';
+        ctx.beginPath();
+        ctx.arc(cx, cy, 24.5, startAngle, endAngle);
+        ctx.stroke();
+    }
+
+    // 4. Tactical 12 o'clock calibration tick marker
+    ctx.strokeStyle = 'rgba(255, 255, 255, 0.28)';
+    ctx.lineWidth = 1;
+    ctx.beginPath();
+    ctx.moveTo(cx, cy - 22.5);
+    ctx.lineTo(cx, cy - 26.5);
+    ctx.stroke();
+
+    // 5. Outer bezel stroke
+    ctx.strokeStyle = hasBombs ? (isFullCapacity ? PALETTE.laserYellow : '#3D256B') : '#2D1E52';
+    ctx.lineWidth = 1.2;
+    ctx.beginPath();
+    ctx.arc(cx, cy, 27, 0, Math.PI * 2);
+    ctx.stroke();
+
+    // 6. Graze flash halo ring (expands briefly when a bullet is grazed)
+    if (isGrazePulsing) {
+        const pulseFrac = Math.min(1, state.grazePulseTimer / 10);
+        ctx.strokeStyle = `rgba(255, 228, 94, ${0.7 * pulseFrac})`;
+        ctx.lineWidth = 1.5;
+        ctx.beginPath();
+        ctx.arc(cx, cy, 27 + (1 - pulseFrac) * 3, 0, Math.PI * 2);
+        ctx.stroke();
+    }
+
+    // 7. Pushbutton cap (recessed inside annular gauge)
     ctx.fillStyle = hasBombs ? PALETTE.hotPink : '#160F29';
     ctx.beginPath();
-    ctx.arc(cx, cy, 21, 0, Math.PI * 2);
+    ctx.arc(cx, cy, 20.5, 0, Math.PI * 2);
     ctx.fill();
 
-    // Subtle inner bevel
-    ctx.strokeStyle = hasBombs ? PALETTE.solarGold : 'rgba(255, 255, 255, 0.15)';
-    ctx.lineWidth = 1.5;
+    // Inner bevel rim
+    ctx.strokeStyle = hasBombs ? PALETTE.solarGold : 'rgba(255, 255, 255, 0.12)';
+    ctx.lineWidth = 1.2;
     ctx.beginPath();
     ctx.arc(cx, cy, 18, 0, Math.PI * 2);
     ctx.stroke();
 
+    // 8. Pushbutton label text
     ctx.textAlign = 'center';
     ctx.textBaseline = 'middle';
     if (hasBombs) {
@@ -122,12 +183,12 @@ function drawDeckBombButton(ctx, cx, cy, state = {}) {
         ctx.fillText('BOMB', cx, cy - 4);
         ctx.fillStyle = PALETTE.laserYellow;
         ctx.font = '7px "Press Start 2P", monospace';
-        ctx.fillText(`x${state.bombs}`, cx, cy + 7);
+        ctx.fillText(`x${bombs}`, cx, cy + 7);
     } else {
         ctx.fillStyle = '#94A3B8';
         ctx.font = '7px "Press Start 2P", monospace';
         ctx.fillText('HECK', cx, cy - 4);
-        ctx.fillStyle = PALETTE.solarGold;
+        ctx.fillStyle = isGrazePulsing ? PALETTE.solarGold : PALETTE.electricCyan;
         ctx.font = '6px "Press Start 2P", monospace';
         ctx.fillText(`${meter}%`, cx, cy + 6);
     }
@@ -508,6 +569,9 @@ export function processTouchInput() {
 export function updateToggleTouchButtonText() {
     toggleTouchButton.textContent = showTouchControls ? "Hide Touch Controls" : "Show Touch Controls";
     touchControlsCanvas.style.display = showTouchControls ? 'block' : 'none';
+    if (typeof document !== 'undefined' && document.body) {
+        document.body.classList.toggle('touch-controls-active', showTouchControls);
+    }
     if (!gameRunning && !gameOver) {
         const hiScore = statsManager?.getStats?.()?.allTime?.highestScore || 0;
         renderTitleScreenOverlay(messageTitle, messageText, {
@@ -539,6 +603,9 @@ window.addEventListener('keyup', (e) => {
 
 
 export function initTouchControls(canvasEl = null) {
+    if (typeof document !== 'undefined' && document.body) {
+        document.body.classList.toggle('touch-controls-active', showTouchControls);
+    }
     const targetCanvas = canvasEl || (typeof document !== 'undefined' ? document.getElementById('touchControlsCanvas') : null);
     if (targetCanvas) {
         targetCanvas.addEventListener('touchstart', handleTouchStart, { passive: false });

@@ -248,6 +248,15 @@
     padding: 0.28rem 0.45rem;
 }
 
+/* Touch Controls Deck Integration:
+   When touch controls are active, the HECK meter is rendered as a radial progress ring
+   around the center BOMB pushbutton on the arcade touch deck canvas.
+   Hiding #heckStatus in the top HUD frees up crucial horizontal space on narrow portrait screens
+   so Score/Combo, Power-Up, and Energy never collide or overlap. */
+body.touch-controls-active #heckStatus {
+    display: none !important;
+}
+
 .heck-tag {
     background-color: var(--neon-pink, #FF2E97);
     color: var(--star-white, #FFF7FF);
@@ -357,18 +366,38 @@
         min-width: 0;
     }
 
+    .score-container {
+        flex-shrink: 0;
+    }
+
     .hud-hi-wrap {
         display: none; /* Save horizontal room on narrow portrait phones */
     }
 
     .power-up-status {
-        min-width: 72px;
-        max-width: 36vw;
+        min-width: 0;
+        max-width: 34vw;
         font-size: 0.5rem;
+        white-space: nowrap;
+        overflow: hidden;
+        text-overflow: ellipsis;
+        justify-content: center;
+        flex-shrink: 1;
+    }
+
+    .hud-heck-box {
+        min-width: 0;
+        flex-shrink: 1;
+        padding: 0.18rem 0.28rem;
+    }
+
+    .heck-bar-wrap {
+        min-width: 24px;
     }
 
     #health {
         min-width: 0;
+        flex-shrink: 0;
         gap: 0.25rem;
     }
 

@@ -158,11 +158,98 @@ describe('Step 6 — Graze & HECK BOMB System', () => {
         expect(heckEl.querySelectorAll('.heck-chip.empty').length).toBe(1);
     });
 
-    it('renders center BOMB pushbutton on touch deck canvas', async () => {
+    it('renders center BOMB pushbutton on touch deck canvas with radial progress gauge', async () => {
         const input = await import('../js/input.js');
-        const ctx = createCanvasContextMock();
+        const { PALETTE } = await import('../js/render/palette.js');
 
         // Should render touch deck containing the BOMB button without errors
         expect(() => input.drawTouchControlsOnTheirCanvas()).not.toThrow();
+
+        // Detailed radial gauge verification across meter and bomb states
+        const recordedArcs = [];
+        const recordedTexts = [];
+        const recordedStrokes = [];
+
+        function createRecordingCtx() {
+            recordedArcs.length = 0;
+            recordedTexts.length = 0;
+            recordedStrokes.length = 0;
+            return {
+                save: () => {},
+                restore: () => {},
+                beginPath: () => {},
+                fill: () => {},
+                stroke: function () { recordedStrokes.push(this.strokeStyle); },
+                arc: function (cx, cy, r, sa, ea) { recordedArcs.push({ cx, cy, r, sa, ea, strokeStyle: this.strokeStyle }); },
+                moveTo: () => {},
+                lineTo: () => {},
+                fillText: function (text, x, y) { recordedTexts.push({ text, x, y, fillStyle: this.fillStyle }); },
+                fillStyle: '',
+                strokeStyle: '',
+                lineWidth: 1,
+                lineCap: 'butt',
+                textAlign: 'left',
+                textBaseline: 'top',
+                font: '',
+            };
+        }
+
+        // State A: 0 bombs, 50% meter (charging)
+        const ctxA = createRecordingCtx();
+        input.drawDeckBombButton(ctxA, 150, 60, { bombs: 0, meter: 50, grazePulseTimer: 0 });
+        expect(recordedTexts.map(t => t.text)).toContain('HECK');
+        expect(recordedTexts.map(t => t.text)).toContain('50%');
+        const gaugeArcA = recordedArcs.find(a => Math.abs(a.r - 24.5) < 0.1 && a.ea !== Math.PI * 2);
+        expect(gaugeArcA).toBeDefined();
+        expect(gaugeArcA.sa).toBeCloseTo(-Math.PI / 2);
+        expect(gaugeArcA.ea).toBeCloseTo(-Math.PI / 2 + 0.5 * Math.PI * 2);
+
+        // State B: 1 bomb, 20% meter (armed, charging toward next bomb)
+        const ctxB = createRecordingCtx();
+        input.drawDeckBombButton(ctxB, 150, 60, { bombs: 1, meter: 20, grazePulseTimer: 0 });
+        expect(recordedTexts.map(t => t.text)).toContain('BOMB');
+        expect(recordedTexts.map(t => t.text)).toContain('x1');
+        const gaugeArcB = recordedArcs.find(a => Math.abs(a.r - 24.5) < 0.1 && a.ea !== Math.PI * 2);
+        expect(gaugeArcB).toBeDefined();
+        expect(gaugeArcB.ea).toBeCloseTo(-Math.PI / 2 + 0.2 * Math.PI * 2);
+
+        // State C: Max 3 bombs (full capacity) -> gauge sweeps 100% in solarGold
+        const ctxC = createRecordingCtx();
+        input.drawDeckBombButton(ctxC, 150, 60, { bombs: 3, meter: 50, grazePulseTimer: 0 });
+        expect(recordedTexts.map(t => t.text)).toContain('BOMB');
+        expect(recordedTexts.map(t => t.text)).toContain('x3');
+        const gaugeArcC = recordedArcs.find(a => Math.abs(a.r - 24.5) < 0.1 && a.ea !== Math.PI * 2);
+        expect(gaugeArcC).toBeDefined();
+        expect(gaugeArcC.ea).toBeCloseTo(-Math.PI / 2 + Math.PI * 2);
+        expect(gaugeArcC.strokeStyle).toBe(PALETTE.solarGold);
+
+        // State D: Graze pulse active -> flashes solarGold and emits expanding halo
+        const ctxD = createRecordingCtx();
+        input.drawDeckBombButton(ctxD, 150, 60, { bombs: 0, meter: 30, grazePulseTimer: 8 });
+        const gaugeArcD = recordedArcs.find(a => Math.abs(a.r - 24.5) < 0.1 && a.ea !== Math.PI * 2);
+        expect(gaugeArcD).toBeDefined();
+        expect(gaugeArcD.strokeStyle).toBe(PALETTE.solarGold);
+        // Halo ring recorded
+        const haloRing = recordedArcs.find(a => a.r > 27);
+        expect(haloRing).toBeDefined();
+    });
+
+    it('syncs touch-controls-active class on body when touch controls toggle', async () => {
+        const input = await import('../js/input.js');
+        expect(document.body).toBeDefined();
+
+        // When showTouchControls is toggled, updateToggleTouchButtonText synchronizes document.body
+        const initial = input.showTouchControls;
+        input.updateToggleTouchButtonText();
+        expect(document.body.classList.contains('touch-controls-active')).toBe(initial);
+
+        input.toggleShowTouchControls();
+        input.updateToggleTouchButtonText();
+        expect(document.body.classList.contains('touch-controls-active')).toBe(!initial);
+
+        // Restore
+        input.toggleShowTouchControls();
+        input.updateToggleTouchButtonText();
+        expect(document.body.classList.contains('touch-controls-active')).toBe(initial);
     });
 });
