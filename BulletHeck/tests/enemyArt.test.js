@@ -98,4 +98,20 @@ describe('Enemies, Bosses, Enemy Bullets & Power-Up Art (Step 4)', () => {
             expect(() => p.draw(ctx)).not.toThrow();
         });
     });
+
+    it('safely renders diver and sniper telegraphs without negative arc radius error when shootTimer is high', async () => {
+        const { Enemy } = await import('../js/classes/Enemy.js');
+        const ctx = createCanvasContextMock();
+
+        const diver = new Enemy(100, 100, 'default', 'triangle', 'diver');
+        diver.diveState = 'telegraph';
+        diver.diveTimer = 24;
+        diver.shootTimer = 999999;
+        expect(() => diver.draw(ctx)).not.toThrow();
+
+        const sniper = new Enemy(100, 100, 'default', 'oblongRectangle', 'sniper');
+        sniper.sniperAimTimer = 24;
+        sniper.shootTimer = 999999;
+        expect(() => sniper.draw(ctx)).not.toThrow();
+    });
 });

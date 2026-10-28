@@ -365,14 +365,24 @@ export function drawEnemyCharacter(context, enemy, player) {
 
     // Warm attack telegraph ring before shooting
     if (isTelegraph && !isFlash) {
-        const telePulse = 1 - (enemy.shootTimer / 20);
-        context.strokeStyle = enemy.shootTimer % 4 < 2 ? PALETTE.laserYellow : PALETTE.sunsetOrange;
-        context.lineWidth = 2;
-        context.globalAlpha = 0.65;
-        context.beginPath();
-        context.arc(0, 0, Math.max(enemy.width, enemy.height) * (0.55 + telePulse * 0.15), 0, Math.PI * 2);
-        context.stroke();
-        context.globalAlpha = 1;
+        let telePulse;
+        if (enemy.behavior === 'diver' && enemy.diveState === 'telegraph') {
+            telePulse = 1 - Math.max(0, Math.min(1, (enemy.diveTimer || 0) / 36));
+        } else if (enemy.behavior === 'sniper' && enemy.sniperAimTimer > 0) {
+            telePulse = 1 - Math.max(0, Math.min(1, (enemy.sniperAimTimer || 0) / 36));
+        } else {
+            telePulse = 1 - Math.max(0, Math.min(1, (enemy.shootTimer || 0) / 20));
+        }
+        const radius = Math.max(0, Math.max(enemy.width, enemy.height) * (0.55 + telePulse * 0.15));
+        if (radius > 0) {
+            context.strokeStyle = (enemy.shootTimer % 4 < 2 || tick % 4 < 2) ? PALETTE.laserYellow : PALETTE.sunsetOrange;
+            context.lineWidth = 2;
+            context.globalAlpha = 0.65;
+            context.beginPath();
+            context.arc(0, 0, radius, 0, Math.PI * 2);
+            context.stroke();
+            context.globalAlpha = 1;
+        }
     }
 
     const pupil = getAimOffset(enemy, player, 3.2);

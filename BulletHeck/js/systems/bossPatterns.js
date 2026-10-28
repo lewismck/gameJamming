@@ -803,7 +803,7 @@ export function drawBossTelegraphs(ctx, boss, player, canvasWidth = 400) {
         ctx.lineWidth = 3;
         ctx.setLineDash([8, 6]);
         ctx.beginPath();
-        const pulseR = (boss.width / 2 + 16) + (Math.sin(boss.phaseTransitionTimer * 0.4) * 8);
+        const pulseR = Math.max(0, (boss.width / 2 + 16) + (Math.sin(boss.phaseTransitionTimer * 0.4) * 8));
         ctx.arc(cx, cy, pulseR, 0, Math.PI * 2);
         ctx.stroke();
         ctx.restore();
