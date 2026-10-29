@@ -42,7 +42,7 @@ import {
     renderGameOverMenu, stopScoreTally, syncCrtDom, toggleCrt,
     openSettingsMenu, closeSettingsMenu
 } from './ui/menus.js';
-import { initFloatingTextEvents, updateFloatingTexts, drawFloatingTexts } from './render/fx/floatingText.js';
+import { initFloatingTextEvents, updateFloatingTexts, drawFloatingTexts, spawnFloatingText } from './render/fx/floatingText.js';
 import {
     initBossBannerEvents, updateBossBanner, drawBossBanner, triggerBossWarningBanner
 } from './render/fx/bossBanner.js';

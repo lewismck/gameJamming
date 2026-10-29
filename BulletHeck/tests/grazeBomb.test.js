@@ -252,4 +252,54 @@ describe('Step 6 — Graze & HECK BOMB System', () => {
         input.updateToggleTouchButtonText();
         expect(document.body.classList.contains('touch-controls-active')).toBe(initial);
     });
+
+    it('executes useHeckBomb from game.js without throwing ReferenceError and spawns HECK BOMB!! floating text', async () => {
+        const game = await import('../js/game.js');
+        const floatingText = await import('../js/render/fx/floatingText.js');
+        floatingText.clearFloatingTexts();
+
+        game.initGame({ headless: true });
+        grazeBomb.resetHeckState(1);
+
+        expect(grazeBomb.heckState.bombs).toBe(1);
+
+        // Act: trigger Heck bomb
+        const res = game.useHeckBomb();
+        expect(res.success).toBe(true);
+        expect(grazeBomb.heckState.bombs).toBe(0);
+
+        // Verify floating text was spawned without ReferenceError
+        const texts = floatingText.getActiveFloatingTexts();
+        const bombText = texts.find(t => t.text === 'HECK BOMB!!');
+        expect(bombText).toBeDefined();
+        expect(bombText.rainbow).toBe(true);
+        expect(bombText.kind).toBe('combo');
+
+        // Subsequent call when 0 charges remaining returns success: false
+        const secondRes = game.useHeckBomb();
+        expect(secondRes.success).toBe(false);
+        expect(secondRes.reason).toBe('no_bombs');
+    });
+
+    it('triggers useHeckBomb via desktop space keypress in stepGame() safely', async () => {
+        const game = await import('../js/game.js');
+        const { keys } = await import('../js/input.js');
+        const floatingText = await import('../js/render/fx/floatingText.js');
+        floatingText.clearFloatingTexts();
+
+        game.initGame({ headless: true });
+        grazeBomb.resetHeckState(1);
+
+        // Simulate pressing Space
+        keys[' '] = true;
+        game.stepGame();
+
+        expect(keys._bombTriggered).toBe(true);
+        expect(grazeBomb.heckState.bombs).toBe(0);
+
+        // Releasing Space clears debounce flag
+        keys[' '] = false;
+        game.stepGame();
+        expect(keys._bombTriggered).toBe(false);
+    });
 });
