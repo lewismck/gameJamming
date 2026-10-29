@@ -346,24 +346,155 @@
     color: #FFE45E;
 }
 
-/* Active HUD Mod Chips Tray */
+/* Active Installed MOD CHIPS Stack (Bottom-Left Playfield Rail - Step 7.1) */
+:root {
+    --touch-deck-height: 150px;
+}
+
 .mod-chips-tray {
+    position: absolute;
+    left: 10px;
+    bottom: 12px;
     display: flex;
+    flex-direction: column-reverse;
+    align-items: flex-start;
+    gap: 5px;
+    max-height: 50%;
+    overflow: visible;
+    pointer-events: none;
+    z-index: 15;
+    opacity: 0.72;
+    transition: opacity 0.3s ease;
+}
+
+/* Clear the touch controls deck on mobile / touch-active view (above top-left screw) */
+body.touch-controls-active .mod-chips-tray {
+    bottom: calc(var(--touch-deck-height, 150px) + 10px);
+}
+
+/* Micro-DIP IC Package */
+.mod-chip-pip {
+    display: inline-flex;
     align-items: center;
     gap: 4px;
-    max-width: 140px;
-    overflow: hidden;
-}
-
-.mod-chip-pip {
-    font-size: 0.62rem;
-    padding: 1px 4px;
+    padding: 3px 6px 3px 8px;
+    font-family: var(--font-arcade, 'Press Start 2P', cursive);
+    font-size: 0.55rem;
+    line-height: 1;
     border-radius: 3px;
-    background: rgba(14, 8, 32, 0.85);
+    background: rgba(14, 8, 32, 0.78);
+    backdrop-filter: blur(2px);
     border: 1px solid #3D256B;
-    cursor: default;
+    box-shadow: 0 2px 6px rgba(0, 0, 0, 0.45);
+    position: relative;
+    user-select: none;
+    -webkit-user-select: none;
 }
 
-.mod-chip-pip.pip-common { border-color: #22F0FF; color: #22F0FF; }
-.mod-chip-pip.pip-rare { border-color: #B84DFF; color: #B84DFF; }
-.mod-chip-pip.pip-legendary { border-color: #FFE45E; color: #FFE45E; }
+/* Left gold connector pin contacts */
+.mod-chip-pip::before {
+    content: '';
+    position: absolute;
+    left: 1px;
+    top: 50%;
+    transform: translateY(-50%);
+    width: 2px;
+    height: 60%;
+    background: repeating-linear-gradient(
+        to bottom,
+        #E5A93C 0px,
+        #E5A93C 2px,
+        transparent 2px,
+        transparent 4px
+    );
+    border-radius: 1px;
+}
+
+/* Surface-mount power LED */
+.mod-chip-pip-led {
+    width: 3.5px;
+    height: 3.5px;
+    border-radius: 50%;
+    margin-right: 1px;
+    flex-shrink: 0;
+}
+
+/* Icon & Code */
+.mod-chip-pip-icon {
+    font-size: 0.65rem;
+}
+
+.mod-chip-pip-code {
+    letter-spacing: 0.05em;
+    font-weight: 700;
+}
+
+/* Stack Badge */
+.mod-chip-pip-stacks {
+    font-size: 0.5rem;
+    padding: 1px 3px;
+    border-radius: 2px;
+    background: rgba(255, 228, 94, 0.25);
+    color: #FFE45E;
+    margin-left: 1px;
+}
+
+/* Rarity Color Themes */
+.mod-chip-pip.pip-common {
+    border-color: rgba(34, 240, 255, 0.7);
+    color: #22F0FF;
+}
+.mod-chip-pip.pip-common .mod-chip-pip-led {
+    background: #22F0FF;
+    box-shadow: 0 0 5px #22F0FF;
+}
+
+.mod-chip-pip.pip-rare {
+    border-color: rgba(184, 77, 255, 0.7);
+    color: #B84DFF;
+}
+.mod-chip-pip.pip-rare .mod-chip-pip-led {
+    background: #B84DFF;
+    box-shadow: 0 0 5px #B84DFF;
+}
+
+.mod-chip-pip.pip-legendary {
+    border-color: rgba(255, 228, 94, 0.85);
+    color: #FFE45E;
+}
+.mod-chip-pip.pip-legendary .mod-chip-pip-led {
+    background: #FFE45E;
+    box-shadow: 0 0 6px #FFE45E;
+}
+
+/* Slot-in Pulse Animation */
+@keyframes modChipSlotIn {
+    0% {
+        transform: translateX(-12px) scale(0.9);
+        opacity: 0;
+        box-shadow: 0 0 16px #FFE45E;
+    }
+    40% {
+        transform: translateX(2px) scale(1.08);
+        opacity: 1;
+        box-shadow: 0 0 14px currentColor;
+    }
+    100% {
+        transform: translateX(0) scale(1);
+        opacity: 0.72;
+    }
+}
+
+.mod-chip-pip-new {
+    animation: modChipSlotIn 0.8s ease-out forwards;
+}
+
+/* Desktop Hover Enhancement */
+@media (hover: hover) {
+    .mod-chips-tray {
+        pointer-events: auto;
+    }
+    .mod-chips-tray:hover {
+        opacity: 1;
+    }
+}

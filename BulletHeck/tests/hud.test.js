@@ -95,4 +95,53 @@ describe('Arcade HUD & Segmented ENERGY Health Bar (Step 5)', () => {
         expect(cssContent).toContain('body.touch-controls-active #heckStatus');
         expect(cssContent).toContain('display: none !important');
     });
+
+    it('Step 7.1: renders active MOD CHIPS in #gameContainer as vertical micro-DIP stack', async () => {
+        const gameContainer = document.getElementById('gameContainer');
+        const modChipsTray = document.getElementById('modChipsTray');
+        const gameUi = document.querySelector('.game-ui');
+
+        // Tray must be a child of #gameContainer, NOT .game-ui (freeing top HUD space)
+        expect(gameContainer.contains(modChipsTray)).toBe(true);
+        expect(gameUi.contains(modChipsTray)).toBe(false);
+
+        // Render multiple chips
+        const activeMods = [
+            { chip: { id: 'overclock', name: 'Overclock', icon: '⚡', rarity: 'common', description: '-15% cooldown' }, stacks: 2 },
+            { chip: { id: 'wingman', name: 'Wingman Drone', icon: '🛸', rarity: 'rare', description: 'Drone fires darts' }, stacks: 1 },
+        ];
+
+        hud.renderActiveModsHud(modChipsTray, activeMods);
+        expect(modChipsTray.style.display).toBe('flex');
+        expect(modChipsTray.className).toBe('mod-chips-tray');
+
+        const pips = modChipsTray.querySelectorAll('.mod-chip-pip');
+        expect(pips.length).toBe(2);
+
+        // First chip: Overclock (x2 stacks)
+        const pip1 = pips[0];
+        expect(pip1.className).toContain('pip-common');
+        expect(pip1.className).toContain('mod-chip-pip-new');
+        expect(pip1.querySelector('.mod-chip-pip-led')).not.toBeNull();
+        expect(pip1.querySelector('.mod-chip-pip-icon').textContent).toBe('⚡');
+        expect(pip1.querySelector('.mod-chip-pip-code').textContent).toBe('OVR');
+        expect(pip1.querySelector('.mod-chip-pip-stacks').textContent).toBe('x2');
+
+        // Second chip: Wingman Drone (1 stack, no stack tag)
+        const pip2 = pips[1];
+        expect(pip2.className).toContain('pip-rare');
+        expect(pip2.querySelector('.mod-chip-pip-code').textContent).toBe('WNG');
+        expect(pip2.querySelector('.mod-chip-pip-stacks')).toBeNull();
+
+        // Check CSS rules in css/mods.css for Step 7.1 positioning & touch clearance
+        const fs = await import('fs');
+        const path = await import('path');
+        const cssContent = fs.readFileSync(path.resolve(process.cwd(), 'css/mods.css'), 'utf-8');
+
+        expect(cssContent).toContain('flex-direction: column-reverse');
+        expect(cssContent).toContain('opacity: 0.72');
+        expect(cssContent).toContain('pointer-events: none');
+        expect(cssContent).toContain('body.touch-controls-active .mod-chips-tray');
+        expect(cssContent).toContain('bottom: calc(var(--touch-deck-height, 150px) + 10px)');
+    });
 });

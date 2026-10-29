@@ -5,13 +5,13 @@ export const GAME_DOM_FIXTURE = `
             <div id="multiplier" class="multiplier-text"></div>
         </div>
         <div id="powerUpStatus" class="power-up-status">No Power-Up</div>
-        <div id="modChipsTray" class="mod-chips-tray" style="display:none;"></div>
         <div id="heckStatus" class="hud-heck-box">HECK</div>
         <div id="health">Health: ❤️❤️❤️</div>
     </div>
     <div id="gameContainer">
         <canvas id="gameCanvas"></canvas>
         <canvas id="touchControlsCanvas"></canvas>
+        <div id="modChipsTray" class="mod-chips-tray" style="display:none;"></div>
     </div>
     <div id="messageOverlay" class="message-overlay overlay-common" style="display: none;">
         <h2 id="messageTitle">Game Over</h2>

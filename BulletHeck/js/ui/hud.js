@@ -197,6 +197,23 @@ export function renderHeckHud(heckEl, state = {}) {
         `<div class="heck-chips">${chipsHtml}</div>`;
 }
 
+const MOD_CODES = {
+    overclock: 'OVR',
+    twin_barrel: 'TWN',
+    magnet_coil: 'MAG',
+    shield_capacitor: 'SHD',
+    graze_battery: 'GRZ',
+    piercing_rounds: 'PRC',
+    ricochet: 'RIC',
+    prism_splitter: 'PRS',
+    wingman: 'WNG',
+    bounty_hunter: 'BNT',
+    glass_cannon: 'GLS',
+    second_wind: 'WND',
+    chronos_core: 'CHR',
+    supercharge: 'SUP',
+};
+
 export function renderActiveModsHud(containerEl, activeModsList = []) {
     if (!containerEl) return;
     if (!activeModsList || activeModsList.length === 0) {
@@ -210,14 +227,23 @@ export function renderActiveModsHud(containerEl, activeModsList = []) {
 
     const sig = activeModsList.map(m => `${m.chip.id}:${m.stacks}`).join('|');
     if (sig === lastModsSignature) return;
+
+    const prevModIds = new Set(lastModsSignature ? lastModsSignature.split('|').map(s => s.split(':')[0]) : []);
     lastModsSignature = sig;
 
     containerEl.style.display = 'flex';
     containerEl.className = 'mod-chips-tray';
     let html = '';
     activeModsList.forEach(({ chip, stacks }) => {
-        const stackTag = stacks > 1 ? `x${stacks}` : '';
-        html += `<span class="mod-chip-pip pip-${chip.rarity}" title="${chip.name}: ${chip.description}">${chip.icon}${stackTag}</span>`;
+        const isNew = !prevModIds.has(chip.id);
+        const code = MOD_CODES[chip.id] || chip.name.slice(0, 3).toUpperCase();
+        const stackTag = stacks > 1 ? `<span class="mod-chip-pip-stacks">x${stacks}</span>` : '';
+        html += `<div class="mod-chip-pip pip-${chip.rarity} ${isNew ? 'mod-chip-pip-new' : ''}" title="${chip.name}: ${chip.description}">` +
+            `<span class="mod-chip-pip-led"></span>` +
+            `<span class="mod-chip-pip-icon">${chip.icon}</span>` +
+            `<span class="mod-chip-pip-code">${code}</span>` +
+            stackTag +
+        `</div>`;
     });
     containerEl.innerHTML = html;
 }
