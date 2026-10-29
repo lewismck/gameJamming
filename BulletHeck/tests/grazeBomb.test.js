@@ -142,7 +142,7 @@ describe('Step 6 — Graze & HECK BOMB System', () => {
         expect(res.reason).toBe('no_bombs');
     });
 
-    it('renders HECK HUD bar with progress and bomb chip icons', async () => {
+    it('renders HECK HUD bar with progress and numeric bomb count', async () => {
         const hud = await import('../js/ui/hud.js');
         const heckEl = document.getElementById('heckStatus');
 
@@ -154,8 +154,18 @@ describe('Step 6 — Graze & HECK BOMB System', () => {
         expect(heckEl.innerHTML).toContain('HECK');
         const fill = heckEl.querySelector('.heck-bar-fill');
         expect(fill.style.width).toBe('65%');
-        expect(heckEl.querySelectorAll('.heck-chip.filled').length).toBe(2);
-        expect(heckEl.querySelectorAll('.heck-chip.empty').length).toBe(1);
+        const countEl = heckEl.querySelector('.heck-bomb-count');
+        expect(countEl).toBeDefined();
+        expect(countEl.textContent).toBe('2');
+        expect(countEl.classList.contains('active')).toBe(true);
+        expect(heckEl.innerHTML).not.toContain('💣');
+
+        // Test empty state (0 bombs)
+        grazeBomb.heckState.bombs = 0;
+        hud.renderHeckHud(heckEl, grazeBomb.heckState);
+        const emptyCountEl = heckEl.querySelector('.heck-bomb-count');
+        expect(emptyCountEl.textContent).toBe('0');
+        expect(emptyCountEl.classList.contains('empty')).toBe(true);
     });
 
     it('renders center BOMB pushbutton on touch deck canvas with radial progress gauge', async () => {

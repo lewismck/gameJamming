@@ -284,21 +284,29 @@ body.touch-controls-active #heckStatus {
     transition: width 0.15s ease;
 }
 
-.heck-chips {
+.heck-bomb-count {
     display: inline-flex;
     align-items: center;
-    gap: 2px;
-    font-size: 0.85em;
+    justify-content: center;
+    min-width: 14px;
+    font-family: var(--font-arcade, 'Press Start 2P', cursive);
+    font-size: 0.72rem;
+    font-weight: 700;
+    line-height: 1;
+    padding: 0.08rem 0.2rem;
+    border-radius: 2px;
+    transition: color 0.15s ease, text-shadow 0.15s ease;
 }
 
-.heck-chip.filled {
+.heck-bomb-count.active {
     color: var(--laser-yellow, #FFE45E);
-    text-shadow: 0 0 6px rgba(255, 228, 94, 0.7);
+    text-shadow: 0 0 6px rgba(255, 228, 94, 0.75);
 }
 
-.heck-chip.empty {
+.heck-bomb-count.empty {
     color: #475569;
     opacity: 0.45;
+    text-shadow: none;
 }
 
 @keyframes arcadeStepBlink {

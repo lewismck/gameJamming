@@ -176,17 +176,10 @@ export function renderHeckHud(heckEl, state = {}) {
     if (!heckEl) return;
     const meter = Math.max(0, Math.min(100, Math.floor(state.meter || 0)));
     const bombs = Math.max(0, Math.floor(state.bombs || 0));
-    const maxBombs = 3;
 
     const sig = `${meter}:${bombs}`;
     if (sig === lastHeckSignature) return;
     lastHeckSignature = sig;
-
-    let chipsHtml = '';
-    for (let i = 0; i < maxBombs; i++) {
-        const isFilled = i < bombs;
-        chipsHtml += `<span class="heck-chip ${isFilled ? 'filled' : 'empty'}">${isFilled ? '💣' : '·'}</span>`;
-    }
 
     heckEl.className = 'hud-heck-box';
     heckEl.innerHTML =
@@ -194,7 +187,7 @@ export function renderHeckHud(heckEl, state = {}) {
         `<div class="heck-bar-wrap" role="progressbar" aria-valuenow="${meter}" aria-valuemin="0" aria-valuemax="100">` +
             `<div class="heck-bar-fill" style="width: ${meter}%"></div>` +
         `</div>` +
-        `<div class="heck-chips">${chipsHtml}</div>`;
+        `<span class="heck-bomb-count ${bombs > 0 ? 'active' : 'empty'}" aria-label="${bombs} bombs available">${bombs}</span>`;
 }
 
 const MOD_CODES = {
