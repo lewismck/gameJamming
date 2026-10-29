@@ -25,6 +25,7 @@ import { BALANCE } from '../balance.js';
 import { evaluateEnemyDrop, computeBossDrops } from '../systems/dropDirector.js';
 import { pacingState, canEnemyFire } from '../systems/pacingDirector.js';
 import { initBossState, checkBossPhaseTransition, updateBoss, executeBossPattern, drawBossTelegraphs } from '../systems/bossPatterns.js';
+import { getActiveModCount } from '../systems/mods.js';
 
 export class Enemy extends GameObject {
     constructor(x, y, type = 'default', shape = null, behavior = null) {
@@ -425,7 +426,8 @@ export class Enemy extends GameObject {
             setConsecutiveKills(consecutiveKills + 1);
             setCurrentScoreMultiplier(calculateScoreMultiplier());
             let basePoints = (this.type === 'default' ? 100 : (this.type === 'heavy' ? 300 : bossBaseScore));
-            const awardedPoints = (basePoints + Math.floor(difficultyTimer / 600) * 10) * currentScoreMultiplier;
+            const bountyBonus = 1 + getActiveModCount('bounty_hunter') * 0.25;
+            const awardedPoints = Math.round((basePoints + Math.floor(difficultyTimer / 600) * 10) * currentScoreMultiplier * bountyBonus);
             setScore(score + awardedPoints);
             updateScoreDisplay();
             emit('enemy:killed', {

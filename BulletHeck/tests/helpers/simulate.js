@@ -98,12 +98,21 @@ export async function runSimulation({ seed = 1, seconds = 120, god = false, bot 
     ensureEnv();
     const realRandom = Math.random;
     Math.random = mulberry32(seed);
+    let unsubDraft = null;
     try {
         const game = await import('../../js/game.js');
         const constants = await import('../../js/constants.js');
         const { keys } = await import('../../js/input.js');
         const { debugFlags } = await import('../../js/debug.js');
         const { telemetry } = await import('../../js/systems/telemetry.js');
+        const { on } = await import('../../js/events.js');
+        const { selectMod } = await import('../../js/systems/mods.js');
+
+        unsubDraft = on('mod:draft_opened', ({ choices, player }) => {
+            if (choices && choices.length > 0) {
+                selectMod(choices[0].id, player);
+            }
+        });
 
         const view = {
             get player() { return game.player; },
@@ -140,6 +149,7 @@ export async function runSimulation({ seed = 1, seconds = 120, god = false, bot 
             difficulty: game.difficultyTimer,
         };
     } finally {
+        if (typeof unsubDraft === 'function') unsubDraft();
         Math.random = realRandom;
     }
 }

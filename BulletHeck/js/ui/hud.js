@@ -8,6 +8,7 @@ let prevMaxHealthValue = null;
 let prevMultiplierValue = 1;
 let lastPowerUpSignature = '';
 let lastHeckSignature = '';
+let lastModsSignature = '';
 
 export function formatArcadeScore(value) {
     const clamped = Math.max(0, Math.floor(Number(value) || 0));
@@ -20,6 +21,7 @@ export function resetHudState() {
     prevMultiplierValue = 1;
     lastPowerUpSignature = '';
     lastHeckSignature = '';
+    lastModsSignature = '';
 }
 
 export function renderScoreHud(scoreEl, multiplierEl, score, multiplier = 1) {
@@ -193,4 +195,29 @@ export function renderHeckHud(heckEl, state = {}) {
             `<div class="heck-bar-fill" style="width: ${meter}%"></div>` +
         `</div>` +
         `<div class="heck-chips">${chipsHtml}</div>`;
+}
+
+export function renderActiveModsHud(containerEl, activeModsList = []) {
+    if (!containerEl) return;
+    if (!activeModsList || activeModsList.length === 0) {
+        if (containerEl.style.display !== 'none') {
+            containerEl.style.display = 'none';
+            containerEl.innerHTML = '';
+            lastModsSignature = '';
+        }
+        return;
+    }
+
+    const sig = activeModsList.map(m => `${m.chip.id}:${m.stacks}`).join('|');
+    if (sig === lastModsSignature) return;
+    lastModsSignature = sig;
+
+    containerEl.style.display = 'flex';
+    containerEl.className = 'mod-chips-tray';
+    let html = '';
+    activeModsList.forEach(({ chip, stacks }) => {
+        const stackTag = stacks > 1 ? `x${stacks}` : '';
+        html += `<span class="mod-chip-pip pip-${chip.rarity}" title="${chip.name}: ${chip.description}">${chip.icon}${stackTag}</span>`;
+    });
+    containerEl.innerHTML = html;
 }

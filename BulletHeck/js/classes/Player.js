@@ -12,6 +12,7 @@ import { drawPlayerShip } from '../render/playerArt.js';
 import { getQualityConfig } from '../render/quality.js';
 import { BALANCE } from '../balance.js';
 import { heckState } from '../systems/grazeBomb.js';
+import { getActiveModCount, hasMod, modsState } from '../systems/mods.js';
 import {
     playerShotTimer, setPlayerShotTimer, playerBullets, 
     currentPrideFlagColors, setCurrentPrideFlagColors,
@@ -107,20 +108,59 @@ export class Player extends GameObject {
         this.y = Math.max(0, Math.min(this.y, gameCanvasHeight - this.height));
     }
 
-    shoot() {
+    get maxHealth() {
+        return playerMaxHealth;
+    }
+
+    set maxHealth(amount) {
+        setPlayerMaxHealth(amount);
+    }
+
+    increaseMaxHealth(amount = 1) {
+        setPlayerMaxHealth(playerMaxHealth + amount);
+        this.health = Math.min(this.maxHealth, this.health + amount);
+        updateHealthDisplay();
+    }
+
+    decreaseMaxHealth(amount = 1) {
+        setPlayerMaxHealth(Math.max(1, playerMaxHealth - amount));
+        this.health = Math.min(this.health, this.maxHealth);
+        updateHealthDisplay();
+    }
+
+    fireWingmanDrones(stacks = 1) {
+        if (!playerBullets) return;
+        const count = Math.min(2, stacks);
+        for (let i = 0; i < count; i++) {
+            const dAngle = (this.wingmanAngle || 0) + (i * Math.PI);
+            const dx = this.x + this.width / 2 + Math.cos(dAngle) * 36;
+            const dy = this.y + this.height / 2 + Math.sin(dAngle) * 36;
+            const aim = this.aimAngle !== null && this.aimAngle !== undefined ? this.aimAngle : -Math.PI / 2;
+            const normDx = Math.cos(aim);
+            const normDy = Math.sin(aim);
+            playerBullets.push(new Bullet(dx - 3, dy - 3, normDx, normDy, true, '#22F0FF', 6, 8, 'rect', {
+                pierceRemaining: getActiveModCount('piercing_rounds'),
+                bouncesRemaining: getActiveModCount('ricochet'),
+            }));
+        }
+    }
+
+    shoot(customAngle = null) {
         if (this.isExploding || playerShotTimer > 0) return;
 
-        let aimAngle = null;
-        if (analogAim.active) {
-            aimAngle = analogAim.angle;
-        } else {
-            let shootDirectionDx = 0, shootDirectionDy = 0;
-            if (keys['ArrowUp']) shootDirectionDy = -1;
-            if (keys['ArrowDown']) shootDirectionDy = 1;
-            if (keys['ArrowLeft']) shootDirectionDx = -1;
-            if (keys['ArrowRight']) shootDirectionDx = 1;
-            if (shootDirectionDx !== 0 || shootDirectionDy !== 0) {
-                aimAngle = Math.atan2(shootDirectionDy, shootDirectionDx);
+        let aimAngle = customAngle;
+        if (aimAngle === null) {
+            if (analogAim.active) {
+                aimAngle = analogAim.angle;
+            } else {
+                let shootDirectionDx = 0, shootDirectionDy = 0;
+                if (keys['ArrowUp']) shootDirectionDy = -1;
+                if (keys['ArrowDown']) shootDirectionDy = 1;
+                if (keys['ArrowLeft']) shootDirectionDx = -1;
+                if (keys['ArrowRight']) shootDirectionDx = 1;
+                if (shootDirectionDx !== 0 || shootDirectionDy !== 0) {
+                    aimAngle = Math.atan2(shootDirectionDy, shootDirectionDx);
+                }
             }
         }
 
@@ -136,8 +176,16 @@ export class Player extends GameObject {
 
         this.muzzleFlashTimer = 3;
 
+        const overclockStacks = getActiveModCount('overclock');
+        const cooldownMult = Math.pow(0.85, overclockStacks);
+        const damageMult = hasMod('glass_cannon') ? 2 : 1;
+        const pierceCount = getActiveModCount('piercing_rounds');
+        const bounceCount = getActiveModCount('ricochet');
+        const twinBarrelStacks = getActiveModCount('twin_barrel');
+        const prismStacks = getActiveModCount('prism_splitter');
+
         if (this.hasCurtainPowerUp) {
-            const bulletsInCurtain = 5;
+            const bulletsInCurtain = 5 + prismStacks * 2;
             const angleSpread = Math.PI / 6;
             let baseAngle = aimAngle;
             for (let i = 0; i < bulletsInCurtain; i++) {
@@ -146,19 +194,49 @@ export class Player extends GameObject {
                 let dy = Math.sin(angle);
                 const bulletColor = currentPrideFlagColors[nextPrideBulletColorIndex];
                 setNextPrideBulletColorIndex((nextPrideBulletColorIndex + 1) % currentPrideFlagColors.length);
-                playerBullets.push(new Bullet(this.x + this.width / 2 - 3, this.y + this.height / 2 - 3, dx, dy, true, bulletColor, 6, 8, 'rect'));
+                const bullet = new Bullet(this.x + this.width / 2 - 3, this.y + this.height / 2 - 3, dx, dy, true, bulletColor, 6, 8, 'rect', {
+                    pierceRemaining: pierceCount,
+                    bouncesRemaining: bounceCount,
+                });
+                bullet.damage *= damageMult;
+                playerBullets.push(bullet);
             }
-            setPlayerShotTimer(BALANCE.player.bulletCooldown * 1.5);
+            setPlayerShotTimer(Math.max(2, Math.round(BALANCE.player.bulletCooldown * 1.5 * cooldownMult)));
         } else {
-            const normDx = Math.cos(aimAngle);
-            const normDy = Math.sin(aimAngle);
-            playerBullets.push(new Bullet(this.x + this.width / 2 - 4, this.y + this.height / 2 - 4, normDx, normDy, true, '#22D3EE', 8, 7, 'rect'));
-            setPlayerShotTimer(BALANCE.player.bulletCooldown);
+            if (twinBarrelStacks > 0) {
+                const perpX = -Math.sin(aimAngle);
+                const perpY = Math.cos(aimAngle);
+                const offsets = twinBarrelStacks === 1 ? [-7, 7] : [-10, 0, 10];
+                offsets.forEach(offset => {
+                    const bx = this.x + this.width / 2 - 4 + perpX * offset;
+                    const by = this.y + this.height / 2 - 4 + perpY * offset;
+                    const bullet = new Bullet(bx, by, Math.cos(aimAngle), Math.sin(aimAngle), true, '#22D3EE', 8, 7, 'rect', {
+                        pierceRemaining: pierceCount,
+                        bouncesRemaining: bounceCount,
+                    });
+                    bullet.damage *= damageMult;
+                    playerBullets.push(bullet);
+                });
+            } else {
+                const normDx = Math.cos(aimAngle);
+                const normDy = Math.sin(aimAngle);
+                const bullet = new Bullet(this.x + this.width / 2 - 4, this.y + this.height / 2 - 4, normDx, normDy, true, '#22D3EE', 8, 7, 'rect', {
+                    pierceRemaining: pierceCount,
+                    bouncesRemaining: bounceCount,
+                });
+                bullet.damage *= damageMult;
+                playerBullets.push(bullet);
+            }
+            setPlayerShotTimer(Math.max(2, Math.round(BALANCE.player.bulletCooldown * cooldownMult)));
         }
     }
 
     performOmniFire() {
-        const directions = 8;
+        const prismStacks = getActiveModCount('prism_splitter');
+        const directions = 8 + prismStacks * 4;
+        const damageMult = hasMod('glass_cannon') ? 2 : 1;
+        const pierceCount = getActiveModCount('piercing_rounds');
+        const bounceCount = getActiveModCount('ricochet');
         const startAngle = 0;
         const angleStep = (Math.PI * 2) / directions;
 
@@ -171,7 +249,7 @@ export class Player extends GameObject {
             const bulletColor = currentPrideFlagColors[nextPrideBulletColorIndex];
             setNextPrideBulletColorIndex((nextPrideBulletColorIndex + 1) % currentPrideFlagColors.length);
 
-            playerBullets.push(new Bullet(
+            const bullet = new Bullet(
                 this.x + this.width / 2 - 3,
                 this.y + this.height / 2 - 3,
                 dx, dy,
@@ -179,19 +257,27 @@ export class Player extends GameObject {
                 bulletColor,
                 6, // size matches curtain shot
                 8, // speed matches curtain shot
-                'rect'
-            ));
+                'rect',
+                {
+                    pierceRemaining: pierceCount,
+                    bouncesRemaining: bounceCount,
+                }
+            );
+            bullet.damage *= damageMult;
+            playerBullets.push(bullet);
         }
     }
 
     activateCurtainPowerUp() {
         this.hasCurtainPowerUp = true;
-        this.powerUpTimer = this.powerUpDuration;
+        const durationMult = 1 + getActiveModCount('long_battery') * 0.4;
+        this.powerUpTimer = Math.round(this.powerUpDuration * durationMult);
         this.hasBeamPowerUp = false;
         this.beamActive = false;
 
-        // 30% Chance to activate Omni-Fire
-        if (Math.random() < 0.30) {
+        // Base 30% chance + 35% per Prism Splitter stack to activate Omni-Fire
+        const omniChance = 0.30 + getActiveModCount('prism_splitter') * 0.35;
+        if (Math.random() < omniChance) {
             this.hasOmniFire = true;
         } else {
             this.hasOmniFire = false;
@@ -206,9 +292,10 @@ export class Player extends GameObject {
         updatePowerUpStatusDisplay();
     }
 
-    activateShield() {
+    activateShield(customDuration = shieldDuration) {
         this.hasShield = true;
-        this.shieldTimer = shieldDuration;
+        const durationMult = 1 + getActiveModCount('long_battery') * 0.4;
+        this.shieldTimer = Math.round(customDuration * durationMult);
         const gameCanvas = document.getElementById('gameCanvas');
         gameCanvas.classList.add('pan-shield-border-active');
         gameCanvas.classList.remove('rainbow-border-active');
@@ -217,7 +304,8 @@ export class Player extends GameObject {
 
     activateBeamPowerUp() {
         this.hasBeamPowerUp = true;
-        this.beamTimer = beamDuration;
+        const durationMult = 1 + getActiveModCount('long_battery') * 0.4;
+        this.beamTimer = Math.round(beamDuration * durationMult);
         this.hasCurtainPowerUp = false;
         this.hasOmniFire = false;
         const gameCanvas = document.getElementById('gameCanvas');
@@ -250,6 +338,20 @@ export class Player extends GameObject {
 
     takeDamage(amount) {
         if (this.isExploding || this.hasShield || this.invincibilityTimer > 0 || debugFlags.god) return;
+
+        // Second Wind Interception
+        if (this.health - amount <= 0 && modsState && modsState.secondWindAvailable) {
+            modsState.secondWindAvailable = false;
+            this.health = 1;
+            this.invincibilityTimer = 120; // 2 seconds invulnerability
+            emit('player:second_wind');
+            emit('floating:text', { text: 'SECOND WIND!', x: this.x + this.width / 2, y: this.y - 12, color: '#FFE45E' });
+            updateHealthDisplay();
+            setScreenFlashTimer(screenFlashDuration);
+            createHitParticles(this.x + this.width / 2, this.y + this.height / 2, '#FFE45E');
+            return;
+        }
+
         this.health -= amount;
         statsManager.track('damageTaken', amount);
         emit('player:hit', { health: this.health, maxHealth: playerMaxHealth });
@@ -365,6 +467,17 @@ export class Player extends GameObject {
                     16 + Math.random() * 10
                 );
             }
+
+            // Wingman Drone update
+            const wingmanStacks = getActiveModCount('wingman');
+            if (wingmanStacks > 0) {
+                this.wingmanAngle = (this.wingmanAngle || 0) + 0.05;
+                this.wingmanShotTimer = (this.wingmanShotTimer || 0) + 1;
+                if (this.wingmanShotTimer >= 26) {
+                    this.wingmanShotTimer = 0;
+                    this.fireWingmanDrones(wingmanStacks);
+                }
+            }
         }
         this.renderTick++;
         if (this.muzzleFlashTimer > 0) this.muzzleFlashTimer--;
@@ -395,5 +508,23 @@ export class Player extends GameObject {
             setShieldPulseAngle(shieldPulseAngle + 0.05);
         }
         drawPlayerShip(context, this, currentPrideFlagColors, shieldPulseAngle);
+
+        const wingmanStacks = getActiveModCount('wingman');
+        if (wingmanStacks > 0 && !this.isExploding) {
+            for (let i = 0; i < wingmanStacks; i++) {
+                const dAngle = (this.wingmanAngle || 0) + (i * Math.PI);
+                const dx = this.x + this.width / 2 + Math.cos(dAngle) * 36;
+                const dy = this.y + this.height / 2 + Math.sin(dAngle) * 36;
+                context.save();
+                context.fillStyle = '#22F0FF';
+                context.beginPath();
+                context.arc(dx, dy, 4, 0, Math.PI * 2);
+                context.fill();
+                context.strokeStyle = '#FFE45E';
+                context.lineWidth = 1.2;
+                context.stroke();
+                context.restore();
+            }
+        }
     }
 }

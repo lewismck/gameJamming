@@ -13,6 +13,7 @@
 import { PALETTE } from '../render/palette.js';
 import { BALANCE } from '../balance.js';
 import { emit } from '../events.js';
+import { getActiveModCount } from './mods.js';
 
 export const heckState = {
     meter: 0,           // 0 to 100
@@ -60,7 +61,8 @@ export function evaluateGraze(player, bullet, scoreMultiplier = 1) {
         heckState.grazePulseTimer = 10;
 
         // Charge HECK meter
-        const gain = BALANCE.graze?.meterGain ?? 2.2;
+        const grazeBatteryBonus = 1 + getActiveModCount('graze_battery') * 0.5;
+        const gain = (BALANCE.graze?.meterGain ?? 2.2) * grazeBatteryBonus;
         heckState.meter += gain;
         const maxMeter = BALANCE.graze?.meterMax ?? 100;
         const maxBombs = BALANCE.bomb?.maxCharges ?? 3;

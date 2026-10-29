@@ -216,6 +216,15 @@
     letter-spacing: 0.08em;
 }
 
+.gameover-mods-row {
+    font-size: 0.62rem;
+    color: #22F0FF;
+    display: inline-flex;
+    align-items: center;
+    gap: 4px;
+    margin: 0.35rem 0;
+}
+
 .message-overlay p {
     font-size: 0.78rem;
     margin-bottom: 0.5rem;

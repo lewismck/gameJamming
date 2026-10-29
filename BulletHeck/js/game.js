@@ -57,6 +57,9 @@ import {
     pacingState, resetPacingDirector, stepPacingDirector, notifyBossSpawned, initPacingDirectorEvents
 } from './systems/pacingDirector.js';
 import { heckState, resetHeckState, evaluateGraze, triggerHeckBomb } from './systems/grazeBomb.js';
+import { modsState, resetModsState, getActiveModCount, hasMod, getActiveModsList } from './systems/mods.js';
+import { openModDraftModal, closeModDraftModal } from './ui/modDraft.js';
+import { renderActiveModsHud } from './ui/hud.js';
 import { 
     keys, showTouchControls, updateToggleTouchButtonText,
     processTouchInput, drawTouchControlsOnTheirCanvas,
@@ -74,6 +77,15 @@ export const multiplierDisplay = document.getElementById('multiplier');
 export const healthDisplay = document.getElementById('health');
 export const powerUpStatusDisplay = document.getElementById('powerUpStatus');
 export const heckDisplay = document.getElementById('heckStatus');
+export const modChipsTray = document.getElementById('modChipsTray');
+
+export function updateActiveModsDisplay() {
+    renderActiveModsHud(modChipsTray, getActiveModsList());
+}
+
+on('mod:selected', () => {
+    updateActiveModsDisplay();
+});
 
 export const messageOverlay = document.getElementById('messageOverlay');
 export const messageTitle = document.getElementById('messageTitle');
@@ -160,8 +172,11 @@ export let canSpawnBoss = true;
 export let currentBossSpawnDifficultyThreshold = bossSpawnDifficultyThreshold;
 export const background = new BackgroundManager();
 
+export let postBossDraftTimer = 0;
+
 on('boss:killed', () => {
     background.nextSector(true);
+    postBossDraftTimer = 90;
 });
 
 initFloatingTextEvents();
@@ -174,6 +189,9 @@ initPacingDirectorEvents();
 
 on('sector:started', () => {
     updateScoreDisplay();
+    if (hasMod('shield_capacitor') && player && player.active) {
+        player.activateShield(240);
+    }
 });
 
 export function setNextPrideBulletColorIndex(value) { nextPrideBulletColorIndex = value; }
@@ -275,10 +293,14 @@ export function initGame(options = {}) {
     gameCanvas.classList.remove('pan-shield-border-active');
 
     resetHudState();
+    resetModsState();
+    postBossDraftTimer = 0;
+    closeModDraftModal();
     updateScoreDisplay();
     updateHealthDisplay();
     updatePowerUpStatusDisplay();
     updateHeckDisplay();
+    updateActiveModsDisplay();
     messageOverlay.style.display = 'none';
     titleScreenButton.style.display = 'none';
     if (settingsButton) settingsButton.style.display = 'none';
@@ -358,11 +380,12 @@ export function showGameOverScreen() {
     gameCanvas.classList.remove('rainbow-border-active');
     gameCanvas.classList.remove('pan-shield-border-active');
 
+    closeModDraftModal();
     const saveResult = statsManager.saveGame(score, difficultyTimer); // Save stats
     emit('game:over', { score, difficulty: difficultyTimer });
     const showNewHigh = Boolean(saveResult.newHighScore && saveResult.gamesPlayed > 1);
     const newHighEl = document.getElementById('newHighScoreMessage');
-    renderGameOverMenu(messageTitle, messageText, newHighEl, score, difficultyTimer, showNewHigh);
+    renderGameOverMenu(messageTitle, messageText, newHighEl, score, difficultyTimer, showNewHigh, getActiveModsList());
 
     statsButton.style.display = 'inline-block'; // Show stats button
 }
@@ -370,6 +393,9 @@ export function showGameOverScreen() {
 export function showStartScreen() {
     stopAttractMode();
     stopScoreTally();
+    closeModDraftModal();
+    resetModsState();
+    postBossDraftTimer = 0;
     gameRunning = false;
     gameOver = false;
     restartButton.textContent = '1P START';
@@ -396,6 +422,7 @@ export function showStartScreen() {
     updateScoreDisplay();
     updateHealthDisplay();
     updatePowerUpStatusDisplay();
+    updateActiveModsDisplay();
     gameCanvas.classList.remove('rainbow-border-active');
     gameCanvas.classList.remove('pan-shield-border-active');
     updateToggleTouchButtonText();
@@ -628,9 +655,17 @@ function handleCollisions() {
     playerBullets.forEach(bullet => {
         enemies.forEach(enemy => {
             if (bullet.isCollidingWith(enemy)) {
-                bullet.active = false;
-                enemy.takeDamage(bullet.damage);
-                statsManager.track('damageDealt', bullet.damage);
+                if (!bullet.hitEnemies) bullet.hitEnemies = new Set();
+                if (!bullet.hitEnemies.has(enemy)) {
+                    bullet.hitEnemies.add(enemy);
+                    enemy.takeDamage(bullet.damage);
+                    statsManager.track('damageDealt', bullet.damage);
+                    if (bullet.pierceRemaining > 0) {
+                        bullet.pierceRemaining--;
+                    } else {
+                        bullet.active = false;
+                    }
+                }
             }
         });
     });
@@ -891,6 +926,17 @@ export function stepGame() {
     }
     handleCollisions();
 
+    if (postBossDraftTimer > 0) {
+        postBossDraftTimer--;
+        if (postBossDraftTimer === 0) {
+            openModDraftModal(player, () => {
+                if (hasMod('shield_capacitor') && player && player.active) {
+                    player.activateShield(240);
+                }
+            });
+        }
+    }
+
     increaseDifficulty();
     sampleTelemetry({ enemyBullets: enemyBullets.length, enemies: enemies.length });
     return true;
@@ -907,6 +953,12 @@ function gameLoop() {
             showGameOverScreen();
         }
         setGameRunning(false);
+        return;
+    }
+
+    if (modsState && modsState.draftActive) {
+        drawGameElements();
+        requestAnimationFrame(gameLoop);
         return;
     }
 
@@ -1002,9 +1054,11 @@ export function resizeCanvas() {
 }
 
 export function calculateScoreMultiplier() {
+    const bountyCapBonus = getActiveModCount('bounty_hunter');
+    const effectiveCap = MAX_MULTIPLIER + bountyCapBonus;
     for (const threshold of MULTIPLIER_THRESHOLDS) {
         if (consecutiveKills >= threshold.kills) {
-            return Math.min(threshold.multiplier, MAX_MULTIPLIER);
+            return Math.min(threshold.multiplier + bountyCapBonus, effectiveCap);
         }
     }
     return 1;

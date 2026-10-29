@@ -3,6 +3,7 @@ import { gameCanvasWidth, gameCanvasHeight, playfieldScale } from '../constants.
 import { drawPowerUpCapsule } from '../render/enemyArt.js';
 import { BALANCE } from '../balance.js';
 import { player, spawnPooledParticle } from '../game.js';
+import { getActiveModCount } from '../systems/mods.js';
 
 export class PowerUp extends GameObject {
     constructor(x, y, type = 'curtainShot') {
@@ -52,7 +53,7 @@ export class PowerUp extends GameObject {
             this.color = this.beamColor;
         }
 
-        const magnetRadius = BALANCE.pickups.magnetRadius ?? 80;
+        const magnetRadius = (BALANCE.pickups.magnetRadius ?? 80) * (1 + getActiveModCount('magnet_coil') * 0.6);
         let pulled = false;
 
         if (targetPlayer && targetPlayer.active && !targetPlayer.isExploding && magnetRadius > 0) {

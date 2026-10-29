@@ -63,7 +63,7 @@ export function stopScoreTally() {
     scoreTallyRafId = null;
 }
 
-export function renderGameOverMenu(titleEl, textEl, newHighEl, score, difficultyTimer, showNewHigh = false) {
+export function renderGameOverMenu(titleEl, textEl, newHighEl, score, difficultyTimer, showNewHigh = false, activeMods = []) {
     stopScoreTally();
 
     if (titleEl) {
@@ -78,6 +78,10 @@ export function renderGameOverMenu(titleEl, textEl, newHighEl, score, difficulty
 
     if (textEl) {
         const paddedScore = formatArcadeScore(score);
+        const modsHtml = activeMods && activeMods.length > 0
+            ? `<span class="gameover-mods-row">ACTIVE MODS: ${activeMods.map(m => `<span class="mod-chip-pip pip-${m.chip.rarity}">${m.chip.icon}${m.stacks > 1 ? `x${m.stacks}` : ''}</span>`).join(' ')}</span>`
+            : '';
+
         textEl.className = 'gameover-summary';
         textEl.innerHTML =
             `<span class="gameover-score-box">` +
@@ -86,6 +90,7 @@ export function renderGameOverMenu(titleEl, textEl, newHighEl, score, difficulty
                 `<span class="sr-only">Your final score: <strong>${score}</strong>.</span>` +
             `</span>` +
             `<span class="gameover-meta-row">SECTOR TIME / DIFFICULTY: <strong>${difficultyTimer}</strong></span>` +
+            modsHtml +
             `<span class="gameover-flavour">THE VOID CLAIMS ANOTHER...</span>`;
 
         const digitsEl = textEl.querySelector('.gameover-score-digits');

@@ -30,6 +30,9 @@ export class Bullet extends GameObject {
         this.retargetFrames = options.retargetAt || 0;
         this.retargetTarget = options.retargetTarget || null;
         this.retargetSpeed = options.retargetSpeed !== undefined ? options.retargetSpeed : null;
+        this.pierceRemaining = options.pierceRemaining || 0;
+        this.bouncesRemaining = options.bouncesRemaining || 0;
+        this.hitEnemies = new Set();
 
         // Rotation for enemy bullets
         this.angle = 0;
@@ -77,6 +80,23 @@ export class Bullet extends GameObject {
         this.x += this.dx * this.speed;
         this.y += this.dy * this.speed;
         this.angle += this.rotationSpeed;
+
+        if (this.isPlayerBullet && this.bouncesRemaining > 0) {
+            if (this.x <= 0) {
+                this.dx = Math.abs(this.dx);
+                this.bouncesRemaining--;
+                this.x = 0;
+            } else if (this.x + this.width >= gameCanvasWidth) {
+                this.dx = -Math.abs(this.dx);
+                this.bouncesRemaining--;
+                this.x = Math.max(0, gameCanvasWidth - this.width);
+            }
+            if (this.y <= 0) {
+                this.dy = Math.abs(this.dy);
+                this.bouncesRemaining--;
+                this.y = 0;
+            }
+        }
 
         const checkX = this.shape === 'circle' ? this.x - this.radius : this.x;
         const checkY = this.shape === 'circle' ? this.y - this.radius : this.y;

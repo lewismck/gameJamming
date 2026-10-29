@@ -5,6 +5,7 @@ export const GAME_DOM_FIXTURE = `
             <div id="multiplier" class="multiplier-text"></div>
         </div>
         <div id="powerUpStatus" class="power-up-status">No Power-Up</div>
+        <div id="modChipsTray" class="mod-chips-tray" style="display:none;"></div>
         <div id="heckStatus" class="hud-heck-box">HECK</div>
         <div id="health">Health: ❤️❤️❤️</div>
     </div>
@@ -66,6 +67,7 @@ export const GAME_DOM_FIXTURE = `
         <button id="confirmResetButton" class="warning-primary">Heck yeah!</button>
         <button id="cancelResetButton">No way!</button>
     </div>
+    <div id="modDraftOverlay" style="display: none;"></div>
 `;
 
 const makeStub = () => new Proxy(function () {}, {
@@ -147,3 +149,6 @@ export function setupTestEnv() {
     installGameDom();
     installCanvasMock();
 }
+
+// Auto-initialize when helper is imported in a test environment
+setupTestEnv();
