@@ -144,4 +144,50 @@ describe('Arcade HUD & Segmented ENERGY Health Bar (Step 5)', () => {
         expect(cssContent).toContain('body.touch-controls-active .mod-chips-tray');
         expect(cssContent).toContain('bottom: calc(var(--touch-deck-height, 150px) + 10px)');
     });
+
+    it('keeps #gameContainer and .mod-chips-tray stacked strictly behind menu overlays while crisp above CRT vignette', async () => {
+        const fs = await import('fs');
+        const path = await import('path');
+
+        const layoutCss = fs.readFileSync(path.resolve(process.cwd(), 'css/layout.css'), 'utf-8');
+        const crtCss = fs.readFileSync(path.resolve(process.cwd(), 'css/crt.css'), 'utf-8');
+        const modsCss = fs.readFileSync(path.resolve(process.cwd(), 'css/mods.css'), 'utf-8');
+        const menusCss = fs.readFileSync(path.resolve(process.cwd(), 'css/menus.css'), 'utf-8');
+
+        const getRuleBody = (css, selectorPattern) => {
+            const match = css.match(new RegExp(`${selectorPattern}\\s*\\{([^}]*)\\}`, 'm'));
+            expect(match, `Expected CSS rule matching ${selectorPattern}`).not.toBeNull();
+            return match[1];
+        };
+
+        const parseZIndex = (ruleBody) => {
+            const m = ruleBody.match(/z-index\s*:\s*(-?\d+)/);
+            expect(m, `Expected numeric z-index in rule: ${ruleBody}`).not.toBeNull();
+            return Number(m[1]);
+        };
+
+        const gameContainerRule = getRuleBody(layoutCss, '#gameContainer');
+        expect(gameContainerRule).toMatch(/position\s*:\s*relative/);
+        expect(gameContainerRule).toMatch(/isolation\s*:\s*isolate/);
+        const gameContainerZ = parseZIndex(gameContainerRule);
+
+        const crtAfterZ = parseZIndex(getRuleBody(crtCss, '#gameContainer\\.crt-enabled::after'));
+        const modTrayZ = parseZIndex(getRuleBody(modsCss, '\\.mod-chips-tray'));
+        const overlayCommonZ = parseZIndex(getRuleBody(menusCss, '\\.overlay-common'));
+        const subOverlayRule = getRuleBody(
+            menusCss,
+            '#instructionsOverlay,\\s*#settingsOverlay,\\s*#resetConfirmationOverlay'
+        );
+        const subOverlayZ = parseZIndex(subOverlayRule);
+        const modDraftZ = parseZIndex(getRuleBody(modsCss, '#modDraftOverlay'));
+
+        // Inside #gameContainer: .mod-chips-tray renders above CRT corner vignette
+        expect(modTrayZ).toBeGreaterThan(crtAfterZ);
+
+        // Root & fallback ordering: #gameContainer AND .mod-chips-tray stack strictly below all menu overlays
+        expect(gameContainerZ).toBeLessThan(overlayCommonZ);
+        expect(modTrayZ).toBeLessThan(overlayCommonZ);
+        expect(overlayCommonZ).toBeLessThan(subOverlayZ);
+        expect(subOverlayZ).toBeLessThan(modDraftZ);
+    });
 });

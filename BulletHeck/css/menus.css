@@ -27,7 +27,7 @@
     color: var(--star-white, #FFF7FF);
     text-align: center;
     font-family: 'Press Start 2P', monospace;
-    z-index: 10;
+    z-index: 20;
     padding: 16px 14px;
     box-sizing: border-box;
     overflow-y: auto;
@@ -392,10 +392,11 @@
     max-width: 240px;
 }
 
-/* How to Play & Settings Overlays */
+/* How to Play, Settings & Reset Confirmation Overlays */
 #instructionsOverlay,
-#settingsOverlay {
-    z-index: 11;
+#settingsOverlay,
+#resetConfirmationOverlay {
+    z-index: 25;
 }
 
 #instructionsOverlay h3,

@@ -507,7 +507,7 @@
     max-height: 50%;
     overflow: visible;
     pointer-events: none;
-    z-index: 15;
+    z-index: 7;
     opacity: 0.72;
     transition: opacity 0.3s ease;
 }

@@ -122,6 +122,26 @@ describe('Menus, Title/Attract Screen, Settings Overlay, CRT Toggle & Arcade Tou
 
         menus.renderGameOverMenu(titleEl, textEl, newHighEl, 500, 300, false);
         expect(newHighEl.style.display).toBe('none');
+        expect(textEl.querySelector('.gameover-mods-row')).toBeNull();
+
+        // Active mods summary pips render inside #messageOverlay while #modChipsTray stays inside #gameContainer
+        const activeMods = [
+            { chip: { id: 'overclock', icon: '⚡', rarity: 'common' }, stacks: 2 },
+            { chip: { id: 'wingman', icon: '🛸', rarity: 'rare' }, stacks: 1 },
+        ];
+        menus.renderGameOverMenu(titleEl, textEl, newHighEl, 18200, 2900, false, activeMods);
+
+        const messageOverlay = document.getElementById('messageOverlay');
+        const gameContainer = document.getElementById('gameContainer');
+        const modChipsTray = document.getElementById('modChipsTray');
+        const summaryPips = messageOverlay.querySelectorAll('.gameover-mods-row .mod-chip-pip');
+
+        expect(summaryPips.length).toBe(2);
+        expect(summaryPips[0].textContent).toBe('⚡x2');
+        expect(summaryPips[1].textContent).toBe('🛸');
+        expect(gameContainer.contains(modChipsTray)).toBe(true);
+        expect(messageOverlay.contains(modChipsTray)).toBe(false);
+
         menus.stopScoreTally();
     });
 
