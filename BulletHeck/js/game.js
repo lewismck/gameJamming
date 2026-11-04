@@ -929,6 +929,8 @@ export function stepGame() {
     if (postBossDraftTimer > 0) {
         postBossDraftTimer--;
         if (postBossDraftTimer === 0) {
+            resetTouchState();
+            if (keys) keys._bombTriggered = false;
             openModDraftModal(player, () => {
                 if (hasMod('shield_capacitor') && player && player.active) {
                     player.activateShield(240);

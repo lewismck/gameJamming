@@ -12,11 +12,55 @@
     padding: 1rem;
     font-family: var(--font-arcade, 'Press Start 2P', monospace);
     color: #FFF7FF;
+    opacity: 1;
+    pointer-events: auto;
+    touch-action: manipulation;
+    transition: opacity 220ms cubic-bezier(0.22, 1, 0.36, 1);
+}
+
+@starting-style {
+    #modDraftOverlay {
+        opacity: 0;
+    }
+}
+
+#modDraftOverlay[data-state="entering-init"] {
+    opacity: 0;
+}
+
+#modDraftOverlay[data-state="closing"] {
+    opacity: 0;
+    transition: opacity 150ms cubic-bezier(0.4, 0, 1, 1);
 }
 
 .mod-draft-header {
     text-align: center;
     margin-bottom: 1.1rem;
+    opacity: 1;
+    translate: 0 0;
+    transition:
+        opacity 200ms cubic-bezier(0.22, 1, 0.36, 1),
+        translate 200ms cubic-bezier(0.22, 1, 0.36, 1);
+}
+
+@starting-style {
+    .mod-draft-header {
+        opacity: 0;
+        translate: 0 -8px;
+    }
+}
+
+#modDraftOverlay[data-state="entering-init"] .mod-draft-header {
+    opacity: 0;
+    translate: 0 -8px;
+}
+
+#modDraftOverlay[data-state="closing"] .mod-draft-header {
+    opacity: 0;
+    translate: 0 -6px;
+    transition:
+        opacity 140ms ease-in,
+        translate 140ms ease-in;
 }
 
 .mod-draft-title {
@@ -62,11 +106,48 @@
     min-height: 72px;
     cursor: pointer;
     text-align: left;
-    transition: transform 0.15s ease, border-color 0.15s ease, box-shadow 0.15s ease;
+    opacity: 1;
+    translate: 0 0;
+    scale: 1;
+    transition:
+        opacity 210ms cubic-bezier(0.22, 1, 0.36, 1),
+        translate 210ms cubic-bezier(0.22, 1, 0.36, 1),
+        scale 180ms cubic-bezier(0.22, 1, 0.36, 1),
+        transform 0.15s ease,
+        border-color 0.15s ease,
+        box-shadow 0.15s ease;
     user-select: none;
     -webkit-tap-highlight-color: transparent;
     overflow: hidden;
     font-family: inherit;
+}
+
+@starting-style {
+    .ram-chip {
+        opacity: 0;
+        translate: 0 12px;
+        scale: 0.97;
+    }
+}
+
+#modDraftOverlay[data-state="entering-init"] .ram-chip {
+    opacity: 0;
+    translate: 0 12px;
+    scale: 0.97;
+    pointer-events: none;
+}
+
+#modDraftOverlay[data-state="entering"] .ram-chip {
+    pointer-events: none;
+}
+
+#modDraftOverlay[data-state="entering"] .ram-chip:nth-child(1) { transition-delay: 0ms; }
+#modDraftOverlay[data-state="entering"] .ram-chip:nth-child(2) { transition-delay: 35ms; }
+#modDraftOverlay[data-state="entering"] .ram-chip:nth-child(3) { transition-delay: 70ms; }
+
+#modDraftOverlay[data-state="open"] .ram-chip {
+    pointer-events: auto;
+    transition-delay: 0ms;
 }
 
 @media (min-width: 641px) {
@@ -344,6 +425,70 @@
 .ram-chip.rarity-legendary .ram-chip-rarity-badge {
     background: rgba(255, 228, 94, 0.22);
     color: #FFE45E;
+}
+
+/* Selection Highlight Hold (80ms) & Exit Fade-Out (150ms) States */
+#modDraftOverlay[data-state="selected"] .ram-chip,
+#modDraftOverlay[data-state="closing"] .ram-chip {
+    pointer-events: none;
+    transition-delay: 0ms;
+}
+
+#modDraftOverlay[data-state="selected"] .ram-chip.is-selected,
+#modDraftOverlay[data-state="closing"] .ram-chip.is-selected {
+    opacity: 1;
+    scale: 1.03;
+    border-color: #FFF7FF;
+    box-shadow: 0 0 22px currentColor, inset 0 0 12px rgba(255, 255, 255, 0.35);
+    transition:
+        scale 80ms ease-out,
+        border-color 80ms ease-out,
+        box-shadow 80ms ease-out;
+}
+
+#modDraftOverlay[data-state="selected"] .ram-chip:not(.is-selected) {
+    opacity: 0.35;
+    scale: 0.97;
+    transition:
+        opacity 80ms ease-out,
+        scale 80ms ease-out;
+}
+
+#modDraftOverlay[data-state="closing"] .ram-chip:not(.is-selected) {
+    opacity: 0.15;
+    scale: 0.95;
+    translate: 0 6px;
+    transition:
+        opacity 140ms ease-in,
+        scale 140ms ease-in,
+        translate 140ms ease-in;
+}
+
+/* Respect Reduced Motion Preferences */
+@media (prefers-reduced-motion: reduce) {
+    #modDraftOverlay,
+    #modDraftOverlay[data-state="closing"] {
+        transition-duration: 100ms;
+    }
+
+    .mod-draft-header,
+    #modDraftOverlay[data-state="entering-init"] .mod-draft-header,
+    #modDraftOverlay[data-state="closing"] .mod-draft-header {
+        translate: none;
+        transition-duration: 100ms;
+    }
+
+    .ram-chip,
+    #modDraftOverlay[data-state="entering-init"] .ram-chip,
+    #modDraftOverlay[data-state="selected"] .ram-chip.is-selected,
+    #modDraftOverlay[data-state="closing"] .ram-chip.is-selected,
+    #modDraftOverlay[data-state="selected"] .ram-chip:not(.is-selected),
+    #modDraftOverlay[data-state="closing"] .ram-chip:not(.is-selected) {
+        translate: none;
+        scale: 1;
+        transition-delay: 0ms !important;
+        transition-duration: 100ms;
+    }
 }
 
 /* Active Installed MOD CHIPS Stack (Bottom-Left Playfield Rail - Step 7.1) */
