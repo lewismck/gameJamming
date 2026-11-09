@@ -1,8 +1,12 @@
-import { PADDLE_WIDTH } from './Config.js';
+export const TOUCH_GAIN = 1.6;
+export const SWIPE_UP_THRESHOLD_PX = 65;
+export const SWIPE_MAX_DURATION_MS = 450;
 
 export class Input {
-    constructor(canvas) {
-        this.canvas = canvas;
+    constructor(viewOrCanvas, options = {}) {
+        this.canvas = viewOrCanvas;
+        this.touchGain = options.touchGain ?? TOUCH_GAIN;
+
         this.keys = {
             right: false,
             left: false,
@@ -10,9 +14,10 @@ export class Input {
             d: false,
             space: false
         };
-        this.pointerX = null; // For mouse/touch absolute positioning
-        this.touchControlsEnabled = ('ontouchstart' in window) || (navigator.maxTouchPoints > 0);
-        this.touchStartY = 0;
+
+        this.pointerX = null;      // Absolute X for mouse
+        this.paddleDeltaX = 0;     // Relative delta X for touch/pen
+        this.drive = null;         // Active touch/pen drag state
 
         // Callbacks
         this.onSwipeUp = null;
@@ -21,21 +26,48 @@ export class Input {
         this._setupListeners();
     }
 
+    _isInteractiveElement(target) {
+        if (!target || typeof target.closest !== 'function') return false;
+        return Boolean(target.closest('button, a, input, select, textarea, [data-interactive="true"]'));
+    }
+
+    _getRect() {
+        if (this.canvas && typeof this.canvas.getBoundingClientRect === 'function') {
+            const rect = this.canvas.getBoundingClientRect();
+            if (rect && rect.width > 0) return rect;
+        }
+        const width = (this.canvas && this.canvas.width) || 400;
+        const height = (this.canvas && this.canvas.height) || 600;
+        return { left: 0, top: 0, width, height };
+    }
+
+    toLocalX(clientX) {
+        const rect = this._getRect();
+        const logicalWidth = (this.canvas && this.canvas.width) || rect.width || 400;
+        const scaleX = logicalWidth / Math.max(1, rect.width);
+        return (clientX - rect.left) * scaleX;
+    }
+
+    _ScaleDeltaX(deltaClientX) {
+        const rect = this._getRect();
+        const logicalWidth = (this.canvas && this.canvas.width) || rect.width || 400;
+        const scaleX = logicalWidth / Math.max(1, rect.width);
+        return deltaClientX * scaleX;
+    }
+
     _setupListeners() {
-        // Keyboard
+        if (typeof document === 'undefined') return;
+
         document.addEventListener('keydown', (e) => this._keyDownHandler(e), false);
         document.addEventListener('keyup', (e) => this._keyUpHandler(e), false);
 
-        // Mouse
-        document.addEventListener('mousemove', (e) => this._mouseMoveHandler(e), false);
+        document.addEventListener('pointerdown', (e) => this._pointerDownHandler(e), { passive: false });
+        document.addEventListener('pointermove', (e) => this._pointerMoveHandler(e), { passive: false });
+        document.addEventListener('pointerup', (e) => this._pointerUpHandler(e), { passive: false });
+        document.addEventListener('pointercancel', (e) => this._pointerCancelHandler(e), { passive: false });
 
-        // Touch
-        document.addEventListener('touchmove', (e) => this._touchMoveHandler(e), { passive: false });
-        document.addEventListener('touchstart', (e) => {
-            this._touchStartHandler(e);
-            this._touchMoveHandler(e);
-        }, { passive: false });
-        document.addEventListener('touchend', (e) => this._touchEndHandler(e), { passive: false });
+        // Desktop mousemove fallback when no pointer is pressed
+        document.addEventListener('mousemove', (e) => this._mouseMoveHandler(e), false);
     }
 
     _keyDownHandler(e) {
@@ -47,7 +79,7 @@ export class Input {
             this.keys.space = true;
             if (this.onLaunch) {
                 this.onLaunch();
-                e.preventDefault();
+                if (e.preventDefault) e.preventDefault();
             }
         } else if (e.key === 'a' || e.key === 'A') {
             this.keys.a = true;
@@ -71,83 +103,116 @@ export class Input {
     }
 
     _mouseMoveHandler(e) {
-        const rect = this.canvas.getBoundingClientRect();
-        const scaleX = this.canvas.width / rect.width;
-        const relativeX = (e.clientX - rect.left) * scaleX;
-
-        if (relativeX > 0 && relativeX < this.canvas.width) {
+        if (this.drive && this.drive.pointerType !== 'mouse') return;
+        const relativeX = this.toLocalX(e.clientX);
+        const logicalWidth = (this.canvas && this.canvas.width) || 400;
+        if (relativeX >= 0 && relativeX <= logicalWidth) {
             this.pointerX = relativeX;
         }
     }
 
-    _touchStartHandler(e) {
-        if (!this.touchControlsEnabled) return;
-        this.touchStartY = e.changedTouches[0].clientY;
+    _pointerDownHandler(e) {
+        if (this._isInteractiveElement(e.target)) return;
+
+        const pointerType = e.pointerType || 'touch';
+        if (pointerType === 'mouse') {
+            this._mouseMoveHandler(e);
+            return;
+        }
+
+        if (this.drive !== null) return;
+
+        this.drive = {
+            id: e.pointerId ?? 1,
+            pointerType,
+            startX: e.clientX,
+            lastX: e.clientX,
+            startY: e.clientY,
+            lastY: e.clientY,
+            startTime: Date.now()
+        };
+
+        if (e.target && typeof e.target.setPointerCapture === 'function' && e.pointerId !== undefined) {
+            try {
+                e.target.setPointerCapture(e.pointerId);
+            } catch {
+                // Ignore synthetic event capture errors in tests
+            }
+        }
     }
 
-    _touchMoveHandler(e) {
-        if (!this.touchControlsEnabled) return;
+    _pointerMoveHandler(e) {
+        const pointerType = e.pointerType || (this.drive ? this.drive.pointerType : 'mouse');
+        if (pointerType === 'mouse') {
+            this._mouseMoveHandler(e);
+            return;
+        }
 
-        // Allow default behavior for buttons
-        if (e.target.tagName === 'BUTTON' || e.target.closest('button')) return;
+        if (!this.drive) return;
+        if (e.pointerId !== undefined && e.pointerId !== this.drive.id) return;
 
-        e.preventDefault();
+        if (e.cancelable && typeof e.preventDefault === 'function') {
+            e.preventDefault();
+        }
 
-        const rect = this.canvas.getBoundingClientRect();
-        const scaleX = this.canvas.width / rect.width;
-        const touchX = e.touches[0].clientX;
-        const relativeX = (touchX - rect.left) * scaleX;
+        const deltaClientX = e.clientX - this.drive.lastX;
+        this.drive.lastX = e.clientX;
+        this.drive.lastY = e.clientY;
 
-        this.pointerX = relativeX;
+        const scaledDelta = this._ScaleDeltaX(deltaClientX);
+        this.paddleDeltaX += scaledDelta * this.touchGain;
     }
 
-    _touchEndHandler(e) {
-        if (!this.touchControlsEnabled) return;
+    _pointerUpHandler(e) {
+        if (!this.drive) return;
+        if (e.pointerId !== undefined && e.pointerId !== this.drive.id) return;
 
-        const touchEndY = e.changedTouches[0].clientY;
-        const deltaY = touchEndY - this.touchStartY;
+        const endY = e.clientY ?? this.drive.lastY;
+        const deltaY = endY - this.drive.startY;
+        const elapsed = Date.now() - this.drive.startTime;
 
-        // Swipe UP (negative delta)
-        if (deltaY < -80) {
+        this.drive = null;
+
+        if (deltaY <= -SWIPE_UP_THRESHOLD_PX && elapsed <= SWIPE_MAX_DURATION_MS) {
             if (this.onSwipeUp) this.onSwipeUp();
         }
     }
 
-    toggleTouchControls() {
-        this.touchControlsEnabled = !this.touchControlsEnabled;
-        return this.touchControlsEnabled;
+    _pointerCancelHandler(e) {
+        if (!this.drive) return;
+        if (e.pointerId !== undefined && e.pointerId !== this.drive.id) return;
+        this.drive = null;
     }
 
-    // Helper for UI buttons that affect game input state
     bindButton(btn, type, action) {
         if (!btn) return;
 
-        const start = (e) => {
-            e.preventDefault();
+        const press = (e) => {
+            if (e && e.cancelable && typeof e.preventDefault === 'function') {
+                e.preventDefault();
+            }
+            btn.classList.add('is-pressed');
             if (type === 'state') this.keys[action] = true;
-            if (type === 'action' && action) action();
+            if (type === 'action' && typeof action === 'function') action();
         };
-        const end = (e) => {
-            e.preventDefault();
+
+        const release = (e) => {
+            if (e && e.cancelable && typeof e.preventDefault === 'function') {
+                e.preventDefault();
+            }
+            btn.classList.remove('is-pressed');
             if (type === 'state') this.keys[action] = false;
         };
 
-        btn.addEventListener('mousedown', start);
-        btn.addEventListener('mouseup', end);
-        btn.addEventListener('mouseleave', end);
-        btn.addEventListener('touchstart', start);
-        btn.addEventListener('touchend', end);
+        btn.addEventListener('pointerdown', press);
+        btn.addEventListener('pointerup', release);
+        btn.addEventListener('pointerleave', release);
+        btn.addEventListener('pointercancel', release);
 
-        // For click-only buttons passed as 'click' type
         if (type === 'click') {
-            const clickHandler = (e) => {
-                // e.preventDefault(); // Sometimes needed, sometimes breaks clicks
-                if (action) action();
-            };
-            btn.addEventListener('click', clickHandler);
-            btn.addEventListener('touchstart', (e) => {
-                e.preventDefault();
-                if (action) action();
+            btn.addEventListener('click', (e) => {
+                if (e && typeof e.preventDefault === 'function') e.preventDefault();
+                if (typeof action === 'function') action();
             });
         }
     }

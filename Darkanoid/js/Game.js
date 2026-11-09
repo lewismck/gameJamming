@@ -15,6 +15,8 @@ import {
 import { EventEmitter } from './EventEmitter.js';
 import { GameState } from './GameState.js';
 import { UIManager } from './UIManager.js';
+import { Hud } from './ui/Hud.js';
+import { ControlDeck } from './ui/ControlDeck.js';
 import { View } from './View.js';
 import { Loop } from './Loop.js';
 
@@ -83,13 +85,15 @@ export class Game {
         this.gameState = new GameState();
 
         this.input = new Input(this.view);
+        this.hud = new Hud(this.gameState);
+        this.controlDeck = new ControlDeck(this.input, () => this.launchBalls());
 
         this.uiManager = new UIManager(
             this.gameState,
             this.input,
             (level) => this.setDifficulty(level),
             () => this.startGame(),
-            () => this.launchBalls()
+            this.controlDeck
         );
 
         // Components operate in logical view coordinates
@@ -394,7 +398,6 @@ export class Game {
 
         this.paddle.draw(this.ctx);
 
-        this.uiManager.drawScoreInfo(this.ctx, this.width);
         this.uiManager.updateMobileControlsUI(this.balls.length > 0 && this.balls[0].onPaddle);
     }
 }
