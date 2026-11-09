@@ -19,6 +19,8 @@ import { AttractAI } from './AttractAI.js';
 import { ScreenManager } from './ui/ScreenManager.js';
 import { Hud } from './ui/Hud.js';
 import { ControlDeck } from './ui/ControlDeck.js';
+import { Background } from './render/Background.js';
+import { Fx } from './render/Fx.js';
 import { View } from './View.js';
 import { Loop } from './Loop.js';
 
@@ -87,6 +89,8 @@ export class Game {
         this.gameState = new GameState();
         this.highScores = new HighScoreStore();
         this.attractAI = new AttractAI();
+        this.background = new Background(this.view);
+        this.fx = new Fx();
 
         this.input = new Input(this.view);
         this.hud = new Hud(this.gameState);
@@ -150,32 +154,41 @@ export class Game {
                 this.gameState.handleBrickHit(1);
             }
 
-            const { x, y, color, isBomb, isBonus, bonusType, isMultiball } = hitInfo;
-            for (let i = 0; i < 8; i++) {
+            const { x, y, width, height, color, isBomb, isBonus, bonusType, isMultiball } = hitInfo;
+            const scale = this.fx.qualityScale;
+            const shardCount = Math.max(4, Math.round(8 * scale));
+
+            this.fx.spawnBrickFlash(x, y, width || this.bricks.brickWidth || 44, height || 20, color);
+
+            for (let i = 0; i < shardCount; i++) {
                 this.particles.push(new Particle(x, y, color));
             }
             if (isBomb) {
-                for (let i = 0; i < 16; i++) {
-                    this.particles.push(new Particle(x, y, '#ffd2d2ff'));
+                const bombShards = Math.max(8, Math.round(16 * scale));
+                for (let i = 0; i < bombShards; i++) {
+                    this.particles.push(new Particle(x, y, '#ffd2d2'));
                 }
+                this.fx.spawnShockwave(x, y, '#ff334b', 72);
+                if (isPlaying) this.fx.triggerShake(4.5);
             }
 
             if (isBonus && isPlaying) {
                 if (bonusType === 'POINTS') {
                     this.gameState.addScore(50);
-                    this.floatingTexts.push(new FloatingText(x, y, '+50', '#FFD700'));
+                    this.floatingTexts.push(new FloatingText(x, y, '+50', '#ffd866'));
                 } else if (bonusType === 'LIFE') {
                     this.gameState.addLife();
-                    this.floatingTexts.push(new FloatingText(x, y, '+1UP', '#00FF00'));
+                    this.floatingTexts.push(new FloatingText(x, y, '+1UP', '#7dffcf'));
                 }
-                this.triggerRainbowFlash();
+                this.triggerRainbowFlash(bonusType === 'LIFE' ? '#7dffcf' : '#ffd866');
             }
 
             if (isMultiball) {
                 this.triggerMultiball(x, y);
+                this.fx.spawnShockwave(x, y, '#00e5ff', 64);
                 if (isPlaying) {
-                    this.floatingTexts.push(new FloatingText(x, y, 'MULTIBALL', '#00FFFF'));
-                    this.triggerRainbowFlash();
+                    this.floatingTexts.push(new FloatingText(x, y, 'MULTIBALL', '#00e5ff'));
+                    this.triggerRainbowFlash('#00e5ff');
                     this.flashCabinetHeader();
                 }
             }
@@ -184,6 +197,8 @@ export class Game {
         this.eventEmitter.on('allClear', () => {
             if (this.gameState.gameState === 'PLAYING') {
                 this.gameState.levelUp();
+                const stageStr = String(this.gameState.level).padStart(2, '0');
+                this.fx.showBanner(`STAGE ${stageStr}`, '#00e5ff', 65);
             }
             this.bricks.reset();
             this.resetBall();
@@ -261,6 +276,7 @@ export class Game {
         this.gameState.reset();
         this.gameState.difficulty = currentDiff;
         this.attractAI.reset();
+        this.fx.reset();
         this.particles = [];
         this.floatingTexts = [];
         this.bricks.reset();
@@ -276,6 +292,7 @@ export class Game {
         this.gameState.reset();
         this.setDifficulty(currentDiff);
         this.advanceElapsedMs = 0;
+        this.fx.reset();
         this.particles = [];
         this.floatingTexts = [];
 
@@ -284,6 +301,7 @@ export class Game {
         this.resetBall();
 
         this.gameState.setGameState('PLAYING');
+        this.fx.showBanner('STAGE 01', '#7dffcf', 50);
         this.loop.resetAccumulator();
         this.loop.start();
     }
@@ -330,6 +348,27 @@ export class Game {
         });
     }
 
+    _getAdvanceInterval() {
+        if (this.gameState.difficulty === 'normal' && this.gameState.level > 1) {
+            return ADVANCE_INTERVAL_NORMAL;
+        }
+        if (this.gameState.difficulty === 'fast') {
+            return ADVANCE_INTERVAL_FAST;
+        }
+        if (this.gameState.difficulty === 'hardcore') {
+            return ADVANCE_INTERVAL_HARDCORE;
+        }
+        return 0;
+    }
+
+    _getDangerRatio() {
+        const lowestY = this.bricks.getLowestY();
+        const paddleY = this.paddle.getY();
+        const thresholdStart = paddleY * 0.45;
+        if (lowestY <= thresholdStart) return 0;
+        return Math.max(0, Math.min(1, (lowestY - thresholdStart) / Math.max(1, paddleY - thresholdStart)));
+    }
+
     update(stepMs = FIXED_STEP_MS) {
         const state = this.gameState.gameState;
         const isPlaying = state === 'PLAYING';
@@ -338,13 +377,17 @@ export class Game {
         if (!isPlaying && !isDemo) return;
 
         if (isDemo) {
-            // Clear any user drag deltas accrued while on menus
             this.input.paddleDeltaX = 0;
             this.input.pointerX = null;
             this.attractAI.update(this.paddle, this.balls, this.width, () => this.launchBalls());
         } else {
             this.paddle.update(this.input);
         }
+
+        this.paddle.updatePersonality(this.balls, this.gameState.combo);
+        this.background.setQuality(this.fx.qualityScale, this.fx.reducedMotion);
+        this.background.update(this._getDangerRatio());
+        this.fx.update();
 
         for (let i = this.balls.length - 1; i >= 0; i--) {
             const ball = this.balls[i];
@@ -356,6 +399,10 @@ export class Game {
 
             const result = resolvePaddleBallCollision(ball, this.paddle, this.height);
             if (result === 'paddle') {
+                this.paddle.triggerHit();
+                for (let s = 0; s < 3; s++) {
+                    this.particles.push(new Particle(ball.x, this.paddle.getY(), '#00e5ff'));
+                }
                 if (isPlaying) this.gameState.resetCombo();
             } else if (result === 'lost') {
                 this.balls.splice(i, 1);
@@ -364,6 +411,8 @@ export class Game {
                     if (isDemo) {
                         this.resetBall();
                     } else {
+                        this.paddle.triggerWince();
+                        this.fx.triggerShake(5.5);
                         this.gameState.loseLife();
                         if (this.canvas) {
                             this.canvas.classList.add('damage-flash');
@@ -384,15 +433,7 @@ export class Game {
         this.bricks.updateBrickPositions();
 
         if (isPlaying) {
-            let interval = 0;
-            if (this.gameState.difficulty === 'normal' && this.gameState.level > 1) {
-                interval = ADVANCE_INTERVAL_NORMAL;
-            } else if (this.gameState.difficulty === 'fast') {
-                interval = ADVANCE_INTERVAL_FAST;
-            } else if (this.gameState.difficulty === 'hardcore') {
-                interval = ADVANCE_INTERVAL_HARDCORE;
-            }
-
+            const interval = this._getAdvanceInterval();
             if (interval > 0) {
                 this.advanceElapsedMs += stepMs;
                 if (this.advanceElapsedMs >= interval) {
@@ -431,35 +472,60 @@ export class Game {
         }
     }
 
-    triggerRainbowFlash() {
+    triggerRainbowFlash(pulseColor = '#00e5ff') {
         this.rainbowFlashMs = 800;
         const glassOverlay = document.querySelector('.glass-overlay, #screen');
-        if (glassOverlay) glassOverlay.classList.add('rainbow-border-active');
+        if (glassOverlay) {
+            glassOverlay.style.setProperty('--pulse-color', pulseColor);
+            glassOverlay.classList.add('rainbow-border-active');
+        }
     }
 
     draw() {
         if (!this.ctx) return;
 
+        if (typeof performance !== 'undefined') {
+            this.fx.recordFrameTime(performance.now());
+        }
+
         const state = this.gameState.gameState;
         const isPlaying = state === 'PLAYING';
         const isDemo = this.isDemoState();
+        const dangerRatio = this._getDangerRatio();
+
+        let advanceWarningRatio = 0;
+        if (isPlaying) {
+            const interval = this._getAdvanceInterval();
+            if (interval > 0 && interval - this.advanceElapsedMs <= 1200) {
+                advanceWarningRatio = 1 - (interval - this.advanceElapsedMs) / 1200;
+            }
+        }
 
         this.ctx.clearRect(0, 0, this.width, this.height);
 
+        const shake = this.fx.getShakeOffset();
         this.ctx.save();
+        if (shake.x !== 0 || shake.y !== 0) {
+            this.ctx.translate(shake.x, shake.y);
+        }
+
+        this.background.draw(this.ctx, dangerRatio);
+
         if (isDemo) {
             this.ctx.globalAlpha = 0.42;
         }
 
-        this.bricks.draw(this.ctx);
+        this.bricks.draw(this.ctx, advanceWarningRatio);
+        this.fx.draw(this.ctx, this.width);
         this.particles.forEach(p => p.draw(this.ctx));
         this.floatingTexts.forEach(ft => ft.draw(this.ctx));
 
+        const maxTrail = this.fx.qualityScale < 1 ? 3 : 6;
         this.balls.forEach(ball => {
             if (isPlaying) {
                 ball.drawTrajectory(this.ctx, this.bricks);
             }
-            ball.draw(this.ctx);
+            ball.draw(this.ctx, this.gameState.combo, maxTrail);
         });
 
         this.paddle.draw(this.ctx);
