@@ -1,4 +1,4 @@
-import { BALL_RADIUS, PADDLE_HEIGHT } from './Config.js';
+import { BALL_RADIUS, PADDLE_HEIGHT, PADDLE_BOTTOM_GAP } from './Config.js';
 
 export class Ball {
     constructor(canvas) {
@@ -24,13 +24,16 @@ export class Ball {
 
     update(paddle, input) {
         if (this.onPaddle) {
+            const paddleY = typeof paddle.getY === 'function'
+                ? paddle.getY()
+                : (this.canvas.height - PADDLE_BOTTOM_GAP - PADDLE_HEIGHT);
             this.x = paddle.x + paddle.width / 2;
-            this.y = this.canvas.height - PADDLE_HEIGHT - this.radius;
+            this.y = paddleY - this.radius;
 
             // Adjust launch angle
-            if (input.keys.a) {
+            if (input && input.keys && input.keys.a) {
                 this.launchAngle -= 2 * (Math.PI / 180);
-            } else if (input.keys.d) {
+            } else if (input && input.keys && input.keys.d) {
                 this.launchAngle += 2 * (Math.PI / 180);
             }
 
@@ -92,11 +95,7 @@ export class Ball {
                 ghostDy = -ghostDy;
             }
 
-            // Brick collision simulation
-            // We need to import or pass brick checking logic. 
-            // For now, minimal AABB check matching current Bricks state
             let hitBrick = false;
-            // Simplistic check:
             if (bricksModule && bricksModule.isBrickAt(ghostX, ghostY)) {
                 hitBrick = true;
             }

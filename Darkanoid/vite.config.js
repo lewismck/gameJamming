@@ -8,4 +8,7 @@ export default defineConfig({
   preview: {
     host: true,
   },
+  test: {
+    environment: 'jsdom',
+  },
 });

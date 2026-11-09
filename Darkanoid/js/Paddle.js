@@ -1,10 +1,11 @@
-import { PADDLE_WIDTH, PADDLE_HEIGHT } from './Config.js';
+import { PADDLE_WIDTH, PADDLE_HEIGHT, PADDLE_BOTTOM_GAP } from './Config.js';
 
 export class Paddle {
-    constructor(canvas) {
+    constructor(canvas, bottomGap = PADDLE_BOTTOM_GAP) {
         this.canvas = canvas;
         this.width = PADDLE_WIDTH;
         this.height = PADDLE_HEIGHT;
+        this.bottomGap = bottomGap;
         this.x = (this.canvas.width - this.width) / 2;
         this.dx = 0;
     }
@@ -22,15 +23,21 @@ export class Paddle {
         const oldX = this.x;
 
         // Pointer/Touch movement (Absolute)
-        if (input.pointerX !== null) {
+        if (input.pointerX !== null && input.pointerX !== undefined) {
             this.x = input.pointerX - this.width / 2;
             input.pointerX = null;
         }
 
+        // Relative drag movement (Touch delta)
+        if (input.paddleDeltaX) {
+            this.x += input.paddleDeltaX;
+            input.paddleDeltaX = 0;
+        }
+
         // Keyboard movement (Relative)
-        if (input.keys.right && this.x < this.canvas.width - this.width) {
+        if (input.keys && input.keys.right && this.x < this.canvas.width - this.width) {
             this.x += 7;
-        } else if (input.keys.left && this.x > 0) {
+        } else if (input.keys && input.keys.left && this.x > 0) {
             this.x -= 7;
         }
 
@@ -42,7 +49,7 @@ export class Paddle {
     }
 
     draw(ctx) {
-        const y = this.canvas.height - this.height;
+        const y = this.getY();
         const radius = 10;
 
         ctx.save();
@@ -50,7 +57,6 @@ export class Paddle {
         if (ctx.roundRect) {
             ctx.roundRect(this.x, y, this.width, this.height, radius);
         } else {
-            // Fallback for browsers not supporting roundRect
             ctx.moveTo(this.x + radius, y);
             ctx.lineTo(this.x + this.width - radius, y);
             ctx.quadraticCurveTo(this.x + this.width, y, this.x + this.width, y + radius);
@@ -62,10 +68,9 @@ export class Paddle {
             ctx.quadraticCurveTo(this.x, y, this.x + radius, y);
         }
 
-        // Create gradient for two-tone effect
         const gradient = ctx.createLinearGradient(this.x, y, this.x, y + this.height);
-        gradient.addColorStop(0, '#ade0e0ff'); // Top color (Cyan)
-        gradient.addColorStop(1, '#007a7a'); // Bottom color (Darker Teal)
+        gradient.addColorStop(0, '#ade0e0ff');
+        gradient.addColorStop(1, '#007a7a');
 
         ctx.fillStyle = gradient;
         ctx.fill();
@@ -73,6 +78,6 @@ export class Paddle {
     }
 
     getY() {
-        return this.canvas.height - this.height;
+        return this.canvas.height - this.bottomGap - this.height;
     }
 }
