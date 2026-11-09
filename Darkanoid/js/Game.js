@@ -14,7 +14,9 @@ import {
 } from './Config.js';
 import { EventEmitter } from './EventEmitter.js';
 import { GameState } from './GameState.js';
-import { UIManager } from './UIManager.js';
+import { HighScoreStore } from './HighScores.js';
+import { AttractAI } from './AttractAI.js';
+import { ScreenManager } from './ui/ScreenManager.js';
 import { Hud } from './ui/Hud.js';
 import { ControlDeck } from './ui/ControlDeck.js';
 import { View } from './View.js';
@@ -83,20 +85,13 @@ export class Game {
         // Architecture Setup
         this.eventEmitter = new EventEmitter();
         this.gameState = new GameState();
+        this.highScores = new HighScoreStore();
+        this.attractAI = new AttractAI();
 
         this.input = new Input(this.view);
         this.hud = new Hud(this.gameState);
         this.controlDeck = new ControlDeck(this.input, () => this.launchBalls());
 
-        this.uiManager = new UIManager(
-            this.gameState,
-            this.input,
-            (level) => this.setDifficulty(level),
-            () => this.startGame(),
-            this.controlDeck
-        );
-
-        // Components operate in logical view coordinates
         this.paddle = new Paddle(this.view);
         this.balls = [new Ball(this.view)];
         this.bricks = new Bricks(this.view, this.eventEmitter);
@@ -107,11 +102,30 @@ export class Game {
             () => this.draw()
         );
 
+        this.screenManager = new ScreenManager({
+            gameState: this.gameState,
+            highScores: this.highScores,
+            controlDeck: this.controlDeck,
+            onSelectDifficulty: (level) => this.setDifficulty(level),
+            onStartGame: (level) => {
+                if (level) this.setDifficulty(level);
+                this.startGame();
+            },
+            onResumeGame: () => this.resumeGame(),
+            onReturnToAttract: () => this.startAttractMode()
+        });
+
         this._setupEvents();
         this._setupGameListeners();
 
-        // Initial Resize
+        // Initial Resize and launch attract demo
         this.resize();
+        this.startAttractMode();
+    }
+
+    isDemoState() {
+        const s = this.gameState.gameState;
+        return s === 'ATTRACT' || s === 'SELECT' || s === 'HISCORES';
     }
 
     launchBalls() {
@@ -121,13 +135,20 @@ export class Game {
     }
 
     _setupEvents() {
-        this.input.onSwipeUp = () => this.launchBalls();
-        this.input.onLaunch = () => this.launchBalls();
+        this.input.onSwipeUp = () => {
+            if (this.gameState.gameState === 'PLAYING') this.launchBalls();
+        };
+        this.input.onLaunch = () => {
+            if (this.gameState.gameState === 'PLAYING') this.launchBalls();
+        };
     }
 
     _setupGameListeners() {
         this.eventEmitter.on('brickHit', (hitInfo) => {
-            this.gameState.handleBrickHit(1);
+            const isPlaying = this.gameState.gameState === 'PLAYING';
+            if (isPlaying) {
+                this.gameState.handleBrickHit(1);
+            }
 
             const { x, y, color, isBomb, isBonus, bonusType, isMultiball } = hitInfo;
             for (let i = 0; i < 8; i++) {
@@ -139,27 +160,31 @@ export class Game {
                 }
             }
 
-            if (isBonus) {
+            if (isBonus && isPlaying) {
                 if (bonusType === 'POINTS') {
                     this.gameState.addScore(50);
                     this.floatingTexts.push(new FloatingText(x, y, '+50', '#FFD700'));
                 } else if (bonusType === 'LIFE') {
                     this.gameState.addLife();
-                    this.floatingTexts.push(new FloatingText(x, y, '+', '#00FF00'));
+                    this.floatingTexts.push(new FloatingText(x, y, '+1UP', '#00FF00'));
                 }
                 this.triggerRainbowFlash();
             }
 
             if (isMultiball) {
                 this.triggerMultiball(x, y);
-                this.floatingTexts.push(new FloatingText(x, y, 'MULTIBALL', '#00FFFF'));
-                this.triggerRainbowFlash();
-                this.flashCabinetHeader();
+                if (isPlaying) {
+                    this.floatingTexts.push(new FloatingText(x, y, 'MULTIBALL', '#00FFFF'));
+                    this.triggerRainbowFlash();
+                    this.flashCabinetHeader();
+                }
             }
         });
 
         this.eventEmitter.on('allClear', () => {
-            this.gameState.levelUp();
+            if (this.gameState.gameState === 'PLAYING') {
+                this.gameState.levelUp();
+            }
             this.bricks.reset();
             this.resetBall();
             this.advanceElapsedMs = 0;
@@ -192,7 +217,7 @@ export class Game {
     }
 
     flashCabinetHeader() {
-        const headerH1 = document.querySelector('#cabinet-header h1, #marquee h1');
+        const headerH1 = document.querySelector('#marquee h1, #cabinet-header h1');
         if (headerH1) {
             headerH1.classList.add('blink-btn');
             setTimeout(() => {
@@ -231,22 +256,47 @@ export class Game {
         });
     }
 
-    startGame() {
+    startAttractMode() {
+        const currentDiff = this.gameState.difficulty;
         this.gameState.reset();
-        this.gameState.setGameState('PLAYING');
+        this.gameState.difficulty = currentDiff;
+        this.attractAI.reset();
+        this.particles = [];
+        this.floatingTexts = [];
+        this.bricks.reset();
+        this.paddle.reset();
+        this.resetBall();
+        this.gameState.setGameState('ATTRACT');
+        this.loop.resetAccumulator();
+        this.loop.start();
+    }
+
+    startGame() {
+        const currentDiff = this.gameState.difficulty;
+        this.gameState.reset();
+        this.setDifficulty(currentDiff);
         this.advanceElapsedMs = 0;
+        this.particles = [];
+        this.floatingTexts = [];
 
         this.bricks.reset();
         this.paddle.reset();
         this.resetBall();
 
+        this.gameState.setGameState('PLAYING');
+        this.loop.resetAccumulator();
+        this.loop.start();
+    }
+
+    resumeGame() {
+        if (this.gameState.gameState !== 'PAUSED') return;
+        this.gameState.setGameState('PLAYING');
         this.loop.resetAccumulator();
         this.loop.start();
     }
 
     gameOver() {
         this.gameState.setGameState('GAMEOVER');
-        this.loop.stop();
     }
 
     resetBall() {
@@ -268,12 +318,10 @@ export class Game {
 
         this.bricks.resize();
 
-        // Keep paddle safe
         if (this.paddle.x > this.width - this.paddle.width) {
             this.paddle.x = Math.max(0, this.width - this.paddle.width);
         }
 
-        // If ball on paddle, sync
         this.balls.forEach(ball => {
             if (ball.onPaddle) {
                 ball.x = this.paddle.x + this.paddle.width / 2;
@@ -283,40 +331,51 @@ export class Game {
     }
 
     update(stepMs = FIXED_STEP_MS) {
-        if (this.gameState.gameState !== 'PLAYING') return;
+        const state = this.gameState.gameState;
+        const isPlaying = state === 'PLAYING';
+        const isDemo = this.isDemoState();
 
-        this.paddle.update(this.input);
+        if (!isPlaying && !isDemo) return;
+
+        if (isDemo) {
+            // Clear any user drag deltas accrued while on menus
+            this.input.paddleDeltaX = 0;
+            this.input.pointerX = null;
+            this.attractAI.update(this.paddle, this.balls, this.width, () => this.launchBalls());
+        } else {
+            this.paddle.update(this.input);
+        }
 
         for (let i = this.balls.length - 1; i >= 0; i--) {
             const ball = this.balls[i];
-            ball.update(this.paddle, this.input);
+            ball.update(this.paddle, isDemo ? { keys: {} } : this.input);
 
             if (ball.onPaddle) continue;
 
-            // Bricks Collision
             this.bricks.checkCollision(ball);
 
-            // Raised Paddle & Floor Collision
             const result = resolvePaddleBallCollision(ball, this.paddle, this.height);
             if (result === 'paddle') {
-                this.gameState.resetCombo();
+                if (isPlaying) this.gameState.resetCombo();
             } else if (result === 'lost') {
                 this.balls.splice(i, 1);
 
                 if (this.balls.length === 0) {
-                    this.gameState.loseLife();
-                    if (this.canvas) {
-                        this.canvas.classList.add('damage-flash');
-                        setTimeout(() => {
-                            if (this.canvas) this.canvas.classList.remove('damage-flash');
-                        }, 500);
-                    }
-
-                    if (this.gameState.lives > 0) {
+                    if (isDemo) {
                         this.resetBall();
-                        this.gameState.resetCombo();
                     } else {
-                        this.loop.stop();
+                        this.gameState.loseLife();
+                        if (this.canvas) {
+                            this.canvas.classList.add('damage-flash');
+                            setTimeout(() => {
+                                if (this.canvas) this.canvas.classList.remove('damage-flash');
+                            }, 500);
+                        }
+
+                        if (this.gameState.lives > 0) {
+                            this.resetBall();
+                            this.gameState.resetCombo();
+                        }
                     }
                 }
             }
@@ -324,25 +383,25 @@ export class Game {
 
         this.bricks.updateBrickPositions();
 
-        // Advance Mechanism (tick/ms based so pausing doesn't advance bricks)
-        let interval = 0;
-        if (this.gameState.difficulty === 'normal' && this.gameState.level > 1) {
-            interval = ADVANCE_INTERVAL_NORMAL;
-        } else if (this.gameState.difficulty === 'fast') {
-            interval = ADVANCE_INTERVAL_FAST;
-        } else if (this.gameState.difficulty === 'hardcore') {
-            interval = ADVANCE_INTERVAL_HARDCORE;
-        }
+        if (isPlaying) {
+            let interval = 0;
+            if (this.gameState.difficulty === 'normal' && this.gameState.level > 1) {
+                interval = ADVANCE_INTERVAL_NORMAL;
+            } else if (this.gameState.difficulty === 'fast') {
+                interval = ADVANCE_INTERVAL_FAST;
+            } else if (this.gameState.difficulty === 'hardcore') {
+                interval = ADVANCE_INTERVAL_HARDCORE;
+            }
 
-        if (interval > 0) {
-            this.advanceElapsedMs += stepMs;
-            if (this.advanceElapsedMs >= interval) {
-                this.bricks.shiftDown();
-                this.advanceElapsedMs -= interval;
+            if (interval > 0) {
+                this.advanceElapsedMs += stepMs;
+                if (this.advanceElapsedMs >= interval) {
+                    this.bricks.shiftDown();
+                    this.advanceElapsedMs -= interval;
+                }
             }
         }
 
-        // Update Particles (backwards iteration to avoid skipping elements on splice)
         for (let i = this.particles.length - 1; i >= 0; i--) {
             const p = this.particles[i];
             p.update();
@@ -351,7 +410,6 @@ export class Game {
             }
         }
 
-        // Update Floating Texts (backwards iteration)
         for (let i = this.floatingTexts.length - 1; i >= 0; i--) {
             const ft = this.floatingTexts[i];
             ft.update();
@@ -360,12 +418,10 @@ export class Game {
             }
         }
 
-        // Check if blocks reached player
-        if (this.bricks.getLowestY() >= this.paddle.getY()) {
+        if (isPlaying && this.bricks.getLowestY() >= this.paddle.getY()) {
             this.gameOver();
         }
 
-        // Deterministic rainbow border flash timer
         if (this.rainbowFlashMs > 0) {
             this.rainbowFlashMs = Math.max(0, this.rainbowFlashMs - stepMs);
             if (this.rainbowFlashMs === 0) {
@@ -382,22 +438,35 @@ export class Game {
     }
 
     draw() {
-        if (this.gameState.gameState !== 'PLAYING') return;
         if (!this.ctx) return;
 
+        const state = this.gameState.gameState;
+        const isPlaying = state === 'PLAYING';
+        const isDemo = this.isDemoState();
+
         this.ctx.clearRect(0, 0, this.width, this.height);
+
+        this.ctx.save();
+        if (isDemo) {
+            this.ctx.globalAlpha = 0.42;
+        }
 
         this.bricks.draw(this.ctx);
         this.particles.forEach(p => p.draw(this.ctx));
         this.floatingTexts.forEach(ft => ft.draw(this.ctx));
 
         this.balls.forEach(ball => {
-            ball.drawTrajectory(this.ctx, this.bricks);
+            if (isPlaying) {
+                ball.drawTrajectory(this.ctx, this.bricks);
+            }
             ball.draw(this.ctx);
         });
 
         this.paddle.draw(this.ctx);
+        this.ctx.restore();
 
-        this.uiManager.updateMobileControlsUI(this.balls.length > 0 && this.balls[0].onPaddle);
+        this.screenManager.updateMobileControlsUI(
+            isPlaying && this.balls.length > 0 && this.balls[0].onPaddle
+        );
     }
 }

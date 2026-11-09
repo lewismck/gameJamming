@@ -3,16 +3,17 @@ import { EventEmitter } from './EventEmitter.js';
 export class GameState extends EventEmitter {
     constructor() {
         super();
-        this.reset();
         this.difficulty = 'normal';
+        this.reset();
     }
 
     reset() {
         this.score = 0;
         this.lives = 3;
         this.combo = 0;
+        this.bestCombo = 0;
         this.level = 1;
-        this.gameState = 'MENU'; // MENU, PLAYING, GAMEOVER
+        this.gameState = 'ATTRACT'; // ATTRACT, SELECT, PLAYING, PAUSED, GAMEOVER, INITIALS, HISCORES
         this.emit('stateUpdated', this);
     }
 
@@ -23,7 +24,8 @@ export class GameState extends EventEmitter {
     }
 
     setGameState(state) {
-        this.gameState = state;
+        const normalized = state === 'MENU' ? 'ATTRACT' : state;
+        this.gameState = normalized;
         this.emit('gameStateChanged', this.gameState);
         this.emit('stateUpdated', this);
     }
@@ -35,6 +37,9 @@ export class GameState extends EventEmitter {
 
     incrementCombo() {
         this.combo++;
+        if (this.combo > this.bestCombo) {
+            this.bestCombo = this.combo;
+        }
         this.emit('stateUpdated', this);
     }
 
@@ -63,7 +68,6 @@ export class GameState extends EventEmitter {
         this.emit('stateUpdated', this);
     }
 
-    // Handles logic from hits
     handleBrickHit(scoreIncrement) {
         for (let i = 0; i < scoreIncrement; i++) {
             this.incrementCombo();

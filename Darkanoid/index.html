@@ -50,24 +50,72 @@
                 <canvas id="game-canvas"></canvas>
 
                 <div id="screens" class="screens-layer">
-                    <!-- Legacy IDs preserved for Step 1 compatibility; expanded into full state screens in Step 3 -->
-                    <section id="start-menu" class="screen-panel screen-panel--attract" data-screen="ATTRACT">
-                        <p class="screen-kicker">COIN-OP VIDEO SYSTEM</p>
-                        <p id="info-text">BREAK THE BLOCKS. SURVIVE THE DESCENT.</p>
-                        <div id="difficulty-selection">
-                            <button class="difficulty-btn selected" data-diff="normal">Normal</button>
-                            <button class="difficulty-btn" data-diff="fast">Fast</button>
-                            <button class="difficulty-btn" data-diff="hardcore">Hardcore</button>
+                    <section id="start-menu" class="screen-panel screen-panel--attract" data-screen="ATTRACT" aria-label="Title Attract Screen">
+                        <p class="screen-kicker">COIN-OP VIDEO SYSTEM // 1984</p>
+                        <p id="info-text" class="screen-sub">SHATTER THE PHOSPHOR WALL. DO NOT LET IT DESCEND.</p>
+                        <button type="button" id="start-button" class="insert-coin-prompt">PRESS START</button>
+                        <div id="attract-ticker" class="attract-ticker" aria-live="off"></div>
+                        <div class="action-buttons-container">
+                            <button type="button" id="attract-hiscores-btn" class="cabinet-cta cabinet-cta--secondary">HIGH SCORES</button>
                         </div>
-                        <button id="start-button" class="insert-coin-prompt">PRESS START</button>
                     </section>
 
-                    <section id="game-over-screen" class="screen-panel" data-screen="GAMEOVER" style="display: none;">
-                        <h1 id="game-over-text" class="screen-title screen-title--danger">GAME OVER</h1>
-                        <div id="final-stats"></div>
+                    <section id="select-screen" class="screen-panel" data-screen="SELECT" hidden aria-label="Select Mode">
+                        <p class="screen-kicker">INSERTED 1 CREDIT</p>
+                        <h2 class="screen-title">SELECT MODE</h2>
+                        <div id="difficulty-selection" class="mode-cards">
+                            <button type="button" class="mode-card difficulty-btn selected" data-diff="normal">
+                                <span class="mode-card-title"><span>NORMAL</span><span>1.0X</span></span>
+                                <span class="mode-card-desc">STANDARD VELOCITY // FULL V-CAPSULE PADDLE</span>
+                            </button>
+                            <button type="button" class="mode-card difficulty-btn" data-diff="fast">
+                                <span class="mode-card-title"><span>FAST</span><span>1.4X</span></span>
+                                <span class="mode-card-desc">HYPER BALL SPEED // RAPID WALL DESCENT</span>
+                            </button>
+                            <button type="button" class="mode-card difficulty-btn" data-diff="hardcore">
+                                <span class="mode-card-title"><span>HARDCORE</span><span>1.4X+</span></span>
+                                <span class="mode-card-desc">NARROW HAZARD RIG // RELENTLESS ADVANCE</span>
+                            </button>
+                        </div>
                         <div class="action-buttons-container">
-                            <button id="restart-button" class="cabinet-cta">PLAY AGAIN</button>
-                            <button id="main-menu-button" class="cabinet-cta cabinet-cta--secondary">MAIN MENU</button>
+                            <button type="button" id="select-launch-btn" class="cabinet-cta">LAUNCH MISSION</button>
+                            <button type="button" id="select-back-btn" class="cabinet-cta cabinet-cta--secondary">BACK</button>
+                        </div>
+                    </section>
+
+                    <section id="pause-screen" class="screen-panel" data-screen="PAUSED" hidden aria-label="Game Paused">
+                        <p class="screen-kicker">SIGNAL HOLD</p>
+                        <h2 class="screen-title">PAUSED</h2>
+                        <button type="button" id="resume-button" class="insert-coin-prompt">TAP TO RESUME</button>
+                        <div class="action-buttons-container">
+                            <button type="button" id="pause-quit-btn" class="cabinet-cta cabinet-cta--secondary">QUIT TO TITLE</button>
+                        </div>
+                    </section>
+
+                    <section id="game-over-screen" class="screen-panel" data-screen="GAMEOVER" hidden aria-label="Game Over">
+                        <h2 id="game-over-text" class="screen-title screen-title--danger">GAME OVER</h2>
+                        <div id="final-stats" class="stats-card"></div>
+                        <div class="action-buttons-container">
+                            <button type="button" id="gameover-next-btn" class="cabinet-cta" hidden>ENTER INITIALS</button>
+                            <button type="button" id="restart-button" class="cabinet-cta">PLAY AGAIN</button>
+                            <button type="button" id="main-menu-button" class="cabinet-cta cabinet-cta--secondary">MAIN MENU</button>
+                        </div>
+                    </section>
+
+                    <section id="initials-screen" class="screen-panel" data-screen="INITIALS" hidden aria-label="High Score Initials Entry">
+                        <p class="screen-kicker">TOP 10 RECORD ACHIEVED</p>
+                        <h2 class="screen-title">IMMORTALIZE YOUR NAME</h2>
+                        <p id="initials-score-banner" class="screen-sub"></p>
+                        <div id="initials-entry-mount"></div>
+                    </section>
+
+                    <section id="hiscores-screen" class="screen-panel" data-screen="HISCORES" hidden aria-label="High Scores Table">
+                        <p class="screen-kicker">HALL OF CHAMPIONS</p>
+                        <h2 class="screen-title">HIGH SCORES</h2>
+                        <div id="hiscore-list" class="hiscore-list" role="list"></div>
+                        <div class="action-buttons-container">
+                            <button type="button" id="hiscores-start-btn" class="cabinet-cta">PRESS START</button>
+                            <button type="button" id="hiscores-back-btn" class="cabinet-cta cabinet-cta--secondary">TITLE</button>
                         </div>
                     </section>
                 </div>
