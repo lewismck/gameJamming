@@ -1,0 +1,99 @@
+/* Top CRT HUD Strip */
+.hud {
+    position: absolute;
+    top: 0;
+    left: 0;
+    right: 0;
+    height: var(--hud-height);
+    padding: 4px 12px;
+    display: grid;
+    grid-template-columns: 1fr auto 1fr;
+    align-items: center;
+    background: linear-gradient(180deg, rgba(4, 4, 8, 0.9) 0%, rgba(4, 4, 8, 0.45) 75%, transparent 100%);
+    border-bottom: 1px solid rgba(0, 229, 255, 0.16);
+    z-index: 8;
+    pointer-events: none;
+    font-family: var(--font-arcade);
+}
+
+.hud-group {
+    display: flex;
+    align-items: baseline;
+    gap: 8px;
+}
+
+.hud-group--left {
+    justify-self: start;
+}
+
+.hud-group--center {
+    justify-self: center;
+    gap: 10px;
+}
+
+.hud-group--right {
+    justify-self: end;
+    align-items: center;
+}
+
+.hud-label {
+    font-family: var(--font-crt);
+    font-size: 0.95rem;
+    letter-spacing: 1.5px;
+    color: var(--magenta);
+    text-shadow: 0 0 6px var(--magenta-glow);
+}
+
+.hud-score {
+    font-size: clamp(0.75rem, 2.4vw, 0.95rem);
+    letter-spacing: 1.5px;
+    color: var(--bone);
+    text-shadow: 0 0 8px rgba(0, 229, 255, 0.45);
+}
+
+.hud-stage {
+    font-size: clamp(0.68rem, 2.1vw, 0.82rem);
+    letter-spacing: 1.5px;
+    color: var(--cyan);
+    text-shadow: 0 0 8px var(--cyan-glow);
+}
+
+.hud-combo {
+    font-family: var(--font-crt);
+    font-size: 1rem;
+    padding: 1px 6px;
+    border-radius: 4px;
+    color: var(--amber);
+    border: 1px solid rgba(255, 179, 71, 0.5);
+    background: rgba(255, 179, 71, 0.12);
+    text-shadow: 0 0 8px var(--amber-glow);
+    opacity: 0;
+    transform: scale(0.85);
+    transition: opacity 0.15s ease, transform 0.15s ease;
+}
+
+.hud-combo.is-active {
+    opacity: 1;
+    transform: scale(1);
+}
+
+.hud-lives {
+    display: inline-flex;
+    align-items: center;
+    gap: 5px;
+}
+
+.hud-life-pip {
+    width: 18px;
+    height: 6px;
+    border-radius: 4px;
+    background: linear-gradient(180deg, #b8ffff 0%, var(--cyan) 55%, #006b7d 100%);
+    border: 1px solid rgba(255, 255, 255, 0.55);
+    box-shadow: 0 0 6px var(--cyan-glow);
+}
+
+.hud-life-pip--extra {
+    font-family: var(--font-crt);
+    font-size: 0.9rem;
+    color: var(--cyan);
+}

@@ -1,0 +1,40 @@
+:root {
+    /* Dingy Arcade Cabinet Palette */
+    --ink: #07070a;
+    --ink-deep: #040406;
+    --bezel: #121116;
+    --bezel-edge: #1c1a22;
+    --bezel-hi: #2a2633;
+    --grime: #1d1a17;
+    --grime-stain: rgba(98, 74, 38, 0.14);
+    --deck-metal: #15141b;
+    --deck-plate: #0d0c11;
+
+    /* Phosphor & Neon Tubes */
+    --phosphor: #7dffcf;
+    --phosphor-dim: rgba(125, 255, 207, 0.42);
+    --cyan: #00e5ff;
+    --cyan-glow: rgba(0, 229, 255, 0.55);
+    --magenta: #ff2e88;
+    --magenta-glow: rgba(255, 46, 136, 0.55);
+    --amber: #ffb347;
+    --amber-glow: rgba(255, 179, 71, 0.55);
+    --sick-green: #9dff3a;
+    --violet: #b967ff;
+    --danger: #ff334b;
+    --dead-neon: #3a1f2b;
+    --bone: #ece6d8;
+    --ash: #8b8594;
+
+    /* Typography */
+    --font-arcade: 'Press Start 2P', 'Courier New', monospace;
+    --font-crt: 'VT323', 'Courier New', monospace;
+    --font-ui: 'Inter', system-ui, sans-serif;
+
+    /* Sizing & Safe Area */
+    --safe-top: env(safe-area-inset-top, 0px);
+    --safe-bottom: env(safe-area-inset-bottom, 0px);
+    --safe-left: env(safe-area-inset-left, 0px);
+    --safe-right: env(safe-area-inset-right, 0px);
+    --hud-height: 36px;
+}

@@ -3,46 +3,112 @@
 
 <head>
     <meta charset="UTF-8">
-    <meta name="viewport" content="width=device-width, initial-scale=1.0">
-    <title>Darkanoid</title>
-    <link href="https://fonts.googleapis.com/css2?family=Press+Start+2P&family=Inter:wght@400;600;700&display=swap"
+    <meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no, viewport-fit=cover">
+    <title>DARKANOID</title>
+    <link href="https://fonts.googleapis.com/css2?family=Press+Start+2P&family=VT323&family=Inter:wght@400;600;700&display=swap"
         rel="stylesheet">
-    <link rel="stylesheet" href="style.css">
+    <link rel="stylesheet" href="css/tokens.css">
+    <link rel="stylesheet" href="css/cabinet.css">
+    <link rel="stylesheet" href="css/crt.css">
+    <link rel="stylesheet" href="css/hud.css">
+    <link rel="stylesheet" href="css/screens.css">
 </head>
-<body>
-<div id="cabinet-header">
-    <h1>DARKANOID</h1>
-</div>
-<div id="game-container">
-    <div id="start-menu" class="overlay">
-        <p id="info-text">A totally unique brick breaker game!</p>
-        <p id="info-text">Break the bricks. Don't let the ball fall.</p>
-        <div id="difficulty-selection">
-            <button class="difficulty-btn selected" data-diff="normal">Normal</button>
-            <button class="difficulty-btn" data-diff="fast">Fast</button>
-            <button class="difficulty-btn" data-diff="hardcore">Hardcore</button>
-        </div>
-        <button id="start-button">START GAME</button>
-        <button id="toggle-touch-start" class="settings-btn">Touch Controls: Auto</button>
-    </div>
-    <div id="game-over-screen" class="overlay" style="display: none;">
-        <h1 id="game-over-text">GAME OVER</h1>
-        <div id="final-stats"></div>
-        <div class="action-buttons-container">
-            <button id="restart-button">PLAY AGAIN</button>
-            <button id="main-menu-button">MAIN MENU</button>
-        </div>
-        <button id="toggle-touch-over" class="settings-btn">Touch Controls: Auto</button>
-    </div>
 
-    <!-- Angle Control Buttons -->
-    <button id="btn-angle-left" class="angle-btn" style="display: none;">&lt;</button>
-    <button id="btn-launch" class="launch-btn" style="display: none;">🚀</button>
-    <button id="btn-angle-right" class="angle-btn" style="display: none;">&gt;</button>
-    <canvas id="game-canvas"></canvas>
-    <div class="glass-overlay"></div>
-</div>
-<script type="module" src="js/main.js"></script>
+<body>
+    <div id="cabinet" class="cabinet">
+        <header id="marquee" class="marquee" aria-label="Darkanoid Arcade Marquee">
+            <div class="marquee-screw marquee-screw--tl" aria-hidden="true"></div>
+            <div class="marquee-screw marquee-screw--tr" aria-hidden="true"></div>
+            <div class="marquee-dust" aria-hidden="true"></div>
+            <h1 class="marquee-title" aria-label="DARKANOID">
+                <span>D</span><span>A</span><span>R</span><span>K</span><span class="dying-letter">A</span><span>N</span><span>O</span><span>I</span><span>D</span>
+            </h1>
+            <span class="marquee-sub">MODEL DK-84 // HIGH VOLTAGE</span>
+        </header>
+
+        <div id="bezel" class="bezel">
+            <div class="bezel-screw bezel-screw--tl" aria-hidden="true"></div>
+            <div class="bezel-screw bezel-screw--tr" aria-hidden="true"></div>
+            <div class="bezel-screw bezel-screw--bl" aria-hidden="true"></div>
+            <div class="bezel-screw bezel-screw--br" aria-hidden="true"></div>
+
+            <main id="screen" class="crt-screen">
+                <div id="hud" class="hud" aria-live="polite">
+                    <div class="hud-group hud-group--left">
+                        <span class="hud-label">1UP</span>
+                        <span id="hud-score" class="hud-score">000000</span>
+                    </div>
+                    <div class="hud-group hud-group--center">
+                        <span id="hud-stage" class="hud-stage">STAGE 01</span>
+                        <span id="hud-combo" class="hud-combo">x1</span>
+                    </div>
+                    <div class="hud-group hud-group--right">
+                        <div id="hud-lives" class="hud-lives" aria-label="Lives remaining"></div>
+                    </div>
+                </div>
+
+                <canvas id="game-canvas"></canvas>
+
+                <div id="screens" class="screens-layer">
+                    <!-- Legacy IDs preserved for Step 1 compatibility; expanded into full state screens in Step 3 -->
+                    <section id="start-menu" class="screen-panel screen-panel--attract" data-screen="ATTRACT">
+                        <p class="screen-kicker">COIN-OP VIDEO SYSTEM</p>
+                        <p id="info-text">BREAK THE BLOCKS. SURVIVE THE DESCENT.</p>
+                        <div id="difficulty-selection">
+                            <button class="difficulty-btn selected" data-diff="normal">Normal</button>
+                            <button class="difficulty-btn" data-diff="fast">Fast</button>
+                            <button class="difficulty-btn" data-diff="hardcore">Hardcore</button>
+                        </div>
+                        <button id="start-button" class="insert-coin-prompt">PRESS START</button>
+                        <button id="toggle-touch-start" class="settings-btn" hidden>Touch Controls: Auto</button>
+                    </section>
+
+                    <section id="game-over-screen" class="screen-panel" data-screen="GAMEOVER" style="display: none;">
+                        <h1 id="game-over-text" class="screen-title screen-title--danger">GAME OVER</h1>
+                        <div id="final-stats"></div>
+                        <div class="action-buttons-container">
+                            <button id="restart-button" class="cabinet-cta">PLAY AGAIN</button>
+                            <button id="main-menu-button" class="cabinet-cta cabinet-cta--secondary">MAIN MENU</button>
+                        </div>
+                        <button id="toggle-touch-over" class="settings-btn" hidden>Touch Controls: Auto</button>
+                    </section>
+                </div>
+
+                <div class="crt-overlay glass-overlay" aria-hidden="true">
+                    <div class="crt-burnin">
+                        <span class="burnin-hud">1UP 000000 &nbsp; STAGE 01 &nbsp; ♥♥♥</span>
+                        <span class="burnin-center">INSERT COIN</span>
+                    </div>
+                    <div class="crt-rollbar"></div>
+                    <div class="crt-glare"></div>
+                </div>
+            </main>
+        </div>
+
+        <footer id="deck" class="control-deck" aria-label="Arcade Control Deck">
+            <div id="deck-trackpad" class="deck-trackpad">
+                <div id="deck-hint" class="deck-hint">
+                    <span>SLIDE ANYWHERE TO STEER PADDLE</span>
+                    <span class="deck-hint-sub">SWIPE UP OR TAP LAUNCH TO SERVE</span>
+                </div>
+                <div id="deck-serve-controls" class="deck-serve-controls">
+                    <button id="btn-angle-left" class="arcade-btn angle-btn" type="button" aria-label="Aim Left">
+                        <span class="arcade-btn-glyph">◀</span>
+                        <span class="arcade-btn-label">AIM L</span>
+                    </button>
+                    <button id="btn-launch" class="arcade-btn arcade-btn--launch launch-btn" type="button" aria-label="Launch Ball">
+                        <span class="arcade-btn-glyph">FIRE</span>
+                        <span class="arcade-btn-label">LAUNCH</span>
+                    </button>
+                    <button id="btn-angle-right" class="arcade-btn angle-btn" type="button" aria-label="Aim Right">
+                        <span class="arcade-btn-glyph">▶</span>
+                        <span class="arcade-btn-label">AIM R</span>
+                    </button>
+                </div>
+            </div>
+        </footer>
+    </div>
+    <script type="module" src="js/main.js"></script>
 </body>
 
 </html>

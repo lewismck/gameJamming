@@ -1,0 +1,470 @@
+*,
+*::before,
+*::after {
+    box-sizing: border-box;
+}
+
+html,
+body {
+    margin: 0;
+    padding: 0;
+    width: 100%;
+    height: 100dvh;
+    overflow: hidden;
+    background:
+        radial-gradient(ellipse at 50% 15%, rgba(0, 229, 255, 0.08) 0%, transparent 55%),
+        radial-gradient(circle at 50% 50%, #141219 0%, #050507 80%, #020203 100%);
+    color: var(--bone);
+    font-family: var(--font-arcade);
+    -webkit-font-smoothing: antialiased;
+    user-select: none;
+    -webkit-user-select: none;
+}
+
+body {
+    display: flex;
+    justify-content: center;
+    align-items: stretch;
+    padding: var(--safe-top) var(--safe-right) 0 var(--safe-left);
+}
+
+/* Main Upright Cabinet Frame */
+.cabinet {
+    position: relative;
+    width: 100%;
+    max-width: 680px;
+    height: 100%;
+    display: flex;
+    flex-direction: column;
+    background:
+        repeating-radial-gradient(circle at 18% 32%, rgba(255, 210, 150, 0.018) 0 2px, transparent 2px 13px),
+        linear-gradient(180deg, #17151d 0%, #0d0c11 50%, #121017 100%);
+    border-left: 10px solid #1b1822;
+    border-right: 10px solid #1b1822;
+    box-shadow:
+        0 0 80px rgba(0, 0, 0, 0.95),
+        inset 0 0 24px rgba(0, 0, 0, 0.85);
+    overflow: hidden;
+}
+
+/* Backlit Grimy Arcade Marquee */
+.marquee {
+    position: relative;
+    flex: 0 0 auto;
+    min-height: 48px;
+    padding: 8px 16px 6px;
+    margin: 6px 8px 4px;
+    display: flex;
+    flex-direction: column;
+    justify-content: center;
+    align-items: center;
+    background:
+        radial-gradient(ellipse at 50% 55%, rgba(0, 229, 255, 0.2) 0%, rgba(255, 46, 136, 0.08) 52%, rgba(8, 7, 12, 0.96) 92%),
+        linear-gradient(180deg, #0b0a10 0%, #15121c 50%, #09080d 100%);
+    border: 3px solid #24202c;
+    border-radius: 8px;
+    box-shadow:
+        0 6px 18px rgba(0, 0, 0, 0.85),
+        inset 0 0 24px rgba(0, 0, 0, 0.9),
+        inset 0 1px 0 rgba(255, 255, 255, 0.08);
+    overflow: hidden;
+    z-index: 12;
+}
+
+.marquee-dust {
+    position: absolute;
+    inset: 0;
+    pointer-events: none;
+    background:
+        radial-gradient(circle at 12% 20%, rgba(70, 52, 28, 0.28) 0%, transparent 38%),
+        radial-gradient(circle at 86% 78%, rgba(65, 48, 24, 0.32) 0%, transparent 42%),
+        repeating-linear-gradient(90deg, rgba(255, 255, 255, 0.015) 0 1px, transparent 1px 6px);
+}
+
+.marquee-title {
+    margin: 0;
+    font-family: var(--font-arcade);
+    font-size: clamp(1.1rem, 0.6rem + 3vw, 1.85rem);
+    letter-spacing: clamp(3px, 1vw, 7px);
+    color: #dffcff;
+    text-transform: uppercase;
+    text-shadow:
+        0 0 6px var(--cyan),
+        0 0 16px var(--cyan),
+        0 0 34px rgba(0, 229, 255, 0.65),
+        0 2px 0 #052b33;
+    animation: marquee-hum 7s infinite ease-in-out;
+    position: relative;
+    z-index: 1;
+}
+
+.marquee-title .dying-letter {
+    display: inline-block;
+    color: #ffe3f1;
+    text-shadow:
+        0 0 6px var(--magenta),
+        0 0 18px var(--magenta),
+        0 0 32px rgba(255, 46, 136, 0.7);
+    animation: dying-neon 5.5s infinite steps(1, end);
+}
+
+.marquee-sub {
+    margin-top: 3px;
+    font-family: var(--font-crt);
+    font-size: 0.78rem;
+    letter-spacing: 2.5px;
+    color: rgba(236, 230, 216, 0.42);
+    text-transform: uppercase;
+    z-index: 1;
+}
+
+/* Corner Screws on Marquee & Bezel */
+.marquee-screw,
+.bezel-screw {
+    position: absolute;
+    width: 8px;
+    height: 8px;
+    border-radius: 50%;
+    background: radial-gradient(circle at 35% 35%, #4a4453 0%, #1c1922 70%, #09080c 100%);
+    border: 1px solid #09080c;
+    box-shadow: inset 0 1px 1px rgba(255, 255, 255, 0.18);
+    pointer-events: none;
+    z-index: 15;
+}
+
+.marquee-screw::after,
+.bezel-screw::after {
+    content: '';
+    position: absolute;
+    top: 3px;
+    left: 1px;
+    right: 1px;
+    height: 1px;
+    background: #0a090d;
+    transform: rotate(-28deg);
+}
+
+.marquee-screw--tl { top: 5px; left: 6px; }
+.marquee-screw--tr { top: 5px; right: 6px; }
+.bezel-screw--tl { top: 6px; left: 8px; }
+.bezel-screw--tr { top: 6px; right: 8px; }
+.bezel-screw--bl { bottom: 6px; left: 8px; }
+.bezel-screw--br { bottom: 6px; right: 8px; }
+
+/* Scuffed Monitor Bezel */
+.bezel {
+    position: relative;
+    flex: 1 1 auto;
+    min-height: 0;
+    margin: 0 8px;
+    padding: 10px;
+    display: flex;
+    flex-direction: column;
+    background:
+        radial-gradient(ellipse at 16% 85%, var(--grime-stain) 0%, transparent 40%),
+        radial-gradient(ellipse at 88% 12%, var(--grime-stain) 0%, transparent 35%),
+        linear-gradient(165deg, #1b1922 0%, #0f0e14 48%, #17141d 100%);
+    border: 2px solid #262230;
+    border-radius: 18px 18px 14px 14px;
+    box-shadow:
+        inset 0 3px 10px rgba(0, 0, 0, 0.9),
+        inset 0 0 0 2px rgba(255, 255, 255, 0.03);
+}
+
+/* Recessed CRT Screen */
+.crt-screen {
+    position: relative;
+    flex: 1 1 auto;
+    width: 100%;
+    height: 100%;
+    min-height: 0;
+    background: var(--ink-deep);
+    border-radius: 14px;
+    border: 2px solid #050508;
+    box-shadow:
+        inset 0 0 38px rgba(0, 0, 0, 0.95),
+        0 0 1px rgba(125, 255, 207, 0.2);
+    overflow: hidden;
+    touch-action: none;
+}
+
+#game-canvas {
+    display: block;
+    width: 100%;
+    height: 100%;
+    background-color: var(--ink);
+    position: relative;
+    z-index: 1;
+}
+
+/* Dedicated Bottom Control Deck */
+.control-deck {
+    position: relative;
+    flex: 0 0 auto;
+    min-height: 98px;
+    height: clamp(98px, 16dvh, 138px);
+    margin: 6px 8px calc(6px + var(--safe-bottom));
+    padding: 8px 14px;
+    display: flex;
+    flex-direction: column;
+    justify-content: center;
+    align-items: center;
+    background:
+        repeating-linear-gradient(135deg, rgba(255, 255, 255, 0.015) 0 2px, transparent 2px 8px),
+        linear-gradient(180deg, #1c1924 0%, #110f17 35%, #0b0a0f 100%);
+    border: 2px solid #272331;
+    border-top: 3px solid #322c3f;
+    border-radius: 10px 10px 14px 14px;
+    box-shadow:
+        0 -4px 14px rgba(0, 0, 0, 0.8),
+        inset 0 2px 6px rgba(255, 255, 255, 0.04),
+        inset 0 -6px 16px rgba(0, 0, 0, 0.9);
+    touch-action: none;
+    z-index: 12;
+}
+
+.deck-trackpad {
+    position: relative;
+    width: 100%;
+    height: 100%;
+    border-radius: 8px;
+    border: 1px dashed rgba(125, 255, 207, 0.2);
+    background:
+        radial-gradient(circle at 50% 50%, rgba(0, 229, 255, 0.05) 0%, transparent 70%),
+        repeating-linear-gradient(90deg, rgba(255, 255, 255, 0.02) 0 1px, transparent 1px 18px);
+    display: flex;
+    align-items: center;
+    justify-content: space-between;
+    padding: 0 10px;
+    overflow: hidden;
+}
+
+.deck-hint {
+    position: absolute;
+    inset: 0;
+    display: flex;
+    flex-direction: column;
+    align-items: center;
+    justify-content: center;
+    pointer-events: none;
+    font-family: var(--font-crt);
+    font-size: clamp(0.95rem, 2.5vw, 1.15rem);
+    letter-spacing: 2px;
+    color: rgba(236, 230, 216, 0.48);
+    text-transform: uppercase;
+    transition: opacity 0.2s ease;
+}
+
+.deck-hint-sub {
+    font-size: 0.8rem;
+    color: rgba(0, 229, 255, 0.45);
+}
+
+/* Serve Controls inside Deck */
+.deck-serve-controls {
+    position: relative;
+    z-index: 2;
+    width: 100%;
+    display: none;
+    align-items: center;
+    justify-content: space-between;
+    gap: 12px;
+}
+
+.deck-serve-controls.is-visible {
+    display: flex;
+}
+
+.arcade-btn {
+    min-width: 68px;
+    min-height: 64px;
+    padding: 10px 16px;
+    font-family: var(--font-arcade);
+    font-size: 0.78rem;
+    letter-spacing: 1px;
+    color: var(--bone);
+    background:
+        radial-gradient(circle at 50% 30%, #2e293a 0%, #191622 70%, #0e0c14 100%);
+    border: 2px solid var(--cyan);
+    border-bottom-width: 5px;
+    border-radius: 10px;
+    box-shadow:
+        0 4px 10px rgba(0, 0, 0, 0.75),
+        0 0 12px rgba(0, 229, 255, 0.22),
+        inset 0 1px 1px rgba(255, 255, 255, 0.2);
+    cursor: pointer;
+    display: inline-flex;
+    flex-direction: column;
+    align-items: center;
+    justify-content: center;
+    gap: 4px;
+    touch-action: manipulation;
+    transition: transform 0.06s ease, box-shadow 0.06s ease;
+}
+
+.arcade-btn:active,
+.arcade-btn.is-pressed {
+    transform: translateY(3px);
+    border-bottom-width: 2px;
+    background: radial-gradient(circle at 50% 40%, rgba(0, 229, 255, 0.35), #191622 75%);
+    box-shadow:
+        0 1px 4px rgba(0, 0, 0, 0.8),
+        0 0 18px var(--cyan-glow);
+}
+
+.arcade-btn--launch {
+    flex: 1 1 auto;
+    max-width: 210px;
+    min-height: 68px;
+    border-color: var(--magenta);
+    color: #fff;
+    background:
+        radial-gradient(circle at 50% 28%, #5e1737 0%, #2d0c1c 70%, #18060f 100%);
+    box-shadow:
+        0 4px 12px rgba(0, 0, 0, 0.8),
+        0 0 18px rgba(255, 46, 136, 0.4),
+        inset 0 1px 2px rgba(255, 190, 220, 0.35);
+    text-shadow: 0 0 8px var(--magenta);
+}
+
+.arcade-btn--launch:active,
+.arcade-btn--launch.is-pressed {
+    background: radial-gradient(circle at 50% 40%, #ff2e88 0%, #4d102c 80%);
+    box-shadow: 0 0 24px var(--magenta);
+}
+
+.arcade-btn-glyph {
+    font-size: 1.05rem;
+    line-height: 1;
+}
+
+.arcade-btn-label {
+    font-family: var(--font-crt);
+    font-size: 0.85rem;
+    letter-spacing: 1.5px;
+    color: rgba(255, 255, 255, 0.8);
+}
+
+@keyframes marquee-hum {
+    0%, 92%, 96%, 100% {
+        opacity: 1;
+    }
+    94% {
+        opacity: 0.86;
+    }
+    95% {
+        opacity: 0.94;
+    }
+}
+
+@keyframes dying-neon {
+    0%, 68%, 73%, 82%, 94%, 100% {
+        opacity: 1;
+        color: #ffe3f1;
+        text-shadow:
+            0 0 6px var(--magenta),
+            0 0 18px var(--magenta),
+            0 0 32px rgba(255, 46, 136, 0.7);
+    }
+    69%, 71%, 84%, 91% {
+        opacity: 0.22;
+        color: var(--dead-neon);
+        text-shadow: none;
+    }
+    72%, 92% {
+        opacity: 0.65;
+        color: #ff8ec0;
+        text-shadow: 0 0 4px var(--magenta);
+    }
+}
+
+/* Desktop compact deck */
+@media (hover: hover) and (pointer: fine) and (min-height: 700px) {
+    .cabinet {
+        margin: 8px 0;
+        height: calc(100dvh - 16px);
+        border-radius: 18px;
+        border: 4px solid #221f2b;
+    }
+
+    .control-deck {
+        height: 76px;
+        min-height: 76px;
+    }
+}
+
+/* Mobile full-bleed */
+@media (max-width: 600px) {
+    .cabinet {
+        max-width: 100%;
+        border-left-width: 4px;
+        border-right-width: 4px;
+    }
+
+    .marquee {
+        margin: 4px 4px 2px;
+        min-height: 42px;
+        padding: 6px 10px 4px;
+    }
+
+    .marquee-sub {
+        display: none;
+    }
+
+    .bezel {
+        margin: 0 4px;
+        padding: 6px;
+        border-radius: 12px;
+    }
+
+    .crt-screen {
+        border-radius: 10px;
+    }
+
+    .control-deck {
+        margin: 4px 4px calc(4px + var(--safe-bottom));
+        padding: 6px 10px;
+    }
+}
+
+/* Phone Landscape: slim side rail so playfield keeps vertical height */
+@media (max-height: 500px) and (orientation: landscape) {
+    .cabinet {
+        max-width: 100%;
+        display: grid;
+        grid-template-columns: 1fr 160px;
+        grid-template-rows: auto 1fr;
+    }
+
+    .marquee {
+        grid-column: 1 / -1;
+        min-height: 30px;
+        padding: 3px 10px;
+        margin: 2px 4px;
+        flex-direction: row;
+        justify-content: space-between;
+    }
+
+    .marquee-title {
+        font-size: 0.95rem;
+    }
+
+    .bezel {
+        grid-column: 1;
+        grid-row: 2;
+        margin: 2px 4px;
+        padding: 4px;
+    }
+
+    .control-deck {
+        grid-column: 2;
+        grid-row: 2;
+        height: auto;
+        min-height: 0;
+        margin: 2px 4px 2px 0;
+    }
+
+    .deck-serve-controls {
+        flex-direction: column;
+    }
+}
