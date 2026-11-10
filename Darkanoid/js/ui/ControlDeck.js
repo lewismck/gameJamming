@@ -13,6 +13,16 @@ export class ControlDeck {
     }
 
     _bindControls(launchBallCallback) {
+        if (this.deckEl) {
+            const blockSelect = (e) => {
+                if (e && e.cancelable && typeof e.preventDefault === 'function') {
+                    e.preventDefault();
+                }
+            };
+            this.deckEl.addEventListener('selectstart', blockSelect);
+            this.deckEl.addEventListener('contextmenu', blockSelect);
+        }
+
         if (!this.input || typeof this.input.bindButton !== 'function') return;
 
         this.input.bindButton(this.btnAngleLeft, 'state', 'a');

@@ -122,6 +122,10 @@ export class Input {
 
         if (this.drive !== null) return;
 
+        if (e.cancelable && typeof e.preventDefault === 'function') {
+            e.preventDefault();
+        }
+
         this.drive = {
             id: e.pointerId ?? 1,
             pointerType,
