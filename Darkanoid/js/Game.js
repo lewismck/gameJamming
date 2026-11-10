@@ -80,6 +80,7 @@ export class Game {
 
         this.advanceElapsedMs = 0;
         this.rainbowFlashMs = 0;
+        this.stageClearedThisTick = false;
 
         this.particles = [];
         this.floatingTexts = [];
@@ -183,7 +184,7 @@ export class Game {
                 this.triggerRainbowFlash(bonusType === 'LIFE' ? '#7dffcf' : '#ffd866');
             }
 
-            if (isMultiball) {
+            if (isMultiball && this.bricks.countActiveBricks() > 0) {
                 this.triggerMultiball(x, y);
                 this.fx.spawnShockwave(x, y, '#00e5ff', 64);
                 if (isPlaying) {
@@ -195,6 +196,7 @@ export class Game {
         });
 
         this.eventEmitter.on('allClear', () => {
+            this.stageClearedThisTick = true;
             if (this.gameState.gameState === 'PLAYING') {
                 this.gameState.levelUp();
                 const stageStr = String(this.gameState.level).padStart(2, '0');
@@ -389,13 +391,20 @@ export class Game {
         this.background.update(this._getDangerRatio());
         this.fx.update();
 
+        this.stageClearedThisTick = false;
+
         for (let i = this.balls.length - 1; i >= 0; i--) {
             const ball = this.balls[i];
+            if (!ball) continue;
+
             ball.update(this.paddle, isDemo ? { keys: {} } : this.input);
 
             if (ball.onPaddle) continue;
 
             this.bricks.checkCollision(ball);
+            if (this.stageClearedThisTick) {
+                break;
+            }
 
             const result = resolvePaddleBallCollision(ball, this.paddle, this.height);
             if (result === 'paddle') {
