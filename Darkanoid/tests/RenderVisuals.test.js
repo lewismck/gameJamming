@@ -81,4 +81,19 @@ describe('Phase B Gameplay Visuals & Quality Guard', () => {
         }
         expect(fx.qualityScale).toBe(0.5);
     });
+
+    it('renders VHS static burst ticks when life is lost and decays cleanly', () => {
+        const ctx = createMockCtx();
+        const fx = new Fx();
+        fx.triggerStaticBurst(4);
+        expect(fx.staticTicks).toBe(4);
+
+        fx.draw(ctx, 400, 600);
+        expect(ctx.fillRect).toHaveBeenCalled();
+
+        for (let i = 0; i < 4; i++) {
+            fx.update();
+        }
+        expect(fx.staticTicks).toBe(0);
+    });
 });

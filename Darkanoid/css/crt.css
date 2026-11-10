@@ -145,6 +145,23 @@
     animation: crt-damage-flash 0.45s ease-out;
 }
 
+/* Bomb detonation chromatic aberration pulse */
+@keyframes crt-bomb-chroma {
+    0% {
+        filter: drop-shadow(-3px 0 0 var(--magenta)) drop-shadow(3px 0 0 var(--cyan)) brightness(1.28);
+    }
+    50% {
+        filter: drop-shadow(2px -1px 0 var(--amber)) drop-shadow(-2px 1px 0 var(--cyan)) brightness(1.12);
+    }
+    100% {
+        filter: none;
+    }
+}
+
+.bomb-chroma {
+    animation: crt-bomb-chroma 0.28s ease-out;
+}
+
 @keyframes blink {
     0%, 100% {
         opacity: 1;
@@ -167,7 +184,8 @@
     .marquee-title .dying-letter,
     .blink-btn,
     .rainbow-border-active,
-    .damage-flash {
+    .damage-flash,
+    .bomb-chroma {
         animation: none !important;
     }
 }

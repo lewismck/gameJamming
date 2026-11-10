@@ -4,6 +4,8 @@ export class Fx {
         this.rings = [];
         this.banner = null;
         this.shakeMag = 0;
+        this.staticTicks = 0;
+        this.staticMaxTicks = 18;
         this.reducedMotion = this._detectReducedMotion();
 
         // Performance quality guard
@@ -44,6 +46,7 @@ export class Fx {
         this.rings.length = 0;
         this.banner = null;
         this.shakeMag = 0;
+        this.staticTicks = 0;
     }
 
     spawnBrickFlash(x, y, width = 44, height = 20, color = '#ffffff') {
@@ -71,6 +74,12 @@ export class Fx {
     triggerShake(magnitude = 4) {
         if (this.reducedMotion) return;
         this.shakeMag = Math.min(8, Math.max(this.shakeMag, magnitude));
+    }
+
+    triggerStaticBurst(ticks = 18) {
+        if (this.reducedMotion) return;
+        this.staticTicks = ticks;
+        this.staticMaxTicks = Math.max(1, ticks);
     }
 
     showBanner(text, color = '#00e5ff', durationTicks = 55) {
@@ -120,9 +129,13 @@ export class Fx {
                 this.banner = null;
             }
         }
+
+        if (this.staticTicks > 0) {
+            this.staticTicks--;
+        }
     }
 
-    draw(ctx, viewWidth) {
+    draw(ctx, viewWidth, viewHeight = 600) {
         if (!ctx) return;
 
         ctx.save();
@@ -166,6 +179,28 @@ export class Fx {
             ctx.textAlign = 'center';
             ctx.textBaseline = 'middle';
             ctx.fillText(b.text, viewWidth / 2, 199);
+        }
+
+        // VHS static & tracking glitch bars on life lost
+        if (this.staticTicks > 0 && !this.reducedMotion && viewWidth) {
+            const progress = this.staticTicks / this.staticMaxTicks;
+            const bandCount = 3;
+            for (let i = 0; i < bandCount; i++) {
+                const bandY = ((this.staticTicks * 47 + i * 173) % Math.max(1, viewHeight - 24));
+                const bandH = 4 + (i % 2) * 6;
+                ctx.globalAlpha = progress * 0.32;
+                ctx.fillStyle = i % 2 === 0 ? '#ff334b' : '#7dffcf';
+                ctx.fillRect(0, bandY, viewWidth, bandH);
+            }
+
+            // Sparse phosphor static snow speckles
+            ctx.globalAlpha = progress * 0.45;
+            ctx.fillStyle = '#ffffff';
+            for (let s = 0; s < 18; s++) {
+                const sx = (this.staticTicks * 97 + s * 53) % Math.max(1, viewWidth - 8);
+                const sy = (this.staticTicks * 61 + s * 89) % Math.max(1, viewHeight - 8);
+                ctx.fillRect(sx, sy, 6, 2);
+            }
         }
 
         ctx.restore();

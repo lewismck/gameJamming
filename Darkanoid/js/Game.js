@@ -80,6 +80,7 @@ export class Game {
 
         this.advanceElapsedMs = 0;
         this.rainbowFlashMs = 0;
+        this.bombChromaMs = 0;
         this.stageClearedThisTick = false;
 
         this.particles = [];
@@ -170,7 +171,10 @@ export class Game {
                     this.particles.push(new Particle(x, y, '#ffd2d2'));
                 }
                 this.fx.spawnShockwave(x, y, '#ff334b', 72);
-                if (isPlaying) this.fx.triggerShake(4.5);
+                if (isPlaying) {
+                    this.fx.triggerShake(4.5);
+                    this.triggerBombChroma();
+                }
             }
 
             if (isBonus && isPlaying) {
@@ -422,6 +426,7 @@ export class Game {
                     } else {
                         this.paddle.triggerWince();
                         this.fx.triggerShake(5.5);
+                        this.fx.triggerStaticBurst(18);
                         this.gameState.loseLife();
                         if (this.canvas) {
                             this.canvas.classList.add('damage-flash');
@@ -479,6 +484,20 @@ export class Game {
                 if (el) el.classList.remove('rainbow-border-active');
             }
         }
+
+        if (this.bombChromaMs > 0) {
+            this.bombChromaMs = Math.max(0, this.bombChromaMs - stepMs);
+            if (this.bombChromaMs === 0 && this.canvas) {
+                this.canvas.classList.remove('bomb-chroma');
+            }
+        }
+    }
+
+    triggerBombChroma() {
+        this.bombChromaMs = 280;
+        if (this.canvas) {
+            this.canvas.classList.add('bomb-chroma');
+        }
     }
 
     triggerRainbowFlash(pulseColor = '#00e5ff') {
@@ -525,7 +544,7 @@ export class Game {
         }
 
         this.bricks.draw(this.ctx, advanceWarningRatio);
-        this.fx.draw(this.ctx, this.width);
+        this.fx.draw(this.ctx, this.width, this.height);
         this.particles.forEach(p => p.draw(this.ctx));
         this.floatingTexts.forEach(ft => ft.draw(this.ctx));
 

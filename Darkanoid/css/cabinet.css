@@ -260,6 +260,20 @@ body {
     color: rgba(0, 229, 255, 0.45);
 }
 
+.deck-hint-desktop {
+    display: none;
+}
+
+@media (hover: hover) and (pointer: fine) {
+    .deck-hint-touch {
+        display: none;
+    }
+
+    .deck-hint-desktop {
+        display: inline;
+    }
+}
+
 /* Serve Controls inside Deck */
 .deck-serve-controls {
     position: relative;
