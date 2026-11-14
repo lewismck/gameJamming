@@ -3,300 +3,508 @@
 <head>
     <meta charset="UTF-8">
     <meta name="viewport" content="width=device-width, initial-scale=1.0">
-    <title>Games and Stuff</title>
-    <script src="https://cdn.tailwindcss.com"></script>
+    <title>LamOS - Games</title>
     <style>
-        body {
-            font-family: 'VT323', monospace, 'Courier New', Courier; 
-            background-color: #000000; /* Black background */
-            color: #00FF00; /* Bright green text */
-            /* overflow: hidden; Removed to allow scrolling for buttons if needed on small screens */
+        /* CRT Monitor & Scanlines */
+        body { 
+            background: radial-gradient(circle at 50% 42%, #131e13 0%, #090d09 58%, #040604 100%);
+            color: #33ff33; 
+            font-family: 'Courier New', Courier, monospace; 
+            overflow: hidden; 
+            margin: 0; 
+            height: 100vh;
+            height: 100dvh;
             display: flex;
-            flex-direction: column; /* Align terminal and buttons vertically */
+            flex-direction: column;
+            align-items: center;
+            -webkit-tap-highlight-color: transparent;
+        }
+        .crt::before { 
+            content: " "; 
+            display: block; 
+            position: fixed; 
+            top: 0; left: 0; bottom: 0; right: 0; 
+            background: linear-gradient(rgba(18, 16, 16, 0) 50%, rgba(0, 0, 0, 0.15) 50%), 
+                        linear-gradient(90deg, rgba(255, 0, 0, 0.02), rgba(0, 255, 0, 0.01), rgba(0, 0, 255, 0.02)); 
+            z-index: 30; 
+            background-size: 100% 2px, 3px 100%; 
+            pointer-events: none; 
+        }
+
+        /* Top System Flavour Text */
+        .header-text {
+            margin-top: clamp(16px, 3.5vh, 32px);
+            text-align: center;
+            font-weight: bold;
+            font-size: clamp(0.8rem, 2vw, 0.95rem);
+            line-height: 1.55;
+            letter-spacing: 0.6px;
+            color: #24d624;
+            text-shadow: 0 0 4px rgba(51, 255, 51, 0.45);
+            z-index: 5;
+            flex-shrink: 0;
+        }
+        
+        /* Console Slot & Cartridge Stage */
+        .console-deck {
+            position: relative;
+            width: 100%;
+            display: flex;
+            flex-direction: column;
+            align-items: center;
+            margin-top: clamp(10px, 2vh, 18px);
+            flex-shrink: 0;
+            z-index: 5;
+        }
+        .slot { 
+            width: 186px; 
+            height: 30px; 
+            background: linear-gradient(180deg, #171717 0%, #050505 55%, #0c0c0c 100%);
+            border-radius: 7px 7px 3px 3px;
+            border-top: 2px solid #2e2e2e;
+            border-left: 2px solid #242424;
+            border-right: 2px solid #242424;
+            border-bottom: 3px solid #161616;
+            box-shadow: inset 0 8px 14px rgba(0,0,0,0.95), 0 4px 12px rgba(0,0,0,0.75);
+            position: relative; 
+            z-index: 4;
+        }
+        /* Top lip of the slot that masks the cartridge as it enters */
+        .slot-bezel {
+            position: absolute;
+            top: -4px;
+            left: -4px;
+            right: -4px;
+            height: 14px;
+            background: transparent;
+            border-top: 4px solid #1f1f1f;
+            border-radius: 8px 8px 0 0;
+            z-index: 12;
+            pointer-events: none;
+        }
+
+        /* Stage starts inside the slot cavity and clips the top of the cartridge as it enters */
+        .cartridge-stage {
+            position: relative;
+            margin-top: -6px; /* Align top clipping edge right inside the slot lip */
+            padding-top: 76px; /* Fixed resting distance so insertion stop point is exact */
+            padding-bottom: 24px;
+            width: 220px;
+            overflow: hidden;
+            display: flex;
+            justify-content: center;
+            z-index: 8;
+        }
+
+        .cartridge { 
+            width: 158px; 
+            height: 146px; 
+            background: linear-gradient(180deg, #767d88 0%, #686f7a 82%, #5d646e 100%); 
+            border-radius: 10px 10px 3px 3px; 
+            border-top: 2px solid #8e95a0;
+            border-left: 2px solid #7c838e;
+            border-right: 2px solid #565c66;
+            border-bottom: 3px solid #434850;
+            box-shadow: 
+                0 14px 24px rgba(0,0,0,0.75), 
+                inset 0 1px 0 rgba(255,255,255,0.22);
+            transition: transform 0.4s cubic-bezier(0.25, 0.1, 0.25, 1); 
+            display: flex; 
+            flex-direction: column;
+            align-items: center;
+            box-sizing: border-box;
+            position: relative;
+        }
+        .cartridge-ridges {
+            margin-top: 9px;
+            width: 124px;
+            height: 9px;
+            border-radius: 3px;
+            background: repeating-linear-gradient(
+                180deg,
+                #4b515a 0px,
+                #4b515a 2px,
+                #636a75 2px,
+                #636a75 4px
+            );
+            box-shadow: inset 0 1px 2px rgba(0,0,0,0.6), 0 1px 0 rgba(255,255,255,0.15);
+            flex-shrink: 0;
+        }
+        .cartridge-label { 
+            margin-top: 9px;
+            background: linear-gradient(180deg, #f3f3f3 0%, #e2e2e2 60%, #d5d5d5 100%); 
+            width: 126px; 
+            height: 82px; 
+            padding: 8px 6px 5px;
+            box-sizing: border-box;
+            display: flex;
+            flex-direction: column;
+            align-items: center;
+            justify-content: space-between;
+            text-align: center; 
+            font-family: Arial, Helvetica, sans-serif; 
+            border-radius: 6px;
+            border: 2px solid #585e68;
+            box-shadow: inset 0 1px 3px rgba(0,0,0,0.25), 0 1px 0 rgba(255,255,255,0.25);
+            flex-shrink: 0;
+        }
+        .cartridge-title {
+            color: #b52b2b;
+            font-weight: 800;
+            font-size: 0.82rem;
+            line-height: 1.15;
+            letter-spacing: 0.3px;
+            text-transform: uppercase;
+            text-shadow: none;
+            display: flex;
             align-items: center;
             justify-content: center;
-            min-height: 100vh;
-            margin: 0;
-            padding: 1rem; /* Padding for smaller screens */
-        }
-
-        /* Import VT323 font from Google Fonts */
-        @import url('https://fonts.googleapis.com/css2?family=VT323&display=swap');
-
-        .terminal-window {
+            flex-grow: 1;
             width: 100%;
-            max-width: 800px; /* Max width of the terminal */
-            height: auto;
-            max-height: 75vh; /* Adjusted max height to make space for buttons */
-            border: 2px solid #00FF00; /* Green border */
-            padding: 20px;
-            overflow-y: auto; /* Allow scrolling if content exceeds height */
-            overflow-x: auto; /* Allow scrolling if content exceeds height */
-            box-shadow: 0 0 15px #00FF0030; /* Subtle glow effect */
-            border-radius: 8px; /* Rounded corners as per guidelines */
-            margin-bottom: 20px; /* Space between terminal and buttons */
+            overflow-wrap: break-word;
+        }
+        .cartridge-seal {
+            color: #111;
+            font-weight: 800;
+            font-size: 0.44rem;
+            letter-spacing: 0.4px;
+            text-transform: uppercase;
+            text-shadow: none;
+            opacity: 0.9;
+        }
+        .cartridge-grooves {
+            margin-top: auto;
+            width: 100%;
+            height: 22px;
+            background: repeating-linear-gradient(
+                180deg,
+                transparent 0px,
+                transparent 3px,
+                rgba(0,0,0,0.18) 3px,
+                rgba(255,255,255,0.08) 5px
+            );
+            border-radius: 0 0 2px 2px;
         }
 
-        .prompt {
+        /* Slide upward and stop right as the top section above the badge enters the slot */
+        .insert-anim { 
+            transform: translateY(-96px); 
+        }
+        
+        /* Game List & Flashing Selection Arrows */
+        .game-list { 
+            flex-grow: 1;
             display: flex;
+            flex-direction: column;
+            justify-content: center;
             align-items: center;
+            padding: 0 16px;
+            z-index: 5;
         }
-
-        .prompt-text {
-            margin-right: 8px;
+        .game-item { 
+            padding: 7px 12px; 
+            margin: 3px 0;
+            cursor: pointer; 
+            font-size: clamp(1.05rem, 3.2vw, 1.3rem);
+            font-weight: bold;
+            letter-spacing: 1px;
+            color: #1f9e1f;
+            text-shadow: 0 0 3px rgba(31, 158, 31, 0.25);
+            text-align: center;
+            user-select: none;
+            touch-action: manipulation;
+            transition: color 0.1s ease;
         }
-
-        .cursor { /* This cursor is for the prompt, not list items */
-            width: 10px;
-            height: 20px;
-            background-color: #00FF00;
-            animation: blink 1s step-end infinite;
+        .game-item .arrow {
+            visibility: hidden;
             display: inline-block;
-            vertical-align: middle;
         }
-
-
-        @keyframes blink {
+        .game-item.selected { 
+            color: #38ff38; 
+            font-weight: bold;
+            text-shadow: 0 0 4px rgba(51, 255, 51, 0.5);
+        }
+        .game-item.selected .arrow {
+            visibility: visible;
+            animation: arrow-flash 0.8s steps(2, start) infinite;
+        }
+        @keyframes arrow-flash {
             0%, 100% { opacity: 1; }
-            50% { opacity: 0; }
+            50% { opacity: 0.2; }
         }
 
-        .project-list {
-            list-style: none;
-            padding-left: 0;
-            margin-top: 1rem;
-        }
-
-        .project-list li {
-            padding: 5px 10px;
-            margin-bottom: 5px;
-            border-radius: 4px; /* Slightly rounded corners for list items */
-            cursor: pointer; /* Indicate items are clickable */
-            display: flex; /* For aligning text and potential selection indicator */
-            align-items: center;
-            transition: background-color 0.1s ease-in-out, color 0.1s ease-in-out; /* Smooth transition for hover */
-        }
-
-        /* Hover effect for non-selected items */
-        .project-list li:not(.selected):hover {
-            background-color: #009900; /* Darker green for hover */
-            color: #000000; /* Black text on hover */
-        }
-
-        .project-list li.selected {
-            background-color: #00FF00; /* Bright green background for selected item */
-            color: #000000; /* Black text for selected item */
+        /* Booting Message shown when Cartridge is inserted */
+        .booting-msg {
+            display: none;
+            font-size: clamp(1.05rem, 3.2vw, 1.3rem);
+            font-weight: bold;
+            letter-spacing: 1px;
+            color: #38ff38;
+            text-shadow: 0 0 4px rgba(51, 255, 51, 0.5);
+            text-align: center;
         }
         
-        .project-list li.selected .item-cursor {
-            width: 10px;
-            height: 1.2em; /* Match text height */
-            background-color: #000000; /* Cursor color on selected item */
-            margin-left: 8px;
-            animation: blink 1s step-end infinite;
-        }
-
-        .project-list a {
-            color: inherit; /* Inherit color from li (changes on selection/hover) */
-            text-decoration: none;
-            display: block; /* Make the whole area clickable */
+        /* IBM Model M Buttons */
+        .controls-wrapper {
+            margin-top: auto;
+            padding-bottom: max(28px, calc(18px + env(safe-area-inset-bottom, 0px)));
+            flex-shrink: 0;
+            z-index: 5;
             width: 100%;
+            transition: opacity 0.2s ease;
+        }
+        .controls-wrapper.disabled {
+            opacity: 0.4;
+            pointer-events: none;
+        }
+        .btn-container { 
+            display: flex; 
+            justify-content: center; 
+            gap: 16px; 
+            padding: 0 16px;
+        }
+        .model-m-btn { 
+            background: linear-gradient(180deg, #e2ddd0 0%, #d2cdc0 100%); 
+            color: #2b2b2b; 
+            font-family: Arial, Helvetica, sans-serif; 
+            font-weight: 800; 
+            font-size: 1.15rem; 
+            letter-spacing: 0.8px;
+            border: none; 
+            min-width: 72px;
+            height: 64px;
+            padding: 0 22px; 
+            border-radius: 6px; 
+            box-shadow: 
+                inset -2px -2px 4px rgba(0,0,0,0.18), 
+                inset 2px 2px 4px rgba(255,255,255,0.9), 
+                0 8px 0 #918d82, 
+                0 12px 14px rgba(0,0,0,0.55); 
+            cursor: pointer; 
+            transition: all 0.05s ease; 
+            text-transform: uppercase;
+            user-select: none;
+            touch-action: manipulation;
+            display: inline-flex;
+            align-items: center;
+            justify-content: center;
+        }
+        .model-m-btn.btn-start {
+            min-width: clamp(145px, 42vw, 195px);
+        }
+        .model-m-btn:active, .model-m-btn.active { 
+            transform: translateY(6px); 
+            box-shadow: 
+                inset -2px -2px 4px rgba(0,0,0,0.18), 
+                inset 2px 2px 4px rgba(255,255,255,0.9), 
+                0 2px 0 #918d82, 
+                0 4px 6px rgba(0,0,0,0.5); 
         }
         
-        .project-list a:focus {
-            outline: none; /* Remove default focus outline as we have custom selection */
+        /* Animations */
+        @keyframes shake { 
+            0% { transform: translate(1px, 1px) rotate(0deg); } 
+            20% { transform: translate(-2px, -1px) rotate(-1deg); } 
+            40% { transform: translate(1px, 2px) rotate(1deg); } 
+            60% { transform: translate(-1px, -1px) rotate(0deg); } 
+            80% { transform: translate(2px, 1px) rotate(-1deg); } 
+            100% { transform: translate(0, 0) rotate(0deg); } 
         }
-
-        /* Footer for instructions */
-        .footer-instructions {
-            margin-top: 20px;
-            font-size: 0.9em;
-            color: #00AA00; /* Slightly dimmer green */
-            text-align: center;
+        .shake { animation: shake 0.3s; }
+        .flash { background: #fff !important; }
+        
+        #boot-screen {
+            padding: 24px;
+            box-sizing: border-box;
+            font-size: 1.15rem;
+            line-height: 1.6;
+            position: absolute;
+            top: 0; left: 0; width: 100%; height: 100%;
+            background: #090d09;
+            text-shadow: 0 0 4px rgba(51, 255, 51, 0.5);
+            z-index: 20;
         }
-
-        /* Navigation Buttons Styling */
-        .nav-buttons {
-            display: flex;
-            gap: 10px; /* Space between buttons */
-            margin-top: 10px; /* Space above buttons, adjusted from terminal's margin-bottom */
-            justify-content: center; /* Center buttons */
-            flex-wrap: wrap; /* Allow buttons to wrap on smaller screens */
-        }
-
-        .nav-button {
-            background-color: #005500; /* Dark green background */
-            color: #00FF00; /* Bright green text */
-            border: 2px solid #00FF00;
-            padding: 10px 15px;
-            font-size: 1.5em; /* Larger font for buttons */
-            border-radius: 6px;
-            cursor: pointer;
-            transition: background-color 0.1s ease-in-out, color 0.1s ease-in-out;
-            min-width: 60px; /* Minimum width for buttons */
-            text-align: center;
-        }
-
-        .nav-button:hover {
-            background-color: #00FF00;
-            color: #000000;
-        }
-        .nav-button:active {
-            background-color: #00AA00; /* Slightly different green for active state */
-            color: #000000;
-        }
-
-
     </style>
 </head>
-<body class="bg-black text-green-400 font-mono flex flex-col items-center justify-center min-h-screen p-4">
-
-    <div class="terminal-window w-full max-w-3xl border-2 border-green-400 p-5 rounded-lg shadow-lg">
-        <!-- Prompt and Blinking Cursor -->
-        <div class="prompt text-2xl mb-4">
-            <span class="prompt-text">lmckeown/games&gt;</span>
-        </div>
-
-        <p class="mb-4 text-lg">Noodling around with game programming (mostly with the help of AI)!</p>
-
-        <ul id="projectList" class="project-list text-lg">
-            <li><a href="/assets/Games/BulletHeck/index.html">Bullet Heck</a></li>
-            <li><a href="/assets/Games/Darkanoid/index.html">DARKANOID</a></li>
-            <li><a href="/assets/Games/DungeonCrawler/index.html">Dungeon Descender</a></li>
-            <li id="home-option"><a href="https://www.lewismckeown.com/">Back to My Site</a></li>
-        </ul>
-
-        <div class="footer-instructions mt-6 text-sm text-green-300">
-            Use [↑] [↓] [ENTER] keys or on-screen buttons to navigate.
-        </div>
+<body class="crt">
+    <div id="boot-screen">
+        <div id="boot-text"></div>
     </div>
+    
+    <div id="main-ui" style="display: none; height: 100%; width: 100%; flex-direction: column; align-items: center;">
+        <div class="header-text">
+            <div>LamOS System v2.0 - 64K RAM SYSTEM</div>
+            <div id="status-text">PLEASE INSERT CARTRIDGE</div>
+        </div>
 
-    <!-- Navigation Buttons Container -->
-    <div class="nav-buttons">
-        <button id="btnUp" class="nav-button">↑</button>
-        <button id="btnDown" class="nav-button">↓</button>
-        <button id="btnEnter" class="nav-button">ENTER</button>
+        <div class="console-deck">
+            <div class="slot">
+                <div class="slot-bezel"></div>
+            </div>
+            <div class="cartridge-stage">
+                <div class="cartridge" id="cartridge">
+                    <div class="cartridge-ridges"></div>
+                    <div class="cartridge-label">
+                        <div class="cartridge-title" id="cartridge-label">BULLET HECK</div>
+                        <div class="cartridge-seal">SEAL OF QUALITY</div>
+                    </div>
+                    <div class="cartridge-grooves"></div>
+                </div>
+            </div>
+        </div>
+        
+        <div class="game-list" id="game-list">
+            <div class="game-item selected" data-url="BulletHeck/index.html"><span class="arrow">&gt;</span> <span class="rom-name">BULLET HECK.ROM</span> <span class="arrow">&lt;</span></div>
+            <div class="game-item" data-url="Darkanoid/index.html"><span class="arrow">&gt;</span> <span class="rom-name">DARKANOID.ROM</span> <span class="arrow">&lt;</span></div>
+            <div class="game-item" data-url="DungeonCrawler/index.html"><span class="arrow">&gt;</span> <span class="rom-name">DUNGEON DESCENDER.ROM</span> <span class="arrow">&lt;</span></div>
+            <div class="game-item" data-url="https://www.lewismckeown.com/"><span class="arrow">&gt;</span> <span class="rom-name">CD ~</span> <span class="arrow">&lt;</span></div>
+            <div class="booting-msg" id="booting-msg"></div>
+        </div>
+        
+        <div class="controls-wrapper" id="controls-wrapper">
+            <div class="btn-container">
+                <button class="model-m-btn" id="btn-up" aria-label="Previous Game">↑</button>
+                <button class="model-m-btn" id="btn-down" aria-label="Next Game">↓</button>
+                <button class="model-m-btn btn-start" id="btn-enter" aria-label="Insert Cartridge">START</button>
+            </div>
+        </div>
     </div>
 
     <script>
-        document.addEventListener('DOMContentLoaded', () => {
-            const projectList = document.getElementById('projectList');
-            const items = Array.from(projectList.getElementsByTagName('li')); // Convert HTMLCollection to Array
-            let currentIndex = -1; // No item selected initially
-
-            const btnUp = document.getElementById('btnUp');
-            const btnDown = document.getElementById('btnDown');
-            const btnEnter = document.getElementById('btnEnter');
-
-            const homeOption = document.getElementById('home-option');
-            const homeLink = homeOption ? homeOption.querySelector('a') : null;
-            const originalHomeText = homeLink ? homeLink.textContent : "";
-            const cdHomeText = "cd ~";
-
-            // Function to set text for home option
-            function setHomeOptionText(text) {
-                if (homeLink) {
-                    homeLink.textContent = text;
-                }
+        // Boot Sequence
+        const bootText = document.getElementById('boot-text');
+        const bootLines = [
+            'LamOS v2.0 ... OK', 
+            'Checking 64K RAM ... OK', 
+            'Initializing Cartridge Reader ... READY'
+        ];
+        let lineIdx = 0;
+        
+        function boot() {
+            if(lineIdx < bootLines.length) {
+                bootText.innerHTML += bootLines[lineIdx] + '<br>';
+                lineIdx++;
+                setTimeout(boot, 280);
+            } else {
+                setTimeout(() => {
+                    document.getElementById('boot-screen').style.display = 'none';
+                    const mainUi = document.getElementById('main-ui');
+                    mainUi.style.display = 'flex';
+                }, 350);
             }
+        }
+        boot();
 
-            // Function to update selection
-            function updateSelection(newIndex) {
-                // Deselect previous item
-                if (currentIndex >= 0 && currentIndex < items.length) {
-                    items[currentIndex].classList.remove('selected');
-                    const existingCursor = items[currentIndex].querySelector('.item-cursor');
-                    if (existingCursor) {
-                        existingCursor.remove();
-                    }
-                    // If deselected item was home-option, revert its text (unless it's now hovered)
-                    if (items[currentIndex].id === 'home-option' && !items[currentIndex].matches(':hover')) {
-                        setHomeOptionText(originalHomeText);
-                    }
-                }
+        // Menu Navigation
+        const items = document.querySelectorAll('.game-item');
+        const cartridge = document.getElementById('cartridge');
+        const cartridgeLabel = document.getElementById('cartridge-label');
+        const statusText = document.getElementById('status-text');
+        const bootingMsg = document.getElementById('booting-msg');
+        const controlsWrapper = document.getElementById('controls-wrapper');
+        let selectedIdx = 0;
+        let isInserting = false;
 
-                // Update current index
-                if (newIndex >= items.length) {
-                    currentIndex = 0; // Wrap to first
-                } else if (newIndex < 0) {
-                    currentIndex = items.length - 1; // Wrap to last
+        function getSelectedTitle() {
+            const item = items[selectedIdx];
+            const romSpan = item.querySelector('.rom-name');
+            const rawText = (romSpan ? romSpan.textContent : item.textContent).trim();
+            const rawName = rawText.replace('.ROM', '');
+            return rawName === 'CD ~' ? 'SYSTEM' : rawName;
+        }
+
+        function updateSelection() {
+            items.forEach((item, idx) => {
+                if(idx === selectedIdx) {
+                    item.classList.add('selected');
                 } else {
-                    currentIndex = newIndex;
+                    item.classList.remove('selected');
                 }
+            });
+            cartridgeLabel.textContent = getSelectedTitle();
+        }
 
-                // Select new item
-                if (currentIndex >= 0 && currentIndex < items.length) {
-                    items[currentIndex].classList.add('selected');
-                    const cursorSpan = document.createElement('span');
-                    cursorSpan.classList.add('item-cursor');
-                    items[currentIndex].appendChild(cursorSpan);
-                    items[currentIndex].scrollIntoView({ behavior: 'smooth', block: 'nearest' });
+        function moveUp() {
+            if (isInserting) return;
+            selectedIdx = (selectedIdx > 0) ? selectedIdx - 1 : items.length - 1;
+            updateSelection();
+            triggerKeyVisual('btn-up');
+        }
 
-                    // If selected item is home-option, change its text
-                    if (items[currentIndex].id === 'home-option') {
-                        setHomeOptionText(cdHomeText);
-                    }
-                }
-            }
+        function moveDown() {
+            if (isInserting) return;
+            selectedIdx = (selectedIdx < items.length - 1) ? selectedIdx + 1 : 0;
+            updateSelection();
+            triggerKeyVisual('btn-down');
+        }
+
+        function triggerKeyVisual(id) {
+            const btn = document.getElementById(id);
+            btn.classList.add('active');
+            setTimeout(() => btn.classList.remove('active'), 100);
+        }
+
+        function triggerInsert() {
+            if (isInserting) return;
+            isInserting = true;
+            triggerKeyVisual('btn-enter');
+            controlsWrapper.classList.add('disabled');
+            cartridge.classList.add('insert-anim');
+            const targetUrl = items[selectedIdx].getAttribute('data-url');
+            const gameTitle = getSelectedTitle();
             
-            function navigate(direction) {
-                if (items.length === 0) return;
-                let newIndex = currentIndex;
-                if (direction === 'up') {
-                    newIndex = (currentIndex > 0) ? currentIndex - 1 : items.length - 1;
-                } else if (direction === 'down') {
-                    newIndex = (currentIndex < items.length - 1) ? currentIndex + 1 : 0;
-                }
-                updateSelection(newIndex);
-            }
+            // Physical impact timing + status & booting text update
+            setTimeout(() => {
+                document.body.classList.add('shake');
+                statusText.textContent = 'BOOT SUCCESS. EXECUTING.';
+                items.forEach(item => { item.style.display = 'none'; });
+                bootingMsg.textContent = `> BOOTING ${gameTitle}...`;
+                bootingMsg.style.display = 'block';
+            }, 350);
 
-            function activateSelection() {
-                if (currentIndex >= 0 && currentIndex < items.length) {
-                    const link = items[currentIndex].querySelector('a');
-                    if (link && link.href) {
-                        window.open(link.href, link.target || '_self');
-                    }
-                }
-            }
+            // CRT flash and redirect after user can read the boot confirmation
+            setTimeout(() => {
+                document.body.classList.add('flash');
+                setTimeout(() => { window.location.href = targetUrl; }, 80);
+            }, 800);
+        }
 
-            if (items.length > 0) {
-                updateSelection(0);
-            }
-
-            document.addEventListener('keydown', (event) => {
-                if (items.length === 0) return; 
-                switch (event.key) {
-                    case 'ArrowUp': event.preventDefault(); navigate('up'); break;
-                    case 'ArrowDown': event.preventDefault(); navigate('down'); break;
-                    case 'Enter': event.preventDefault(); activateSelection(); break;
-                }
-            });
-
-            items.forEach((item, index) => {
-                item.addEventListener('click', () => {
-                    updateSelection(index); 
-                    activateSelection(); 
-                });
-
-                // Special handling for home-option hover
-                if (item.id === 'home-option') {
-                    item.addEventListener('mouseenter', () => {
-                        setHomeOptionText(cdHomeText);
-                    });
-                    item.addEventListener('mouseleave', () => {
-                        // Only revert if not currently selected
-                        if (!item.classList.contains('selected')) {
-                            setHomeOptionText(originalHomeText);
-                        }
-                    });
-                }
-            });
-
-            if (btnUp) btnUp.addEventListener('click', () => navigate('up'));
-            if (btnDown) btnDown.addEventListener('click', () => navigate('down'));
-            if (btnEnter) btnEnter.addEventListener('click', () => activateSelection());
+        // Event Listeners
+        document.addEventListener('keydown', (e) => {
+            if(e.key === 'ArrowUp') { e.preventDefault(); moveUp(); }
+            if(e.key === 'ArrowDown') { e.preventDefault(); moveDown(); }
+            if(e.key === 'Enter') { e.preventDefault(); triggerInsert(); }
         });
-    </script>
 
+        // Direct click/tap on game items
+        items.forEach((item, idx) => {
+            item.addEventListener('click', () => {
+                if (isInserting) return;
+                selectedIdx = idx;
+                updateSelection();
+                triggerInsert();
+            });
+        });
+
+        // Mouse/Touch bindings for mobile Model M buttons
+        ['touchstart', 'mousedown'].forEach(evt => {
+            document.getElementById('btn-up').addEventListener(evt, (e) => { e.preventDefault(); moveUp(); });
+            document.getElementById('btn-down').addEventListener(evt, (e) => { e.preventDefault(); moveDown(); });
+            document.getElementById('btn-enter').addEventListener(evt, (e) => { e.preventDefault(); triggerInsert(); });
+        });
+
+        // Reset animation state if returning via browser Back button (bfcache)
+        window.addEventListener('pageshow', () => {
+            isInserting = false;
+            cartridge.classList.remove('insert-anim');
+            controlsWrapper.classList.remove('disabled');
+            statusText.textContent = 'PLEASE INSERT CARTRIDGE';
+            bootingMsg.style.display = 'none';
+            items.forEach(item => { item.style.display = ''; });
+            document.body.classList.remove('shake', 'flash');
+        });
+
+        updateSelection();
+    </script>
 </body>
 </html>

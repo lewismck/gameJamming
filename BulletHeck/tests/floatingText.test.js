@@ -40,7 +40,7 @@ describe('Floating Score Popups, Combo Callouts & Boss Presentation (Step 7)', (
         const texts = active.map(i => i.text);
         expect(texts).toContain('x2 COMBO!');
         expect(texts).toContain('x3 RADICAL!');
-        expect(texts).toContain('x4 TUBULAR!');
+        expect(texts).toContain('x4 EXTREME!');
         expect(texts).toContain('x5 MAXIMUM HECK!');
 
         events.emit('powerup:collected', { type: 'curtainShot', x: 120, y: 300, hasOmniFire: false });

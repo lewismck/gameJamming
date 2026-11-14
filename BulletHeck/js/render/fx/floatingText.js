@@ -9,7 +9,7 @@ export const MAX_FLOATING_ITEMS = 40;
 const COMBO_CALLOUTS = {
     2: { text: 'x2 COMBO!', color: PALETTE.electricCyan, rainbow: false },
     3: { text: 'x3 RADICAL!', color: PALETTE.neonMint, rainbow: false },
-    4: { text: 'x4 TUBULAR!', color: PALETTE.solarGold, rainbow: false },
+    4: { text: 'x4 EXTREME!', color: PALETTE.solarGold, rainbow: false },
     5: { text: 'x5 MAXIMUM HECK!', color: PALETTE.hotPink, rainbow: true },
 };
 
