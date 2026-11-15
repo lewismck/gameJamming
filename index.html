@@ -357,7 +357,7 @@
             <div class="game-item selected" data-url="BulletHeck/index.html"><span class="arrow">&gt;</span> <span class="rom-name">BULLET HECK.ROM</span> <span class="arrow">&lt;</span></div>
             <div class="game-item" data-url="Darkanoid/index.html"><span class="arrow">&gt;</span> <span class="rom-name">DARKANOID.ROM</span> <span class="arrow">&lt;</span></div>
             <div class="game-item" data-url="DungeonCrawler/index.html"><span class="arrow">&gt;</span> <span class="rom-name">DUNGEON DESCENDER.ROM</span> <span class="arrow">&lt;</span></div>
-            <div class="game-item" data-url="https://www.lewismckeown.com/"><span class="arrow">&gt;</span> <span class="rom-name">CD ~</span> <span class="arrow">&lt;</span></div>
+            <div class="game-item" data-url="https://www.lewismckeown.com/"><span class="arrow">&gt;</span> <span class="rom-name">cd ~</span> <span class="arrow">&lt;</span></div>
             <div class="booting-msg" id="booting-msg"></div>
         </div>
         
@@ -410,7 +410,7 @@
             const romSpan = item.querySelector('.rom-name');
             const rawText = (romSpan ? romSpan.textContent : item.textContent).trim();
             const rawName = rawText.replace('.ROM', '');
-            return rawName === 'CD ~' ? 'SYSTEM' : rawName;
+            return rawName === 'cd ~' ? 'SYSTEM' : rawName;
         }
 
         function updateSelection() {
