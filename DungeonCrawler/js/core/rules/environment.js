@@ -23,7 +23,7 @@ export function runEnvironment(state) {
             }
         }
     });
-    events.push(ev(EV.SLIME_TRAIL, { tiles: activeSlime }));
+    events.push(ev(EV.SLIME_TRAIL, { tiles: activeSlime, replace: true }));
 
     // 2. Spike walls
     const spikeWalls = state.grid.tilesOfType(TILE.SPIKE_WALL);
