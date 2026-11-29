@@ -1,0 +1,19 @@
+{
+  "name": "dungeon-descender",
+  "version": "1.0.0",
+  "private": true,
+  "description": "A simple, turn based pixel-art dungeon crawler",
+  "type": "module",
+  "scripts": {
+    "dev": "vite",
+    "build": "vite build",
+    "preview": "vite preview",
+    "test": "vitest run",
+    "test:watch": "vitest"
+  },
+  "devDependencies": {
+    "jsdom": "^29.1.1",
+    "vite": "^8.0.3",
+    "vitest": "^4.1.2"
+  }
+}
