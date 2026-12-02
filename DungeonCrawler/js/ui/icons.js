@@ -215,4 +215,18 @@ export const ICONS = Object.freeze({
         <rect x="5" y="6" width="2" height="4" fill="#b86f32"/>
         <rect x="4" y="9" width="4" height="1" fill="#8a7d94"/>`,
     ),
+    chest: pxSvg(
+        12,
+        `<rect x="2" y="2" width="8" height="3" fill="#b86f32"/>
+        <rect x="2" y="5" width="8" height="1" fill="#f4b41b"/>
+        <rect x="5" y="4" width="2" height="3" fill="#ffffff"/>
+        <rect x="2" y="6" width="8" height="4" fill="#6b4a32"/>`,
+    ),
+    shrine: pxSvg(
+        12,
+        `<rect x="4" y="1" width="4" height="2" fill="#8b4fd8"/>
+        <rect x="5" y="2" width="2" height="2" fill="#f4b41b"/>
+        <rect x="3" y="4" width="6" height="5" fill="#5a4e66"/>
+        <rect x="2" y="9" width="8" height="2" fill="#3b3049"/>`,
+    ),
 });

@@ -71,11 +71,13 @@ export function applyDamage(state, target, amount, source) {
 
     if (enemy.hp <= 0) {
         state.enemies = state.enemies.filter((e) => e !== enemy);
-        state.player.xp += enemy.xp;
+        const mult = state.floorModifier?.xpMultiplier ?? 1;
+        const xpGain = enemy.xp * mult;
+        state.player.xp += xpGain;
         state.player.killCount += 1;
         events.push(log(killMessage(state, source, enemy.name), 'skull'));
         events.push(
-            ev(EV.KILLED, { targetId: enemy.id, name: enemy.name, by: source, x: enemy.x, y: enemy.y, xp: enemy.xp }),
+            ev(EV.KILLED, { targetId: enemy.id, name: enemy.name, by: source, x: enemy.x, y: enemy.y, xp: xpGain }),
         );
 
         // Relic: Vampiric Edge restores +1 HP every 4 enemy kills

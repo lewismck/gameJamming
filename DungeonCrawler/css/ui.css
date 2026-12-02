@@ -558,6 +558,64 @@ button {
     color: var(--bone);
 }
 
+.doors-grid {
+    display: grid;
+    grid-template-columns: repeat(2, minmax(0, 1fr));
+    gap: 10px;
+    width: 100%;
+}
+
+.door-card {
+    flex-direction: column;
+    align-items: center;
+    text-align: center;
+    padding: 12px 8px;
+    gap: 8px;
+    background: var(--ink);
+    border: 2px solid var(--stone-light);
+    min-width: 0;
+}
+
+.door-card:hover:not(:disabled) {
+    border-color: var(--gold);
+    background: var(--stone-dark);
+}
+
+.door-arch {
+    width: 34px;
+    height: 34px;
+    display: inline-flex;
+    align-items: center;
+    justify-content: center;
+    background: var(--shadow);
+    border: 2px solid var(--gold);
+}
+
+.door-title {
+    font-size: 0.56rem;
+    line-height: 1.4;
+    color: var(--bone);
+}
+
+.door-tag {
+    width: 100%;
+    padding: 4px 5px;
+    font-size: 0.48rem;
+    border: 1px solid;
+}
+
+.tag-reward {
+    color: var(--slime-mid);
+    border-color: var(--slime-mid);
+    background: rgba(90, 197, 79, 0.12);
+}
+
+.tag-risk {
+    color: var(--ember);
+    border-color: var(--ember);
+    background: rgba(230, 72, 46, 0.12);
+}
+
 .new-best-pill {
     padding: 4px 10px;
     font-size: 0.58rem;

@@ -132,6 +132,20 @@ describe('UI & zero-emoji checks', () => {
         doc.querySelector('#relic-choices .relic-card').click();
         expect(onPickRelic).toHaveBeenCalledWith('luckyDie');
 
+        const onPickPath = vi.fn();
+        overlays.showPathFork(
+            2,
+            [
+                { id: 'vault', name: 'Treasure Vault', icon: 'chest', rewardTag: '2 CHESTS', riskTag: '+2 SPIKES' },
+                { id: 'foundry', name: 'Ember Foundry', icon: 'fire', rewardTag: '2X KILL XP', riskTag: 'EXTRA LAVA' },
+            ],
+            onPickPath,
+        );
+        expect(doc.getElementById('path-fork-overlay').classList.contains('active')).toBe(true);
+        expect(doc.getElementById('path-fork-sub').textContent).toContain('Floor 2');
+        doc.querySelector('#path-fork-choices .door-card').click();
+        expect(onPickPath).toHaveBeenCalledWith('vault');
+
         overlays.showGameOver({ xp: 240, dungeonsCleared: 2, kills: 7, seed: 4242, isNewBestXp: true });
         expect(doc.getElementById('game-over-stats').textContent).toContain('240');
         expect(doc.getElementById('game-over-banner').classList.contains('hidden')).toBe(false);

@@ -60,7 +60,8 @@ export class Hud {
     }) {
         // 1. Top RPG badges & Phase Herald
         if (this.depthBadge) {
-            this.depthBadge.innerHTML = `${ICONS.stairs}<span>FL ${state.dungeonsCleared + 1}</span>`;
+            const modTag = state.floorModifier?.shortName ? `: ${state.floorModifier.shortName}` : '';
+            this.depthBadge.innerHTML = `${ICONS.stairs}<span>FL ${state.dungeonsCleared + 1}${modTag}</span>`;
         }
         if (this.xpBadge) {
             const nextXp = state.player.nextLevelXp ?? 80;

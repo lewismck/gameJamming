@@ -18,6 +18,7 @@ import { runEnvironment } from '../core/rules/environment.js';
 import { runEnemy } from '../core/rules/enemyTurn.js';
 import { newRun, nextDungeon } from '../core/rules/progression.js';
 import { rollRelicChoices, grantRelic } from '../core/relics.js';
+import { rollDescentChoices } from '../core/modifiers.js';
 import { loadStats, recordRunResult } from './storage.js';
 
 export const CTRL_STATE = Object.freeze({
@@ -25,6 +26,7 @@ export const CTRL_STATE = Object.freeze({
     PLAYER_INPUT: 'playerInput',
     RESOLVING: 'resolving',
     LEVEL_CLEAR: 'levelClear',
+    PATH_CHOICE: 'pathChoice',
     RELIC_PICK: 'relicPick',
     GAME_OVER: 'gameOver',
 });
@@ -341,14 +343,32 @@ export class GameController {
 
         if (!(await this.timeline.wait(TIMINGS.levelFadeInMs))) return;
 
-        const evs = nextDungeon(this.state);
+        this.overlays.setLevelClearVisible(false);
+        const choices = rollDescentChoices(this.state.rng, this.state);
+        if (choices.length >= 2) {
+            this.ctrlState = CTRL_STATE.PATH_CHOICE;
+            this.overlays.showPathFork(this.state.dungeonsCleared + 2, choices, (id) =>
+                this._descendWithModifier(id),
+            );
+            return;
+        }
+        await this._descendWithModifier(null);
+    }
+
+    async _descendWithModifier(modifierId = null) {
+        if (this.ctrlState === CTRL_STATE.RESOLVING || this.ctrlState === CTRL_STATE.PLAYER_INPUT) {
+            return;
+        }
+        this.ctrlState = CTRL_STATE.RESOLVING;
+        this.overlays.hidePathFork();
+
+        const evs = nextDungeon(this.state, modifierId);
         for (const e of evs) {
             if (e.type === EV.LOG) this.logView.append(e.text, e.icon);
         }
         this.renderer.syncFromState(this.state);
         this._refreshTargetsAndRender();
 
-        this.overlays.setLevelClearVisible(false);
         this.renderer.fx.transition?.fadeIn?.(TIMINGS.levelFadeOutMs);
         if (!(await this.timeline.wait(TIMINGS.levelFadeOutMs))) return;
 

@@ -5,6 +5,7 @@ import { createEnemy } from '../entities/enemies/registry.js';
 import { log } from '../events.js';
 import { TILE } from '../grid/tiles.js';
 import { generateDungeon } from '../grid/dungeonGenerator.js';
+import { getModifier } from '../modifiers.js';
 import { checkLevelUp } from '../relics.js';
 import { createRng, deriveSeed, randomSeed } from '../rng.js';
 
@@ -144,12 +145,19 @@ export function newRun({ seed = randomSeed(), balance = BALANCE, startDepth = 0,
     return state;
 }
 
-export function nextDungeon(state) {
+export function nextDungeon(state, modifierId = null) {
+    const modifier = modifierId ? getModifier(modifierId) : null;
+    state.floorModifier = modifier;
     state.player.xp += state.balance.progression.levelXp;
     state.dungeonsCleared += 1;
     state.player.fireballCharges += state.balance.progression.fireballOnDescend;
 
     const levelRng = createRng(deriveSeed(state.seed, state.dungeonsCleared));
-    populateDungeon(state, levelRng);
-    return [log('You descend deeper into the dungeon...', 'stairs'), ...checkLevelUp(state)];
+    populateDungeon(state, levelRng, modifier);
+
+    const modEvents = modifier?.onEnter ? modifier.onEnter(state) : [];
+    const header = modifier
+        ? `You enter the ${modifier.name}...`
+        : 'You descend deeper into the dungeon...';
+    return [log(header, modifier?.icon || 'stairs'), ...modEvents, ...checkLevelUp(state)];
 }

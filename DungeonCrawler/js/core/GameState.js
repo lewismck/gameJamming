@@ -21,6 +21,7 @@ export class GameState {
         this.phase = PHASE.PLAYER;
         this.turnNumber = 0;
         this.pendingRelicPicks = 0;
+        this.floorModifier = null;
         this.nextEnemyId = 1;
         this.over = false;
     }
