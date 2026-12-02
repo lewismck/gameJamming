@@ -7,6 +7,7 @@ export class Overlays {
         this.menuBestStats = doc.getElementById('menu-best-stats');
         this.gameLog = doc.getElementById('game-log-overlay');
         this.levelClear = doc.getElementById('level-complete-overlay');
+        this.levelClearTitle = doc.getElementById('level-complete-title');
         this.levelClearRewards = doc.getElementById('level-clear-rewards');
         this.relicPick = doc.getElementById('relic-pick-overlay');
         this.relicChoices = doc.getElementById('relic-choices');
@@ -17,6 +18,11 @@ export class Overlays {
         this.gameOverBanner = doc.getElementById('game-over-banner');
         this.gameOverStats = doc.getElementById('game-over-stats');
         this.gameOverSeed = doc.getElementById('game-over-seed');
+        this.victory = doc.getElementById('victory-overlay');
+        this.victoryCrown = doc.getElementById('victory-crown');
+        this.victoryBanner = doc.getElementById('victory-banner');
+        this.victoryStats = doc.getElementById('victory-stats');
+        this.victorySeed = doc.getElementById('victory-seed');
 
         this.startBtn = doc.getElementById('start-game-btn');
         this.closeLogBtn = doc.getElementById('close-log-btn');
@@ -24,6 +30,9 @@ export class Overlays {
         this.retrySeedBtn = doc.getElementById('retry-seed-btn');
         this.descendAgainBtn = doc.getElementById('descend-again-btn');
         this.viewGoLogBtn = doc.getElementById('view-go-log-btn');
+        this.endlessBtn = doc.getElementById('endless-btn');
+        this.victoryNewRunBtn = doc.getElementById('victory-new-run-btn');
+        this.victoryMenuBtn = doc.getElementById('victory-menu-btn');
     }
 
     bind(handlers) {
@@ -33,6 +42,9 @@ export class Overlays {
         this.retrySeedBtn?.addEventListener('click', handlers.onRetrySeed);
         this.descendAgainBtn?.addEventListener('click', handlers.onDescendAgain);
         this.viewGoLogBtn?.addEventListener('click', handlers.onOpenLog);
+        this.endlessBtn?.addEventListener('click', handlers.onEndless);
+        this.victoryNewRunBtn?.addEventListener('click', handlers.onVictoryNewRun);
+        this.victoryMenuBtn?.addEventListener('click', handlers.onVictoryMenu);
     }
 
     updateMenuStats(stats) {
@@ -65,6 +77,9 @@ export class Overlays {
     }
 
     setLevelClearVisible(show, rewards = null) {
+        if (show && this.levelClearTitle) {
+            this.levelClearTitle.textContent = rewards?.title || 'Dungeon Cleared';
+        }
         if (show && this.levelClearRewards) {
             const xpAward = rewards?.xpAward ?? 100;
             const fbAward = rewards?.fireballAward ?? 1;
@@ -134,20 +149,22 @@ export class Overlays {
         this.pathFork?.classList.remove('active');
     }
 
-    showGameOver({
+    _populateEndStats({
+        bannerEl,
+        statsEl,
+        seedEl,
+        floor,
         xp,
-        dungeonsCleared,
-        floor = dungeonsCleared + 1,
-        kills = 0,
-        seed = null,
-        isNewBestXp = false,
-        isNewBestFloor = false,
+        kills,
+        seed,
+        isNewBestXp,
+        isNewBestFloor,
     }) {
-        if (this.gameOverBanner) {
-            this.gameOverBanner.classList.toggle('hidden', !(isNewBestXp || isNewBestFloor));
+        if (bannerEl) {
+            bannerEl.classList.toggle('hidden', !(isNewBestXp || isNewBestFloor));
         }
-        if (this.gameOverStats) {
-            this.gameOverStats.innerHTML = `
+        if (statsEl) {
+            statsEl.innerHTML = `
                 <div class="stat-tile">
                     <span class="k">FLOOR</span>
                     <span class="v">${floor}</span>
@@ -162,17 +179,69 @@ export class Overlays {
                 </div>
             `;
         }
-        if (this.gameOverSeed) {
-            this.gameOverSeed.classList.toggle('hidden', seed === null || seed === undefined);
+        if (seedEl) {
+            seedEl.classList.toggle('hidden', seed === null || seed === undefined);
             if (seed !== null && seed !== undefined) {
-                this.gameOverSeed.innerHTML = `${ICONS.seed}<span>SEED ${seed}</span>`;
+                seedEl.innerHTML = `${ICONS.seed}<span>SEED ${seed}</span>`;
             }
         }
+    }
+
+    showGameOver({
+        xp,
+        dungeonsCleared,
+        floor = dungeonsCleared + 1,
+        kills = 0,
+        seed = null,
+        isNewBestXp = false,
+        isNewBestFloor = false,
+    }) {
+        this._populateEndStats({
+            bannerEl: this.gameOverBanner,
+            statsEl: this.gameOverStats,
+            seedEl: this.gameOverSeed,
+            floor,
+            xp,
+            kills,
+            seed,
+            isNewBestXp,
+            isNewBestFloor,
+        });
         this.gameOver?.classList.add('active');
     }
 
     hideGameOver() {
         this.gameOver?.classList.remove('active');
+    }
+
+    showVictory({
+        xp,
+        dungeonsCleared,
+        floor = dungeonsCleared + 1,
+        kills = 0,
+        seed = null,
+        isNewBestXp = false,
+        isNewBestFloor = false,
+    }) {
+        if (this.victoryCrown) {
+            this.victoryCrown.innerHTML = ICONS.crown;
+        }
+        this._populateEndStats({
+            bannerEl: this.victoryBanner,
+            statsEl: this.victoryStats,
+            seedEl: this.victorySeed,
+            floor,
+            xp,
+            kills,
+            seed,
+            isNewBestXp,
+            isNewBestFloor,
+        });
+        this.victory?.classList.add('active');
+    }
+
+    hideVictory() {
+        this.victory?.classList.remove('active');
     }
 
     hideAll() {
@@ -182,5 +251,6 @@ export class Overlays {
         this.hideRelicChoices();
         this.hidePathFork();
         this.hideGameOver();
+        this.hideVictory();
     }
 }

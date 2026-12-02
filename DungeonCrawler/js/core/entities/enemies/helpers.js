@@ -1,5 +1,29 @@
 import { findPath } from '../../grid/pathfinding.js';
 
+export function buildEnemyRecord(id, type, x, y, balance) {
+    const stats = balance.enemies[type];
+    if (!stats) {
+        throw new Error(`Unknown enemy type: ${type}`);
+    }
+    return {
+        id,
+        type,
+        name: stats.name,
+        x,
+        y,
+        hp: stats.hp,
+        maxHp: stats.hp,
+        move: stats.move,
+        xp: stats.xp,
+        beamDamage: stats.beamDamage ?? 0,
+        meleeDamage: stats.meleeDamage ?? 0,
+        aim: null,
+        isBoss: !!stats.isBoss,
+        bossPhase: 0,
+        bossTelegraph: null,
+    };
+}
+
 /**
  * Shared 8-way chase helper for enemies: follows shortest walkable path up to
  * maxSteps, stopping before the player or any other living enemy.

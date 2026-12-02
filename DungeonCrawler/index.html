@@ -80,7 +80,7 @@
 
     <div id="level-complete-overlay" class="overlay">
         <div class="menu-box px-box">
-            <h2>Dungeon Cleared</h2>
+            <h2 id="level-complete-title">Dungeon Cleared</h2>
             <div id="level-clear-rewards" class="stats-grid"></div>
         </div>
     </div>
@@ -113,6 +113,22 @@
                 <button type="button" id="descend-again-btn" class="px-btn primary-go">Descend Again?</button>
                 <button type="button" id="view-go-log-btn" class="px-btn">View Log</button>
                 <button type="button" id="main-menu-btn" class="px-btn">Main Menu</button>
+            </div>
+        </div>
+    </div>
+
+    <div id="victory-overlay" class="overlay">
+        <div class="menu-box px-box">
+            <div id="victory-crown" class="victory-crown" aria-hidden="true"></div>
+            <h2>VICTORY!</h2>
+            <p id="victory-sub">You vanquished the Arch-Lich!</p>
+            <div id="victory-banner" class="new-best-pill hidden">NEW BEST!</div>
+            <div id="victory-stats" class="stats-grid"></div>
+            <div id="victory-seed" class="seed-pill"></div>
+            <div class="overlay-buttons">
+                <button type="button" id="endless-btn" class="px-btn primary-go">Descend into Endless</button>
+                <button type="button" id="victory-new-run-btn" class="px-btn">New Run</button>
+                <button type="button" id="victory-menu-btn" class="px-btn">Main Menu</button>
             </div>
         </div>
     </div>

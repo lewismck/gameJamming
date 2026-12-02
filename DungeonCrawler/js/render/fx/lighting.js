@@ -67,11 +67,11 @@ export class LightingLayer {
 
         if (enemies) {
             for (const e of enemies.values()) {
-                if (e.type === 'spellcaster') {
+                if (e.type === 'spellcaster' || e.type === 'archLich') {
                     lights.push({
                         px: FRAME_PX + e.x * TILE_PX + 8,
                         py: FRAME_PX + e.y * TILE_PX + 6,
-                        r: 16,
+                        r: e.type === 'archLich' ? 26 : 16,
                     });
                 }
             }

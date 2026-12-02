@@ -25,6 +25,8 @@ export function killMessage(state, source, victimName) {
             return `Fire pit killed ${victimName}`;
         case 'spellcaster':
             return `Spellcaster's beam killed ${victimName}`;
+        case 'archLich':
+            return `Arch-Lich's beam killed ${victimName}`;
         default: {
             const n = sourceName(state, source);
             return n ? `${n} killed ${victimName}` : `${victimName} died`;
@@ -94,6 +96,13 @@ export function applyDamage(state, target, amount, source) {
             state.player.fireballCharges += 1;
             events.push(log('Cinder Siphon ignited +1 Fireball!', 'cinder'));
             events.push(ev(EV.NOTICE, { x: state.player.x, y: state.player.y, text: '+1 FIRE' }));
+        }
+
+        if (enemy.isBoss) {
+            state.exitLocked = false;
+            state.bossesSlain += 1;
+            events.push(log('The iron bars shatter! The exit is open!', 'stairs'));
+            events.push(ev(EV.EXIT_UNLOCKED, { x: state.exit?.x ?? 4, y: state.exit?.y ?? 0 }));
         }
 
         events.push(...checkLevelUp(state));

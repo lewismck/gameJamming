@@ -29,6 +29,53 @@ export function generateDungeon(rng, balance, modifier = null) {
     return { ...layout, rerolls: maxRerolls, carved: true };
 }
 
+/**
+ * Generate the symmetrical Floor 5 Arch-Lich Sanctum boss arena.
+ * Features cover pillars, flanking Spike Walls, twin always-hot Fire Pits,
+ * and an emergency side chest.
+ */
+export function generateBossArena(rng, balance) {
+    const { cols, rows } = balance.grid;
+    const grid = new Grid(cols, rows);
+    const midX = Math.floor(cols / 2);
+    const start = { x: midX, y: rows - 1 };
+    const exit = { x: midX, y: 0 };
+
+    grid.set(start.x, start.y, TILE.START);
+    grid.set(exit.x, exit.y, TILE.EXIT);
+
+    // 4 cover pillars
+    for (const [wx, wy] of [
+        [2, 3],
+        [6, 3],
+        [2, 7],
+        [6, 7],
+    ]) {
+        grid.set(wx, wy, TILE.WALL);
+    }
+
+    // Flanking Spike Walls
+    grid.set(1, 5, TILE.SPIKE_WALL);
+    grid.set(7, 5, TILE.SPIKE_WALL);
+
+    // Twin always-hot Fire Pits for knockback combos
+    for (const [fx, fy] of [
+        [2, 5],
+        [6, 5],
+    ]) {
+        grid.set(fx, fy, TILE.FIRE_PIT);
+        grid.get(fx, fy).pulsing = false;
+    }
+
+    // Emergency chest on left or right wing
+    const cx = rng.chance(0.5) ? 0 : cols - 1;
+    const cy = Math.max(1, rows - 3);
+    grid.set(cx, cy, TILE.CHEST);
+    grid.get(cx, cy).chest = rng.pick(balance.gen.chestContents);
+
+    return { grid, start, exit, template: 'bossSanctum', rerolls: 0, carved: false };
+}
+
 export function isExitReachable({ grid, start, exit }) {
     return findPath(grid, start, exit) !== null;
 }

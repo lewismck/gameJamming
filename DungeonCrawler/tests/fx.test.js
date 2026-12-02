@@ -57,6 +57,7 @@ describe('debug flags & FX smoke tests', () => {
         const proj = new ProjectileSystem(particles);
         proj.spawnFireball({ x: 1, y: 1 }, { x: 4, y: 1 }, 300, 100);
         proj.spawnBeam({ x: 2, y: 2 }, { x: 2, y: 6 }, 300, 100);
+        proj.spawnBeam({ x: 4, y: 4 }, { x: 7, y: 7 }, 300, 100);
         proj.spawnMelee({ x: 3, y: 3 }, { x: 4, y: 4 }, 200, 100);
         proj.updateAndDraw(ctx, 200);
 
@@ -84,7 +85,8 @@ describe('debug flags & FX smoke tests', () => {
 
         const grid = new Grid(9, 11);
         grid.set(4, 0, TILE.EXIT);
-        drawExitFlourish(ctx, grid, 500);
+        drawExitFlourish(ctx, grid, 500, false);
+        drawExitFlourish(ctx, grid, 500, true);
 
         const enemies = new Map([
             [1, { id: 1, type: 'spellcaster', x: 4, y: 2, hp: 2, aim: { dx: 0, dy: 1 } }],

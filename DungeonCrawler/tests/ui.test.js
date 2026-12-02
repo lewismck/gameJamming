@@ -150,5 +150,14 @@ describe('UI & zero-emoji checks', () => {
         expect(doc.getElementById('game-over-stats').textContent).toContain('240');
         expect(doc.getElementById('game-over-banner').classList.contains('hidden')).toBe(false);
         expect(doc.getElementById('game-over-seed').textContent).toContain('4242');
+
+        const onEndless = vi.fn();
+        overlays.bind({ onEndless });
+        overlays.showVictory({ xp: 820, dungeonsCleared: 4, floor: 5, kills: 19, seed: 777, isNewBestFloor: true });
+        expect(doc.getElementById('victory-overlay').classList.contains('active')).toBe(true);
+        expect(doc.getElementById('victory-stats').textContent).toContain('820');
+        expect(doc.getElementById('victory-crown').querySelector('svg')).not.toBeNull();
+        doc.getElementById('endless-btn').click();
+        expect(onEndless).toHaveBeenCalled();
     });
 });

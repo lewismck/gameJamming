@@ -2,7 +2,7 @@ import { PALETTE } from './config/palette.js';
 import { drawPixelText } from './render/pixelFont.js';
 import { getSpriteFrame } from './render/spriteCache.js';
 import { PLAYER_IDLE, PLAYER_STEP } from './render/art/sprites/player.js';
-import { SLIME_SPRITE, SPELLCASTER_SPRITE, GREMLIN_SPRITE } from './render/art/sprites/enemies.js';
+import { SLIME_SPRITE, SPELLCASTER_SPRITE, GREMLIN_SPRITE, ARCH_LICH_SPRITE } from './render/art/sprites/enemies.js';
 import {
     FLOOR_VARIANTS,
     WALL_TOP,
@@ -48,6 +48,7 @@ const GALLERY_ITEMS = [
     ['slime', SLIME_SPRITE],
     ['spellcaster', SPELLCASTER_SPRITE],
     ['gremlin', GREMLIN_SPRITE],
+    ['archLich', ARCH_LICH_SPRITE],
     ['floor', FLOOR_VARIANTS],
     ['wallTop', WALL_TOP],
     ['wallFace', WALL_FACE],

@@ -125,8 +125,13 @@ export function applyMove(state, path) {
         }
 
         if (tile && tile.type === TILE.EXIT) {
-            events.push(ev(EV.EXIT_REACHED, { x: step.x, y: step.y }));
-            return events;
+            if (state.exitLocked) {
+                events.push(ev(EV.NOTICE, { x: step.x, y: step.y, text: 'SEALED!' }));
+                events.push(log('The exit is sealed by the Arch-Lich!', 'warning'));
+            } else {
+                events.push(ev(EV.EXIT_REACHED, { x: step.x, y: step.y }));
+                return events;
+            }
         }
     }
 

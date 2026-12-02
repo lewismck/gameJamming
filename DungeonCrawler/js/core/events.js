@@ -24,6 +24,9 @@ export const EV = Object.freeze({
     TILE_CHANGED: 'TILE_CHANGED', // { x, y, type }
     NOTICE: 'NOTICE', // { x, y, text }  (floating info, e.g. "No charges")
     EXIT_REACHED: 'EXIT_REACHED', // { x, y }
+    EXIT_UNLOCKED: 'EXIT_UNLOCKED', // { x, y }
+    ENEMY_SPAWNED: 'ENEMY_SPAWNED', // { enemy }
+    VICTORY: 'VICTORY', // { floor, xp, kills }
     PLAYER_DIED: 'PLAYER_DIED', // { xp, dungeonsCleared }
 });
 

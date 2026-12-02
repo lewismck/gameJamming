@@ -22,6 +22,9 @@ export class GameState {
         this.turnNumber = 0;
         this.pendingRelicPicks = 0;
         this.floorModifier = null;
+        this.exitLocked = false;
+        this.endlessMode = false;
+        this.bossesSlain = 0;
         this.nextEnemyId = 1;
         this.over = false;
     }

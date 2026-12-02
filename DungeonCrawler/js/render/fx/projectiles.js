@@ -38,7 +38,7 @@ export class ProjectileSystem {
     }
 
     updateAndDraw(ctx, now = performance.now()) {
-        // 1. Beams (arcane cardinal ray)
+        // 1. Beams (cardinal & diagonal arcane rays)
         const activeBeams = [];
         for (const b of this.beams) {
             const age = now - b.start;
@@ -49,17 +49,23 @@ export class ProjectileSystem {
             const y2 = FRAME_PX + b.to.y * TILE_PX + 8;
 
             const flicker = Math.floor(now / 45) % 2 === 0;
-            const minX = Math.min(x1, x2);
-            const minY = Math.min(y1, y2);
-            const isHoriz = b.from.y === b.to.y;
+            const dx = x2 - x1;
+            const dy = y2 - y1;
+            const steps = Math.max(Math.abs(dx), Math.abs(dy), 1);
 
             ctx.fillStyle = PALETTE.arcane;
-            if (isHoriz) ctx.fillRect(minX, y1 - 2, Math.abs(x2 - x1), 5);
-            else ctx.fillRect(x1 - 2, minY, 5, Math.abs(y2 - y1));
+            for (let i = 0; i <= steps; i++) {
+                const px = Math.round(x1 + (dx * i) / steps);
+                const py = Math.round(y1 + (dy * i) / steps);
+                ctx.fillRect(px - 2, py - 2, 4, 4);
+            }
 
             ctx.fillStyle = flicker ? PALETTE.white : PALETTE.gold;
-            if (isHoriz) ctx.fillRect(minX, y1 - 1, Math.abs(x2 - x1), 2);
-            else ctx.fillRect(x1 - 1, minY, 2, Math.abs(y2 - y1));
+            for (let i = 0; i <= steps; i++) {
+                const px = Math.round(x1 + (dx * i) / steps);
+                const py = Math.round(y1 + (dy * i) / steps);
+                ctx.fillRect(px - 1, py - 1, 2, 2);
+            }
 
             // Impact flash at target
             ctx.fillStyle = PALETTE.gold;

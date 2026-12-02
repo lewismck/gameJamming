@@ -31,6 +31,7 @@ export class CanvasRenderer {
         this.grid = null;
         this.seed = 0;
         this.turnNumber = 0;
+        this.exitLocked = false;
         this.floorDirty = true;
 
         this.visualPlayer = { x: 0, y: 0, moving: false, hitFlashUntil: 0, tween: null };
@@ -116,6 +117,7 @@ export class CanvasRenderer {
         this.grid = state.grid;
         this.seed = state.seed ^ state.dungeonsCleared;
         this.turnNumber = state.turnNumber ?? 0;
+        this.exitLocked = !!state.exitLocked;
         this.floorDirty = true;
 
         this.visualPlayer = {
@@ -163,7 +165,9 @@ export class CanvasRenderer {
             const ve = this.visualEnemies.get(e.id);
             if (!ve) continue;
             ve.aim = e.aim ? { ...e.aim } : null;
-            ve.bossTelegraph = e.bossTelegraph ? { ...e.bossTelegraph } : null;
+            ve.bossTelegraph = e.bossTelegraph
+                ? { ...e.bossTelegraph, rays: e.bossTelegraph.rays.map((r) => [...r]) }
+                : null;
         }
     }
 
@@ -241,6 +245,33 @@ export class CanvasRenderer {
 
     removeVisualEnemy(id) {
         this.visualEnemies.delete(id);
+    }
+
+    setExitLocked(locked) {
+        this.exitLocked = !!locked;
+    }
+
+    addVisualEnemy(e) {
+        if (!e || e.hp <= 0) return;
+        this.visualEnemies.set(e.id, {
+            id: e.id,
+            type: e.type,
+            name: e.name,
+            x: e.x,
+            y: e.y,
+            hp: e.hp,
+            maxHp: e.maxHp,
+            isBoss: !!e.isBoss,
+            aim: e.aim ? { ...e.aim } : null,
+            bossTelegraph: e.bossTelegraph ? { ...e.bossTelegraph } : null,
+            hitFlashUntil: 0,
+            tween: null,
+        });
+    }
+
+    updateVisualEnemyHp(id, hp) {
+        const ve = this.visualEnemies.get(id);
+        if (ve) ve.hp = hp;
     }
 
     triggerShake(mag = 2, durationMs = 180) {
@@ -329,8 +360,9 @@ export class CanvasRenderer {
             });
         }
 
-        // 7. Exit objective beacon (lintel arrow, warm halo & sparkle motes above darkness)
-        drawExitFlourish(g, this.grid, now);
+        // 7. Exit objective beacon & Boss HP bar above darkness
+        drawExitFlourish(g, this.grid, now, this.exitLocked);
+        this._drawBossBar(g);
 
         // 8. Floating text (above lighting so damage & XP pop crisply)
         this.fx.floatingText?.updateAndDraw(g, now);
@@ -344,6 +376,35 @@ export class CanvasRenderer {
         this.fx.transition?.updateAndDraw(g, now);
 
         this._upscale(now);
+    }
+
+    _drawBossBar(g) {
+        let boss = null;
+        for (const ve of this.visualEnemies.values()) {
+            if (ve.isBoss && ve.hp > 0) {
+                boss = ve;
+                break;
+            }
+        }
+        if (!boss) return;
+
+        const y = LOGICAL_H - 7;
+        const barX = 48;
+        const barW = LOGICAL_W - barX - 8;
+        g.fillStyle = PALETTE.ink;
+        g.fillRect(6, y - 1, LOGICAL_W - 12, 7);
+        drawPixelText(g, 'ARCH-LICH', 8, y, {
+            color: PALETTE.gold,
+            shadow: null,
+            align: 'left',
+        });
+        g.fillStyle = PALETTE.shadow;
+        g.fillRect(barX, y, barW, 5);
+        const fillW = Math.max(0, Math.round((boss.hp / Math.max(1, boss.maxHp)) * (barW - 2)));
+        g.fillStyle = PALETTE.blood;
+        g.fillRect(barX + 1, y + 1, fillW, 3);
+        g.fillStyle = PALETTE.ember;
+        g.fillRect(barX + 1, y + 1, fillW, 1);
     }
 
     _drawDebugGrid(g) {

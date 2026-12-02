@@ -56,6 +56,12 @@ export const BALANCE = {
         slime: { name: 'Slime', hp: 3, move: 2, xp: 10 },
         spellcaster: { name: 'Spellcaster', hp: 2, move: 2, xp: 15, beamDamage: 2 },
         gremlin: { name: 'Gremlin', hp: 2, move: 3, xp: 15, meleeDamage: 1 },
+        archLich: { name: 'Arch-Lich', hp: 10, move: 2, xp: 150, beamDamage: 2, isBoss: true },
+    },
+
+    boss: {
+        floorInterval: 5,
+        hpPerLoop: 3,
     },
 
     spawn: {

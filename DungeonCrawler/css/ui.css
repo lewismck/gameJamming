@@ -489,6 +489,25 @@ button {
     color: var(--ember);
 }
 
+#victory-overlay h2 {
+    color: var(--gold);
+}
+
+.victory-crown {
+    width: 44px;
+    height: 44px;
+    display: inline-flex;
+    align-items: center;
+    justify-content: center;
+    background: var(--ink);
+    border: 2px solid var(--gold);
+}
+
+.victory-crown svg {
+    width: 28px;
+    height: 28px;
+}
+
 #level-complete-overlay {
     background-color: rgba(20, 12, 28, 0.72);
     z-index: 90;

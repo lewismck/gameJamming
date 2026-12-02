@@ -148,8 +148,9 @@ const EXIT_MOTES = [
 /**
  * Draw objective readability flourishes above the lighting layer:
  * soft warm doorway halo, bouncing golden lintel chevron, and rising sparkle motes.
+ * When exitLocked is true (Boss Sanctum), draws iron prison bars and an arcane seal instead.
  */
-export function drawExitFlourish(ctx, grid, timeMs = 0) {
+export function drawExitFlourish(ctx, grid, timeMs = 0, exitLocked = false) {
     if (!ctx || !grid) return;
 
     const exits = grid.tilesOfType(TILE.EXIT);
@@ -159,6 +160,21 @@ export function drawExitFlourish(ctx, grid, timeMs = 0) {
     for (const tile of exits) {
         const px = FRAME_PX + tile.x * TILE_PX;
         const py = FRAME_PX + tile.y * TILE_PX;
+
+        if (exitLocked) {
+            // Iron gate bars across sealed boss exit
+            for (const bx of [px + 4, px + 7, px + 11]) {
+                ctx.fillStyle = PALETTE.ink;
+                ctx.fillRect(bx - 1, py + 2, 3, 12);
+                ctx.fillStyle = PALETTE.steelDark;
+                ctx.fillRect(bx, py + 2, 1, 12);
+            }
+            ctx.fillStyle = PALETTE.ink;
+            ctx.fillRect(px + 2, py + 7, TILE_PX - 4, 3);
+            ctx.fillStyle = bob === 0 ? PALETTE.arcane : PALETTE.gold;
+            ctx.fillRect(px + 6, py + 7, 4, 2);
+            continue;
+        }
 
         // 1. Warm golden doorway halo
         ctx.fillStyle = `rgba(244, 180, 27, ${haloAlpha.toFixed(3)})`;

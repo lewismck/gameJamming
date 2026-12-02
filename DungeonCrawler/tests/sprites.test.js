@@ -6,6 +6,7 @@ import {
     SLIME_SPRITE,
     SPELLCASTER_SPRITE,
     GREMLIN_SPRITE,
+    ARCH_LICH_SPRITE,
 } from '../js/render/art/sprites/enemies.js';
 import {
     FLOOR_VARIANTS,
@@ -38,6 +39,7 @@ const ALL_SPRITES = {
     SLIME_SPRITE,
     SPELLCASTER_SPRITE,
     GREMLIN_SPRITE,
+    ARCH_LICH_SPRITE,
     FLOOR_VARIANTS,
     WALL_TOP,
     WALL_FACE,

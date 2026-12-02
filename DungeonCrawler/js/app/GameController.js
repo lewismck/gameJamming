@@ -16,7 +16,7 @@ import {
 } from '../core/rules/combat.js';
 import { runEnvironment } from '../core/rules/environment.js';
 import { runEnemy } from '../core/rules/enemyTurn.js';
-import { newRun, nextDungeon } from '../core/rules/progression.js';
+import { newRun, nextDungeon, isBossDepth } from '../core/rules/progression.js';
 import { rollRelicChoices, grantRelic } from '../core/relics.js';
 import { rollDescentChoices } from '../core/modifiers.js';
 import { loadStats, recordRunResult } from './storage.js';
@@ -28,6 +28,7 @@ export const CTRL_STATE = Object.freeze({
     LEVEL_CLEAR: 'levelClear',
     PATH_CHOICE: 'pathChoice',
     RELIC_PICK: 'relicPick',
+    VICTORY: 'victory',
     GAME_OVER: 'gameOver',
 });
 
@@ -334,16 +335,48 @@ export class GameController {
     }
 
     async _handleLevelClear() {
+        // Slaying the Floor 5 Arch-Lich opens Victory! (Once Endless begins, descend normally.)
+        if (isBossDepth(this.state.dungeonsCleared, BALANCE) && !this.state.endlessMode) {
+            this.ctrlState = CTRL_STATE.VICTORY;
+            this._refreshTargetsAndRender();
+            const floor = this.state.dungeonsCleared + 1;
+            const { isNewBestFloor, isNewBestXp } = recordRunResult({
+                floor,
+                xp: this.state.player.xp,
+                kills: this.state.player.killCount,
+                victory: true,
+            });
+            this.overlays.showVictory({
+                xp: this.state.player.xp,
+                dungeonsCleared: this.state.dungeonsCleared,
+                floor,
+                kills: this.state.player.killCount,
+                seed: this.state.seed,
+                isNewBestXp,
+                isNewBestFloor,
+            });
+            return;
+        }
+
+        const nextIsBoss = isBossDepth(this.state.dungeonsCleared + 1, BALANCE);
         this.ctrlState = CTRL_STATE.LEVEL_CLEAR;
         this.overlays.setLevelClearVisible(true, {
             xpAward: BALANCE.progression.levelXp,
             fireballAward: BALANCE.progression.fireballOnDescend,
+            title: nextIsBoss
+                ? `FLOOR ${this.state.dungeonsCleared + 2}: ARCH-LICH`
+                : 'Dungeon Cleared',
         });
         this.renderer.fx.transition?.fadeOut?.(TIMINGS.levelFadeInMs);
 
         if (!(await this.timeline.wait(TIMINGS.levelFadeInMs))) return;
 
         this.overlays.setLevelClearVisible(false);
+        if (nextIsBoss) {
+            await this._descendWithModifier(null);
+            return;
+        }
+
         const choices = rollDescentChoices(this.state.rng, this.state);
         if (choices.length >= 2) {
             this.ctrlState = CTRL_STATE.PATH_CHOICE;
@@ -353,6 +386,21 @@ export class GameController {
             return;
         }
         await this._descendWithModifier(null);
+    }
+
+    continueEndless() {
+        if (this.ctrlState !== CTRL_STATE.VICTORY) return;
+        this.state.endlessMode = true;
+        this.overlays.hideVictory();
+        const choices = rollDescentChoices(this.state.rng, this.state);
+        if (choices.length >= 2) {
+            this.ctrlState = CTRL_STATE.PATH_CHOICE;
+            this.overlays.showPathFork(this.state.dungeonsCleared + 2, choices, (id) =>
+                this._descendWithModifier(id),
+            );
+            return;
+        }
+        this._descendWithModifier(null);
     }
 
     async _descendWithModifier(modifierId = null) {
@@ -573,6 +621,10 @@ export class GameController {
             },
             [EV.DAMAGE]: (e) => {
                 this.renderer.flashEntity(e.targetId);
+                if (e.targetId !== 'player') {
+                    const ent = this.state.entityById(e.targetId);
+                    if (ent) this.renderer.updateVisualEnemyHp(e.targetId, ent.hp);
+                }
                 this.renderer.fx.particles?.burst(e.x, e.y, 'hit');
                 this.renderer.fx.floatingText?.spawnTile(e.x, e.y, `-${e.amount}`, PALETTE.ember);
                 if (e.targetId === 'player') {
@@ -581,6 +633,17 @@ export class GameController {
                     this.renderer.triggerShake(2, 180);
                 }
                 this._renderHudOnly();
+            },
+            [EV.ENEMY_SPAWNED]: (e) => {
+                this.renderer.addVisualEnemy(e.enemy);
+                this.renderer.fx.particles?.burst(e.enemy.x, e.enemy.y, 'hit');
+                this._renderHudOnly();
+            },
+            [EV.EXIT_UNLOCKED]: (e) => {
+                this.renderer.setExitLocked(false);
+                this.renderer.fx.particles?.burst(e.x, e.y, 'hit');
+                this.renderer.triggerShake(2, 220);
+                this.renderer.fx.floatingText?.spawnTile(e.x, e.y, 'UNLOCKED!', PALETTE.gold);
             },
             [EV.KILLED]: (e) => {
                 this.renderer.removeVisualEnemy(e.targetId);

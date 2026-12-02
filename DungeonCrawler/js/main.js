@@ -77,6 +77,9 @@ window.addEventListener('DOMContentLoaded', () => {
         onRetrySeed: () => controller.retrySameSeed(),
         onDescendAgain: () => controller.descendAgain(),
         onOpenLog: () => controller.toggleGameLog(true),
+        onEndless: () => controller.continueEndless(),
+        onVictoryNewRun: () => controller.descendAgain(),
+        onVictoryMenu: () => controller.returnToMainMenu(),
     });
 
     bindBoardPointer(boardCanvas, () => renderer.layout, {

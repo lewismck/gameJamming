@@ -4,10 +4,15 @@ import { Player } from '../entities/Player.js';
 import { createEnemy } from '../entities/enemies/registry.js';
 import { log } from '../events.js';
 import { TILE } from '../grid/tiles.js';
-import { generateDungeon } from '../grid/dungeonGenerator.js';
+import { generateDungeon, generateBossArena } from '../grid/dungeonGenerator.js';
 import { getModifier } from '../modifiers.js';
 import { checkLevelUp } from '../relics.js';
 import { createRng, deriveSeed, randomSeed } from '../rng.js';
+
+export function isBossDepth(dungeonsCleared, balance = BALANCE) {
+    const interval = balance.boss?.floorInterval ?? 5;
+    return (dungeonsCleared + 1) % interval === 0;
+}
 
 function manhattan(a, b) {
     return Math.abs(a.x - b.x) + Math.abs(a.y - b.y);
@@ -103,7 +108,10 @@ export function spawnEnemies(state, rng = state.rng, modifier = null) {
 }
 
 export function populateDungeon(state, levelRng, modifier = null) {
-    const layout = generateDungeon(levelRng, state.balance, modifier);
+    const bossFloor = isBossDepth(state.dungeonsCleared, state.balance);
+    const layout = bossFloor
+        ? generateBossArena(levelRng, state.balance)
+        : generateDungeon(levelRng, state.balance, modifier);
     state.grid = layout.grid;
     state.start = layout.start;
     state.exit = layout.exit;
@@ -117,7 +125,26 @@ export function populateDungeon(state, levelRng, modifier = null) {
     }
     state.phase = PHASE.PLAYER;
 
-    spawnEnemies(state, levelRng, modifier);
+    if (bossFloor) {
+        state.exitLocked = true;
+        state.floorModifier = {
+            id: 'boss',
+            name: 'Arch-Lich Sanctum',
+            shortName: 'BOSS',
+            xpMultiplier: 1,
+        };
+        const interval = state.balance.boss?.floorInterval ?? 5;
+        const loopIndex = Math.floor(state.dungeonsCleared / interval);
+        const bonusHp = loopIndex * (state.balance.boss?.hpPerLoop ?? 3);
+        const boss = createEnemy(state.nextEnemyId++, 'archLich', 4, 2, state.balance);
+        boss.hp += bonusHp;
+        boss.maxHp = boss.hp;
+        state.enemies = [boss];
+    } else {
+        state.exitLocked = false;
+        spawnEnemies(state, levelRng, modifier);
+    }
+
     return layout;
 }
 
@@ -146,7 +173,8 @@ export function newRun({ seed = randomSeed(), balance = BALANCE, startDepth = 0,
 }
 
 export function nextDungeon(state, modifierId = null) {
-    const modifier = modifierId ? getModifier(modifierId) : null;
+    const nextIsBoss = isBossDepth(state.dungeonsCleared + 1, state.balance);
+    const modifier = nextIsBoss || !modifierId ? null : getModifier(modifierId);
     state.floorModifier = modifier;
     state.player.xp += state.balance.progression.levelXp;
     state.dungeonsCleared += 1;
@@ -154,6 +182,10 @@ export function nextDungeon(state, modifierId = null) {
 
     const levelRng = createRng(deriveSeed(state.seed, state.dungeonsCleared));
     populateDungeon(state, levelRng, modifier);
+
+    if (nextIsBoss) {
+        return [log('You enter the Arch-Lich Sanctum! Defeat the boss to unlock the exit!', 'skull'), ...checkLevelUp(state)];
+    }
 
     const modEvents = modifier?.onEnter ? modifier.onEnter(state) : [];
     const header = modifier

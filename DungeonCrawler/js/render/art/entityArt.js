@@ -1,12 +1,13 @@
 import { FRAME_PX, TILE_PX } from '../layout.js';
 import { getSpriteFrame } from '../spriteCache.js';
 import { PLAYER_IDLE, PLAYER_STEP } from './sprites/player.js';
-import { SLIME_SPRITE, SPELLCASTER_SPRITE, GREMLIN_SPRITE } from './sprites/enemies.js';
+import { SLIME_SPRITE, SPELLCASTER_SPRITE, GREMLIN_SPRITE, ARCH_LICH_SPRITE } from './sprites/enemies.js';
 
 const ENEMY_SPRITES = {
     slime: { id: 'slime', def: SLIME_SPRITE },
     spellcaster: { id: 'spellcaster', def: SPELLCASTER_SPRITE },
     gremlin: { id: 'gremlin', def: GREMLIN_SPRITE },
+    archLich: { id: 'archLich', def: ARCH_LICH_SPRITE },
 };
 
 function drawShadow(ctx, px, py) {
