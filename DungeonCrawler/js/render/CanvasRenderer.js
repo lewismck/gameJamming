@@ -4,7 +4,7 @@ import { TIMINGS } from '../config/timings.js';
 import { computeBoardLayout, LOGICAL_W, LOGICAL_H, FRAME_PX, TILE_PX } from './layout.js';
 import { makeOffscreenCanvas } from './spriteCache.js';
 import { createTileTween, sampleTileTween } from './tween.js';
-import { bakeFloorLayer, drawAnimatedTiles } from './art/tileArt.js';
+import { bakeFloorLayer, drawAnimatedTiles, drawExitFlourish } from './art/tileArt.js';
 import { drawPlayerEntity, drawEnemyEntity } from './art/entityArt.js';
 import { drawHighlights } from './fx/highlights.js';
 import { drawPixelText } from './pixelFont.js';
@@ -309,7 +309,10 @@ export class CanvasRenderer {
             });
         }
 
-        // 7. Floating text (above lighting so damage & XP pop crisply)
+        // 7. Exit objective beacon (lintel arrow, warm halo & sparkle motes above darkness)
+        drawExitFlourish(g, this.grid, now);
+
+        // 8. Floating text (above lighting so damage & XP pop crisply)
         this.fx.floatingText?.updateAndDraw(g, now);
 
         // 8. Debug grid overlay

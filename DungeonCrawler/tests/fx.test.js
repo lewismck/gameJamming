@@ -6,6 +6,9 @@ import { ProjectileSystem } from '../js/render/fx/projectiles.js';
 import { HazardFxSystem } from '../js/render/fx/hazards.js';
 import { DiceOverlay } from '../js/render/fx/dice.js';
 import { TransitionEffect } from '../js/render/fx/transition.js';
+import { Grid } from '../js/core/grid/Grid.js';
+import { TILE } from '../js/core/grid/tiles.js';
+import { drawExitFlourish } from '../js/render/art/tileArt.js';
 
 function fakeCtx() {
     return {
@@ -77,5 +80,9 @@ describe('debug flags & FX smoke tests', () => {
         const tr = new TransitionEffect();
         tr.fadeOut(400, 100);
         tr.updateAndDraw(ctx, 250);
+
+        const grid = new Grid(9, 11);
+        grid.set(4, 0, TILE.EXIT);
+        drawExitFlourish(ctx, grid, 500);
     });
 });
