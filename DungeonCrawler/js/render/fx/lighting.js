@@ -57,7 +57,7 @@ export class LightingLayer {
                     lights.push({
                         px: FRAME_PX + x * TILE_PX + 8,
                         py: FRAME_PX + y * TILE_PX + 8,
-                        r: 24,
+                        r: 28 + flicker * 0.7,
                     });
                 }
             }

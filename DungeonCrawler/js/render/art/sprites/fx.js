@@ -151,54 +151,79 @@ export const FIREBALL_SPRITE = {
     ],
 };
 
-export const SPIKE_POKE = {
-    palette: {
-        k: 'ink',
-        t: 'steel',
-        l: 'stoneLight',
-        r: 'blood',
-    },
+// Directional steel spear pokes shooting outward from spike walls (U3).
+const SPIKE_POKE_PALETTE = {
+    k: 'ink',
+    s: 'steel',
+    l: 'steelDark',
+    w: 'white',
+    r: 'blood',
+};
+
+export const SPIKE_POKE_N = {
+    palette: SPIKE_POKE_PALETTE,
     frames: [
-        // Subtle tip
         [
             '................',
             '................',
             '................',
             '................',
             '................',
+            '................',
+            '................',
+            '................',
+            '................',
             '.......kk.......',
-            '......ktlk......',
-            '.....ktrltk.....',
-            '.....kttttk.....',
-            '......kkkk......',
-            '................',
-            '................',
-            '................',
-            '................',
-            '................',
-            '................',
+            '......kwsk......',
+            '......krsk......',
+            '.....kwsslk.....',
+            '.....kssslk.....',
+            '....kwsssslk....',
+            '....kkkkkkkk....',
         ],
-        // Extended
         [
             '................',
             '................',
+            '................',
             '.......kk.......',
-            '......krlk......',
-            '.....ktrltk.....',
-            '....kttllttk....',
-            '....kttttttk....',
-            '..kkkttttttkkk..',
-            '.krtkttttttkttk.',
-            '..kkkttttttkkk..',
-            '....kttttttk....',
-            '.....kttttk.....',
-            '......kkkk......',
-            '................',
-            '................',
+            '......kwsk......',
+            '......krsk......',
+            '.....kwsslk.....',
+            '.....krsslk.....',
+            '.....kssslk.....',
+            '....kwsssslk....',
+            '....kssssslk....',
+            '....kssssslk....',
+            '...kwsssssslk...',
+            '...kssssssslk...',
+            '...kkkkkkkkkk...',
             '................',
         ],
     ],
 };
+
+export const SPIKE_POKE_S = {
+    palette: SPIKE_POKE_PALETTE,
+    frames: SPIKE_POKE_N.frames.map((frame) => [...frame].reverse()),
+};
+
+export const SPIKE_POKE_W = {
+    palette: SPIKE_POKE_PALETTE,
+    frames: SPIKE_POKE_N.frames.map((frame) =>
+        Array.from({ length: 16 }, (_, y) =>
+            Array.from({ length: 16 }, (_, x) => frame[x][y]).join(''),
+        ),
+    ),
+};
+
+export const SPIKE_POKE_E = {
+    palette: SPIKE_POKE_PALETTE,
+    frames: SPIKE_POKE_W.frames.map((frame) =>
+        frame.map((row) => [...row].reverse().join('')),
+    ),
+};
+
+export const SPIKE_POKE = SPIKE_POKE_N;
 
 export const SKULL_SPRITE = {
     palette: {

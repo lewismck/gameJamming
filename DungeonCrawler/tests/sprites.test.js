@@ -22,6 +22,10 @@ import {
     D20_SPRITE,
     FIREBALL_SPRITE,
     SPIKE_POKE,
+    SPIKE_POKE_N,
+    SPIKE_POKE_S,
+    SPIKE_POKE_W,
+    SPIKE_POKE_E,
     SKULL_SPRITE,
 } from '../js/render/art/sprites/fx.js';
 
@@ -44,6 +48,10 @@ const ALL_SPRITES = {
     D20_SPRITE,
     FIREBALL_SPRITE,
     SPIKE_POKE,
+    SPIKE_POKE_N,
+    SPIKE_POKE_S,
+    SPIKE_POKE_W,
+    SPIKE_POKE_E,
     SKULL_SPRITE,
 };
 

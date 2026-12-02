@@ -17,6 +17,7 @@ export const PALETTE = {
     arcane: '#8b4fd8',
     bronze: '#b86f32',
     steel: '#c7cfdd',
+    steelDark: '#7b8aa6',
     blood: '#be2633',
     moveBlue: '#5b6ee1',
     skin: '#e3a679',

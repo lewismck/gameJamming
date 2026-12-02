@@ -43,7 +43,14 @@ describe('environment rules', () => {
         expect(state.player.hp).toBe(2);
         expect(diagEnemy.hp).toBe(3);
         expect(orthoEnemy.hp).toBe(2);
-        expect(events.some((e) => e.type === EV.SPIKES)).toBe(true);
+        const spikesEv = events.find((e) => e.type === EV.SPIKES);
+        expect(spikesEv).toBeDefined();
+        expect(spikesEv.tiles).toEqual([
+            { x: 2, y: 1, dx: 0, dy: -1 },
+            { x: 2, y: 3, dx: 0, dy: 1 },
+            { x: 1, y: 2, dx: -1, dy: 0 },
+            { x: 3, y: 2, dx: 1, dy: 0 },
+        ]);
     });
 
     it('fire pits kill player and enemies standing on them', () => {

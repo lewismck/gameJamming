@@ -1,3 +1,4 @@
+import { TILE } from '../core/grid/tiles.js';
 import { PALETTE } from '../config/palette.js';
 import { TIMINGS } from '../config/timings.js';
 import { computeBoardLayout, LOGICAL_W, LOGICAL_H, FRAME_PX, TILE_PX } from './layout.js';
@@ -33,6 +34,7 @@ export class CanvasRenderer {
         this.visualPlayer = { x: 0, y: 0, moving: false, hitFlashUntil: 0, tween: null };
         this.visualEnemies = new Map(); // id -> { id, type, name, x, y, hitFlashUntil, tween }
         this.visualSlime = new Map(); // "x,y" -> turns
+        this.visualChests = new Set(); // "x,y" for closed chests until EV.TILE_CHANGED plays
 
         this.highlights = {
             moveTargets: [],
@@ -136,9 +138,13 @@ export class CanvasRenderer {
         }
 
         this.visualSlime.clear();
+        this.visualChests.clear();
         state.grid.forEach((tile) => {
             if (tile.slimeTurns > 0) {
                 this.visualSlime.set(`${tile.x},${tile.y}`, tile.slimeTurns);
+            }
+            if (tile.type === TILE.CHEST) {
+                this.visualChests.add(`${tile.x},${tile.y}`);
             }
         });
     }
@@ -169,6 +175,10 @@ export class CanvasRenderer {
 
     markFloorDirty() {
         this.floorDirty = true;
+    }
+
+    clearVisualChest(x, y) {
+        this.visualChests.delete(`${x},${y}`);
     }
 
     tweenPlayerStep(from, to, durationMs = TIMINGS.stepMs) {
@@ -265,8 +275,8 @@ export class CanvasRenderer {
         // 1. Baked dungeon floor + walls
         g.drawImage(this.floorLayer, 0, 0);
 
-        // 2. Animated floor tiles (exit glow, fire coals, slime puddles)
-        drawAnimatedTiles(g, this.grid, this.visualSlime, now);
+        // 2. Animated floor tiles (spike traps, chests, exit glow, fire coals, slime puddles)
+        drawAnimatedTiles(g, this.grid, this.visualSlime, now, this.visualChests);
 
         // 3. Move / attack / selection highlights
         drawHighlights(g, this.highlights, now);

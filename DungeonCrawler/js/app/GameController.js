@@ -392,7 +392,8 @@ export class GameController {
                 if (e.replace) this.renderer.replaceAllSlimeTiles(e.tiles);
                 else this.renderer.setSlimeTiles(e.tiles);
             },
-            [EV.TILE_CHANGED]: () => {
+            [EV.TILE_CHANGED]: (e) => {
+                this.renderer.clearVisualChest(e.x, e.y);
                 this.renderer.markFloorDirty();
             },
             [EV.SWORD_SWING]: (e) => {

@@ -57,7 +57,16 @@ describe('debug flags & FX smoke tests', () => {
         proj.updateAndDraw(ctx, 200);
 
         const haz = new HazardFxSystem();
-        haz.triggerSpikes([{ x: 1, y: 2 }], 400, 100);
+        haz.triggerSpikes(
+            [
+                { x: 2, y: 1, dx: 0, dy: -1 },
+                { x: 2, y: 3, dx: 0, dy: 1 },
+                { x: 1, y: 2, dx: -1, dy: 0 },
+                { x: 3, y: 2, dx: 1, dy: 0 },
+            ],
+            400,
+            100,
+        );
         haz.triggerFire([{ x: 3, y: 3 }], 400, 100);
         haz.updateAndDraw(ctx, 200);
 

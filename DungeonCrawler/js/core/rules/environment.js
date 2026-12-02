@@ -31,9 +31,11 @@ export function runEnvironment(state) {
     const spikeHitCoords = [];
     for (const wall of spikeWalls) {
         for (const n of state.grid.neighbors(wall.x, wall.y, DIRS4)) {
+            const dx = n.x - wall.x;
+            const dy = n.y - wall.y;
             spikeHitCoords.push(n);
-            if (!spikeTiles.some((t) => t.x === n.x && t.y === n.y)) {
-                spikeTiles.push(n);
+            if (!spikeTiles.some((t) => t.x === n.x && t.y === n.y && t.dx === dx && t.dy === dy)) {
+                spikeTiles.push({ x: n.x, y: n.y, dx, dy });
             }
         }
     }

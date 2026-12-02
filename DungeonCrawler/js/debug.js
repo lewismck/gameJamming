@@ -15,7 +15,15 @@ import {
     FIRE_FLARE,
     SLIME_PUDDLE,
 } from './render/art/sprites/tiles.js';
-import { D20_SPRITE, FIREBALL_SPRITE, SPIKE_POKE, SKULL_SPRITE } from './render/art/sprites/fx.js';
+import {
+    D20_SPRITE,
+    FIREBALL_SPRITE,
+    SPIKE_POKE_N,
+    SPIKE_POKE_S,
+    SPIKE_POKE_W,
+    SPIKE_POKE_E,
+    SKULL_SPRITE,
+} from './render/art/sprites/fx.js';
 
 export function parseDebugFlags(search = typeof window !== 'undefined' ? window.location.search : '') {
     const params = new URLSearchParams(search);
@@ -51,7 +59,10 @@ const GALLERY_ITEMS = [
     ['slimePuddle', SLIME_PUDDLE],
     ['d20', D20_SPRITE],
     ['fireball', FIREBALL_SPRITE],
-    ['spikePoke', SPIKE_POKE],
+    ['spikePokeN', SPIKE_POKE_N],
+    ['spikePokeS', SPIKE_POKE_S],
+    ['spikePokeW', SPIKE_POKE_W],
+    ['spikePokeE', SPIKE_POKE_E],
     ['skull', SKULL_SPRITE],
 ];
 

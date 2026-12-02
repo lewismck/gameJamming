@@ -48,8 +48,9 @@ function drawDungeonFrame(ctx) {
 }
 
 /**
- * Bake static dungeon tiles (floor variants, autotiled walls, spike walls,
- * closed chests, start stairs, and chamber frame) into an offscreen layer.
+ * Bake static dungeon tiles (floor variants, autotiled walls, start stairs,
+ * and chamber frame) into an offscreen layer. Animated tiles & chests render
+ * dynamically on top of the baked stone floor.
  */
 export function bakeFloorLayer(ctx, grid, seed) {
     if (!ctx) return;
@@ -73,12 +74,6 @@ export function bakeFloorLayer(ctx, grid, seed) {
                     ? getSpriteFrame('wallFace', WALL_FACE, 0)
                     : getSpriteFrame('wallTop', WALL_TOP, 0);
                 ctx.drawImage(wallSprite.canvas, px, py);
-            } else if (tile.type === TILE.SPIKE_WALL) {
-                const sp = getSpriteFrame('spikeWall', SPIKE_WALL, 0);
-                ctx.drawImage(sp.canvas, px, py);
-            } else if (tile.type === TILE.CHEST) {
-                const sp = getSpriteFrame('chestClosed', CHEST_CLOSED, 0);
-                ctx.drawImage(sp.canvas, px, py);
             } else if (tile.type === TILE.START) {
                 const sp = getSpriteFrame('startStairs', START_STAIRS, 0);
                 ctx.drawImage(sp.canvas, px, py);
@@ -87,15 +82,23 @@ export function bakeFloorLayer(ctx, grid, seed) {
     }
 }
 
-/** Draw animated tiles (exit glow, smouldering fire pits, slime trails). */
-export function drawAnimatedTiles(ctx, grid, slimeMap, timeMs) {
+/** Draw animated tiles (spike traps, chests, exit stairwell, fire coals, slime puddles). */
+export function drawAnimatedTiles(ctx, grid, slimeMap, timeMs, chestSet = null) {
     for (let y = 0; y < grid.rows; y++) {
         for (let x = 0; x < grid.cols; x++) {
             const tile = grid.get(x, y);
             const px = FRAME_PX + x * TILE_PX;
             const py = FRAME_PX + y * TILE_PX;
 
-            if (tile.type === TILE.EXIT) {
+            if (tile.type === TILE.SPIKE_WALL) {
+                const frame = Math.floor((timeMs / 1000) * SPIKE_WALL.fps) + x + y;
+                const sp = getSpriteFrame('spikeWall', SPIKE_WALL, frame);
+                ctx.drawImage(sp.canvas, px, py);
+            } else if (chestSet ? chestSet.has(`${x},${y}`) : tile.type === TILE.CHEST) {
+                const frame = Math.floor((timeMs / 1000) * CHEST_CLOSED.fps);
+                const sp = getSpriteFrame('chestClosed', CHEST_CLOSED, frame);
+                ctx.drawImage(sp.canvas, px, py);
+            } else if (tile.type === TILE.EXIT) {
                 const frame = Math.floor((timeMs / 1000) * EXIT_STAIRS.fps);
                 const sp = getSpriteFrame('exitStairs', EXIT_STAIRS, frame);
                 ctx.drawImage(sp.canvas, px, py);
