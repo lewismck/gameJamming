@@ -294,6 +294,26 @@ canvas#board {
     white-space: nowrap;
 }
 
+.relic-shelf {
+    display: flex;
+    align-items: center;
+    flex-wrap: wrap;
+    gap: 4px;
+    padding: 4px 6px;
+    background: var(--ink);
+    border: 2px solid var(--stone-dark);
+}
+
+.relic-pip {
+    display: inline-flex;
+    align-items: center;
+    justify-content: center;
+    width: 20px;
+    height: 20px;
+    background: var(--shadow);
+    border: 1px solid var(--gold);
+}
+
 .deck-row {
     display: flex;
     gap: 6px;
@@ -481,6 +501,81 @@ button {
     flex-direction: column;
     gap: 14px;
     align-items: center;
+}
+
+.menu-box.wide-box {
+    width: min(440px, 94vw);
+}
+
+.choices-grid {
+    display: flex;
+    flex-direction: column;
+    gap: 8px;
+    width: 100%;
+}
+
+.relic-card {
+    width: 100%;
+    padding: 10px;
+    text-align: left;
+    justify-content: flex-start;
+    gap: 10px;
+    background: var(--ink);
+    border: 2px solid var(--stone-light);
+}
+
+.relic-card:hover:not(:disabled) {
+    border-color: var(--gold);
+    background: var(--stone-dark);
+}
+
+.relic-card-icon {
+    display: inline-flex;
+    align-items: center;
+    justify-content: center;
+    width: 26px;
+    height: 26px;
+    flex-shrink: 0;
+    background: var(--shadow);
+    border: 2px solid var(--gold);
+}
+
+.relic-card-body {
+    display: flex;
+    flex-direction: column;
+    gap: 4px;
+    min-width: 0;
+}
+
+.relic-card-name {
+    font-size: 0.6rem;
+    color: var(--gold);
+}
+
+.relic-card-desc {
+    font-size: 0.5rem;
+    line-height: 1.5;
+    color: var(--bone);
+}
+
+.new-best-pill {
+    padding: 4px 10px;
+    font-size: 0.58rem;
+    background: var(--gold);
+    color: var(--ink);
+    border: 2px solid #ffffff;
+    box-shadow: 0 2px 0 var(--ink);
+}
+
+.seed-pill {
+    display: inline-flex;
+    align-items: center;
+    gap: 5px;
+    font-size: 0.52rem;
+    color: var(--steel);
+    background: var(--ink);
+    border: 1px solid var(--stone);
+    padding: 4px 8px;
 }
 
 .menu-box p {

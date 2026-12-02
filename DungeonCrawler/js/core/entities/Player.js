@@ -13,6 +13,14 @@ export class Player {
         this.xp = xp;
         this.god = god;
         this.bashUsed = false;
+        this.relics = [];
+        this.level = 1;
+        this.nextLevelXp = 80;
+        this.killCount = 0;
+    }
+
+    hasRelic(id) {
+        return this.relics.includes(id);
     }
 
     get dead() {

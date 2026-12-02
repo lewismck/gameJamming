@@ -5,6 +5,7 @@ import { createEnemy } from '../entities/enemies/registry.js';
 import { log } from '../events.js';
 import { TILE } from '../grid/tiles.js';
 import { generateDungeon } from '../grid/dungeonGenerator.js';
+import { checkLevelUp } from '../relics.js';
 import { createRng, deriveSeed, randomSeed } from '../rng.js';
 
 function manhattan(a, b) {
@@ -110,6 +111,9 @@ export function populateDungeon(state, levelRng, modifier = null) {
     state.player.x = layout.start.x;
     state.player.y = layout.start.y;
     state.player.resetActions();
+    if (state.player.hasRelic('swiftGreaves')) {
+        state.player.actions += 1;
+    }
     state.phase = PHASE.PLAYER;
 
     spawnEnemies(state, levelRng, modifier);
@@ -147,5 +151,5 @@ export function nextDungeon(state) {
 
     const levelRng = createRng(deriveSeed(state.seed, state.dungeonsCleared));
     populateDungeon(state, levelRng);
-    return [log('You descend deeper into the dungeon...', 'stairs')];
+    return [log('You descend deeper into the dungeon...', 'stairs'), ...checkLevelUp(state)];
 }

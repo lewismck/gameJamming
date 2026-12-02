@@ -19,6 +19,8 @@ export const EV = Object.freeze({
     FIRE_FLARE: 'FIRE_FLARE', // { tiles }
     SLIME_TRAIL: 'SLIME_TRAIL', // { tiles }
     CHEST_OPENED: 'CHEST_OPENED', // { x, y, content, overflowXp }
+    LEVEL_UP: 'LEVEL_UP', // { level, x, y }
+    RELIC_GAINED: 'RELIC_GAINED', // { relic }
     TILE_CHANGED: 'TILE_CHANGED', // { x, y, type }
     NOTICE: 'NOTICE', // { x, y, text }  (floating info, e.g. "No charges")
     EXIT_REACHED: 'EXIT_REACHED', // { x, y }

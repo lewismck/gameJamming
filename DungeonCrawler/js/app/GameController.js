@@ -17,12 +17,15 @@ import {
 import { runEnvironment } from '../core/rules/environment.js';
 import { runEnemy } from '../core/rules/enemyTurn.js';
 import { newRun, nextDungeon } from '../core/rules/progression.js';
+import { rollRelicChoices, grantRelic } from '../core/relics.js';
+import { loadStats, recordRunResult } from './storage.js';
 
 export const CTRL_STATE = Object.freeze({
     MENU: 'menu',
     PLAYER_INPUT: 'playerInput',
     RESOLVING: 'resolving',
     LEVEL_CLEAR: 'levelClear',
+    RELIC_PICK: 'relicPick',
     GAME_OVER: 'gameOver',
 });
 
@@ -58,8 +61,8 @@ export class GameController {
         this.timeline.setHandlers(this._buildEventHandlers());
     }
 
-    _createRunState() {
-        const seed = this.runOptions.forcedSeed ?? randomSeed();
+    _createRunState(seedOverride = null) {
+        const seed = seedOverride ?? this.runOptions.forcedSeed ?? randomSeed();
         return newRun({
             seed,
             balance: BALANCE,
@@ -73,6 +76,7 @@ export class GameController {
         this.renderer.startLoop();
         this.portraitView?.startLoop?.();
         this._refreshTargetsAndRender();
+        this.overlays.updateMenuStats(loadStats());
         this.overlays.setMenuVisible(true);
     }
 
@@ -91,7 +95,11 @@ export class GameController {
         this._resetRun(false);
     }
 
-    _resetRun(showMenu) {
+    retrySameSeed() {
+        this._resetRun(false, this.state.seed);
+    }
+
+    _resetRun(showMenu, seedOverride = null) {
         this.timeline.cancel();
         this.tooltip.hide();
         this.overlays.hideAll();
@@ -99,7 +107,7 @@ export class GameController {
         this.weapon = 'sword';
         this.selectedMove = null;
         this.selectedAttackTarget = null;
-        this.state = this._createRunState();
+        this.state = this._createRunState(seedOverride);
         this.logView.reset();
         this.renderer.syncFromState(this.state);
         this.renderer.fx.transition?.fadeIn?.(250);
@@ -107,6 +115,7 @@ export class GameController {
         if (showMenu) {
             this.ctrlState = CTRL_STATE.MENU;
             this._refreshTargetsAndRender();
+            this.overlays.updateMenuStats(loadStats());
             this.overlays.setMenuVisible(true);
         } else {
             this.logView.append('You descend into the dungeon...', 'stairs');
@@ -349,10 +358,21 @@ export class GameController {
     _handleGameOver() {
         this.ctrlState = CTRL_STATE.GAME_OVER;
         this._refreshTargetsAndRender();
+        const floor = this.state.dungeonsCleared + 1;
+        const { isNewBestFloor, isNewBestXp } = recordRunResult({
+            floor,
+            xp: this.state.player.xp,
+            kills: this.state.player.killCount,
+            victory: false,
+        });
         this.overlays.showGameOver({
             xp: this.state.player.xp,
             dungeonsCleared: this.state.dungeonsCleared,
-            floor: this.state.dungeonsCleared + 1,
+            floor,
+            kills: this.state.player.killCount,
+            seed: this.state.seed,
+            isNewBestXp,
+            isNewBestFloor,
         });
     }
 
@@ -368,8 +388,40 @@ export class GameController {
     }
 
     _enterPlayerInput() {
+        if (!this.state.over && this.state.pendingRelicPicks > 0) {
+            const choices = rollRelicChoices(this.state.rng, this.state.player.relics, 3);
+            if (choices.length > 0) {
+                this.ctrlState = CTRL_STATE.RELIC_PICK;
+                this.validMoveTargets = [];
+                this.validAttackTargets = [];
+                this._syncHighlights();
+                this._renderHudOnly();
+                this.overlays.showRelicChoices(choices, (id) => this._pickRelic(id));
+                return;
+            }
+            this.state.pendingRelicPicks = 0;
+        }
         this.ctrlState = CTRL_STATE.PLAYER_INPUT;
         this._refreshTargetsAndRender();
+    }
+
+    _pickRelic(relicId) {
+        if (this.ctrlState !== CTRL_STATE.RELIC_PICK) return;
+        const evs = grantRelic(this.state, relicId);
+        for (const e of evs) {
+            if (e.type === EV.LOG) this.logView.append(e.text, e.icon);
+            else if (e.type === EV.RELIC_GAINED) {
+                this.renderer.fx.floatingText?.spawnTile(
+                    this.state.player.x,
+                    this.state.player.y,
+                    e.relic.name.toUpperCase(),
+                    PALETTE.gold,
+                );
+                this.portraitView?.triggerGrin();
+            }
+        }
+        this.overlays.hideRelicChoices();
+        this._enterPlayerInput();
     }
 
     _refreshTargetsAndRender() {
@@ -525,6 +577,11 @@ export class GameController {
                 } else {
                     this.renderer.fx.floatingText?.spawnTile(e.x, e.y, '+1 FIRE', PALETTE.fire);
                 }
+                this.portraitView?.triggerGrin();
+                this._renderHudOnly();
+            },
+            [EV.LEVEL_UP]: (e) => {
+                this.renderer.fx.floatingText?.spawnTile(e.x, e.y, `LV ${e.level}!`, PALETTE.gold);
                 this.portraitView?.triggerGrin();
                 this._renderHudOnly();
             },

@@ -119,7 +119,22 @@ describe('UI & zero-emoji checks', () => {
         expect(entries[0].textContent).toContain('You killed Gremlin');
 
         const overlays = new Overlays(doc);
-        overlays.showGameOver({ xp: 240, dungeonsCleared: 2 });
+        overlays.updateMenuStats({ bestFloor: 4, bestXp: 350, victories: 1, runsPlayed: 2 });
+        expect(doc.getElementById('menu-best-stats').classList.contains('hidden')).toBe(false);
+        expect(doc.getElementById('menu-best-stats').textContent).toContain('350');
+
+        const onPickRelic = vi.fn();
+        overlays.showRelicChoices(
+            [{ id: 'luckyDie', name: 'Lucky Die', desc: 'Roll twice', icon: 'die' }],
+            onPickRelic,
+        );
+        expect(doc.getElementById('relic-pick-overlay').classList.contains('active')).toBe(true);
+        doc.querySelector('#relic-choices .relic-card').click();
+        expect(onPickRelic).toHaveBeenCalledWith('luckyDie');
+
+        overlays.showGameOver({ xp: 240, dungeonsCleared: 2, kills: 7, seed: 4242, isNewBestXp: true });
         expect(doc.getElementById('game-over-stats').textContent).toContain('240');
+        expect(doc.getElementById('game-over-banner').classList.contains('hidden')).toBe(false);
+        expect(doc.getElementById('game-over-seed').textContent).toContain('4242');
     });
 });

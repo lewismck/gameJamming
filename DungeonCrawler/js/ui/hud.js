@@ -1,4 +1,5 @@
 import { PHASE } from '../core/GameState.js';
+import { getRelic } from '../core/relics.js';
 import { ICONS } from './icons.js';
 
 const PHASE_META = {
@@ -19,6 +20,7 @@ export class Hud {
         this.apDisplay = doc.getElementById('ap-display');
         this.movesDisplay = doc.getElementById('moves-left');
         this.portraitSlot = doc.getElementById('portrait-slot');
+        this.relicShelf = doc.getElementById('relic-shelf');
 
         this.moveBtn = doc.getElementById('move-btn');
         this.attackBtn = doc.getElementById('attack-btn');
@@ -61,7 +63,21 @@ export class Hud {
             this.depthBadge.innerHTML = `${ICONS.stairs}<span>FL ${state.dungeonsCleared + 1}</span>`;
         }
         if (this.xpBadge) {
-            this.xpBadge.innerHTML = `${ICONS.star}<span>XP ${state.player.xp}</span>`;
+            const nextXp = state.player.nextLevelXp ?? 80;
+            this.xpBadge.innerHTML = `${ICONS.star}<span>XP ${state.player.xp}/${nextXp}</span>`;
+        }
+        if (this.relicShelf) {
+            const owned = state.player.relics || [];
+            this.relicShelf.classList.toggle('hidden', owned.length === 0);
+            this.relicShelf.innerHTML = owned
+                .map((id) => {
+                    const relic = getRelic(id);
+                    if (!relic) return '';
+                    return `<span class="relic-pip" title="${relic.name}: ${relic.desc}">${
+                        ICONS[relic.icon] || ICONS.star
+                    }</span>`;
+                })
+                .join('');
         }
         if (this.turnDisplay) {
             const meta = PHASE_META[state.phase] || PHASE_META[PHASE.PLAYER];

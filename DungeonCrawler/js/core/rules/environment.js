@@ -86,9 +86,14 @@ export function runEnvironment(state) {
         }
     }
 
-    // 4. Player standing on slime trail
+    // 4. Player standing on slime trail (unless Slime-Proof Boots equipped)
     const playerTile = state.grid.get(state.player.x, state.player.y);
-    if (!state.player.dead && playerTile && playerTile.slimeTurns > 0) {
+    if (
+        !state.player.dead &&
+        !state.player.hasRelic('slimeBoots') &&
+        playerTile &&
+        playerTile.slimeTurns > 0
+    ) {
         events.push(...applyDamage(state, state.player, state.balance.hazards.slimeDamage, 'slime'));
     }
 

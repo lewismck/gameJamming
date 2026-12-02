@@ -10,7 +10,7 @@ export function isAdjacent8(a, b) {
 
 export function actGremlin(enemy, state) {
     if (isAdjacent8(enemy, state.player)) {
-        return [
+        const events = [
             log(`${enemy.name} attacks the player`),
             ev(EV.MELEE, {
                 from: { x: enemy.x, y: enemy.y },
@@ -19,6 +19,11 @@ export function actGremlin(enemy, state) {
             }),
             ...applyDamage(state, state.player, enemy.meleeDamage, enemy.type),
         ];
+        if (state.player.hasRelic('spikedBuckler') && enemy.hp > 0) {
+            events.push(ev(EV.NOTICE, { x: enemy.x, y: enemy.y, text: 'THORNS!' }));
+            events.push(...applyDamage(state, enemy, 1, 'thorns'));
+        }
+        return events;
     }
 
     const events = [log(`${enemy.name} is moving`)];

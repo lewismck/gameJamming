@@ -38,10 +38,11 @@ export function previewMove(state, to) {
     }
 
     let damage = 0;
+    const slimeImmune = state.player.hasRelic('slimeBoots');
     for (const step of path) {
         if (state.enemyAt(step.x, step.y)) {
             damage += state.balance.hazards.enemyCollisionDamage;
-        } else {
+        } else if (!slimeImmune) {
             const tile = state.grid.get(step.x, step.y);
             if (tile && tile.slimeTurns > 0) {
                 damage += state.balance.hazards.slimeDamage;
@@ -96,7 +97,7 @@ export function applyMove(state, path) {
                     'collision',
                 ),
             );
-        } else if (tile && tile.slimeTurns > 0) {
+        } else if (tile && tile.slimeTurns > 0 && !state.player.hasRelic('slimeBoots')) {
             events.push(
                 ...applyDamage(
                     state,

@@ -146,8 +146,15 @@ export function resolveSword(state, target, rng = state.rng) {
     if (!valid) return [];
 
     state.player.actions -= 1;
-    const { roll, damage } = rollD20(rng, state.balance.sword.d20Table);
-    const critThreshold = state.balance.sword.critMinRoll ?? 19;
+    let rolled = rollD20(rng, state.balance.sword.d20Table);
+    if (state.player.hasRelic('luckyDie')) {
+        const second = rollD20(rng, state.balance.sword.d20Table);
+        if (second.roll > rolled.roll) rolled = second;
+    }
+    const { roll, damage } = rolled;
+    const critThreshold = state.player.hasRelic('keenBlade')
+        ? 17
+        : (state.balance.sword.critMinRoll ?? 19);
     const crit = damage > 0 && roll >= critThreshold;
     const enemy = state.enemyAt(target.x, target.y);
 
@@ -161,6 +168,11 @@ export function resolveSword(state, target, rng = state.rng) {
 
     if (damage > 0 && enemy) {
         events.push(...applyDamage(state, enemy, damage, 'sword'));
+        if (state.player.hasRelic('heavyPommel') && enemy.hp > 0) {
+            const dx = Math.sign(target.x - state.player.x);
+            const dy = Math.sign(target.y - state.player.y);
+            events.push(...applyKnockback(state, enemy, dx, dy, 1, { bonusWallSlam: 1 }));
+        }
         if (crit) {
             state.player.actions += 1;
             events.push(ev(EV.CRIT, { roll, x: state.player.x, y: state.player.y }));
@@ -242,6 +254,15 @@ export function resolveFireball(state, target) {
         events.push(...applyDamage(state, enemy, state.balance.fireball.damage, 'fireball'));
     } else {
         events.push(log('You hurled a fireball into empty air', 'fire'));
+    }
+
+    if (state.player.hasRelic('blastRune')) {
+        for (const n of state.grid.neighbors(target.x, target.y, DIRS4)) {
+            const splash = state.enemyAt(n.x, n.y);
+            if (splash && splash !== enemy) {
+                events.push(...applyDamage(state, splash, 1, 'fireball'));
+            }
+        }
     }
 
     return events;

@@ -20,6 +20,7 @@ export class GameState {
         this.enemies = [];
         this.phase = PHASE.PLAYER;
         this.turnNumber = 0;
+        this.pendingRelicPicks = 0;
         this.nextEnemyId = 1;
         this.over = false;
     }

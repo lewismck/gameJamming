@@ -42,6 +42,8 @@
                 </div>
             </div>
 
+            <div id="relic-shelf" class="relic-shelf hidden" aria-label="Equipped relics"></div>
+
             <div id="action-buttons" class="deck-row">
                 <button type="button" id="move-btn" class="px-btn primary-move selected-slot" data-slot="move">Move</button>
                 <button type="button" id="attack-btn" class="px-btn primary-sword" data-slot="sword">Sword</button>
@@ -61,6 +63,7 @@
             <canvas id="menu-vignette" width="96" height="36" aria-hidden="true"></canvas>
             <h2>Dungeon Descender</h2>
             <p>A simple, turn based dungeon crawler.<br>Kill enemies, avoid traps, reach the exit.</p>
+            <div id="menu-best-stats" class="stats-grid hidden"></div>
             <button type="button" id="start-game-btn" class="px-btn primary-go">Start Game</button>
         </div>
     </div>
@@ -82,15 +85,26 @@
         </div>
     </div>
 
+    <div id="relic-pick-overlay" class="overlay">
+        <div class="menu-box px-box wide-box">
+            <h2>CHOOSE A RELIC</h2>
+            <p id="relic-pick-sub">Level up! Pick a boon for this run.</p>
+            <div id="relic-choices" class="choices-grid"></div>
+        </div>
+    </div>
+
     <div id="game-over-overlay" class="overlay">
         <div class="menu-box px-box">
             <canvas id="gameover-skull" width="16" height="16" aria-hidden="true"></canvas>
             <h2>GAME OVER</h2>
+            <div id="game-over-banner" class="new-best-pill hidden">NEW BEST!</div>
             <div id="game-over-stats" class="stats-grid"></div>
+            <div id="game-over-seed" class="seed-pill"></div>
             <div class="overlay-buttons">
+                <button type="button" id="retry-seed-btn" class="px-btn">Retry Seed</button>
+                <button type="button" id="descend-again-btn" class="px-btn primary-go">Descend Again?</button>
                 <button type="button" id="view-go-log-btn" class="px-btn">View Log</button>
                 <button type="button" id="main-menu-btn" class="px-btn">Main Menu</button>
-                <button type="button" id="descend-again-btn" class="px-btn primary-go">Descend Again?</button>
             </div>
         </div>
     </div>

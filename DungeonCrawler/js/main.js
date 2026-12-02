@@ -74,6 +74,7 @@ window.addEventListener('DOMContentLoaded', () => {
         onStart: () => controller.startGame(),
         onCloseLog: () => controller.toggleGameLog(false),
         onMainMenu: () => controller.returnToMainMenu(),
+        onRetrySeed: () => controller.retrySameSeed(),
         onDescendAgain: () => controller.descendAgain(),
         onOpenLog: () => controller.toggleGameLog(true),
     });

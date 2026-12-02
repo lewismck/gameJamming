@@ -1,7 +1,8 @@
 import { EV, ev, log } from '../events.js';
 import { PLAYER_ID } from '../entities/Player.js';
+import { checkLevelUp } from '../relics.js';
 
-// Damage sources: 'sword' | 'fireball' | 'spikes' | 'fire' | 'slime' | 'collision' | <enemy type>
+// Damage sources: 'sword' | 'fireball' | 'bash' | 'slam' | 'spikes' | 'fire' | 'slime' | 'collision' | 'thorns' | <enemy type>
 
 function sourceName(state, source) {
     return state.balance.enemies[source]?.name ?? null;
@@ -16,6 +17,8 @@ export function killMessage(state, source, victimName) {
             return `You killed ${victimName}`;
         case 'slam':
             return `You slammed ${victimName} into oblivion`;
+        case 'thorns':
+            return `Spiked Buckler killed ${victimName}`;
         case 'spikes':
             return `Spikes killed ${victimName}`;
         case 'fire':
@@ -69,10 +72,29 @@ export function applyDamage(state, target, amount, source) {
     if (enemy.hp <= 0) {
         state.enemies = state.enemies.filter((e) => e !== enemy);
         state.player.xp += enemy.xp;
+        state.player.killCount += 1;
         events.push(log(killMessage(state, source, enemy.name), 'skull'));
         events.push(
             ev(EV.KILLED, { targetId: enemy.id, name: enemy.name, by: source, x: enemy.x, y: enemy.y, xp: enemy.xp }),
         );
+
+        // Relic: Vampiric Edge restores +1 HP every 4 enemy kills
+        if (state.player.hasRelic('vampiricEdge') && state.player.killCount % 4 === 0 && !state.player.dead) {
+            const overflow = state.player.heal(1);
+            if (overflow === 0) {
+                events.push(log('Vampiric Edge restored 1 HP', 'fang'));
+                events.push(ev(EV.NOTICE, { x: state.player.x, y: state.player.y, text: '+1 HP' }));
+            }
+        }
+
+        // Relic: Cinder Siphon refunds +1 Fireball on fireball or fire-pit kills
+        if (state.player.hasRelic('cinderSiphon') && (source === 'fireball' || source === 'fire')) {
+            state.player.fireballCharges += 1;
+            events.push(log('Cinder Siphon ignited +1 Fireball!', 'cinder'));
+            events.push(ev(EV.NOTICE, { x: state.player.x, y: state.player.y, text: '+1 FIRE' }));
+        }
+
+        events.push(...checkLevelUp(state));
     }
     return events;
 }

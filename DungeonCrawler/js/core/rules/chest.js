@@ -1,5 +1,6 @@
 import { EV, ev, log } from '../events.js';
 import { TILE } from '../grid/tiles.js';
+import { checkLevelUp } from '../relics.js';
 
 /**
  * Open a chest on (x, y) if present. Turns the tile into floor and awards
@@ -22,6 +23,7 @@ export function openChest(state, x, y) {
             state.player.xp += overflowXp;
             events.push(log(`Chest held a potion, but HP is full (+${overflowXp} XP)`, 'heartFull'));
             events.push(ev(EV.CHEST_OPENED, { x, y, content, overflowXp }));
+            events.push(...checkLevelUp(state));
         } else {
             events.push(log('You opened a chest and found a health potion!', 'heartFull'));
             events.push(ev(EV.CHEST_OPENED, { x, y, content, overflowXp: 0 }));
