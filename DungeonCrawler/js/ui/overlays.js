@@ -1,8 +1,12 @@
+import { ICONS } from './icons.js';
+
 export class Overlays {
     constructor(doc = document) {
+        this.doc = doc;
         this.mainMenu = doc.getElementById('main-menu-overlay');
         this.gameLog = doc.getElementById('game-log-overlay');
         this.levelClear = doc.getElementById('level-complete-overlay');
+        this.levelClearRewards = doc.getElementById('level-clear-rewards');
         this.gameOver = doc.getElementById('game-over-overlay');
         this.gameOverStats = doc.getElementById('game-over-stats');
 
@@ -29,18 +33,40 @@ export class Overlays {
         this.gameLog?.classList.toggle('active', show);
     }
 
-    setLevelClearVisible(show) {
+    setLevelClearVisible(show, rewards = null) {
+        if (show && this.levelClearRewards) {
+            const xpAward = rewards?.xpAward ?? 100;
+            const fbAward = rewards?.fireballAward ?? 1;
+            this.levelClearRewards.innerHTML = `
+                <div class="stat-tile">
+                    <span class="k">XP BONUS</span>
+                    <span class="v">${ICONS.star} +${xpAward}</span>
+                </div>
+                <div class="stat-tile">
+                    <span class="k">SPELL</span>
+                    <span class="v">${ICONS.fire} +${fbAward}</span>
+                </div>
+            `;
+        }
         this.levelClear?.classList.toggle('active', show);
     }
 
-    showGameOver({ xp, dungeonsCleared }) {
+    showGameOver({ xp, dungeonsCleared, floor = dungeonsCleared + 1 }) {
         if (this.gameOverStats) {
-            this.gameOverStats.innerHTML = '';
-            const p1 = document.createElement('p');
-            p1.textContent = `Total XP: ${xp}`;
-            const p2 = document.createElement('p');
-            p2.textContent = `Dungeons Cleared: ${dungeonsCleared}`;
-            this.gameOverStats.append(p1, p2);
+            this.gameOverStats.innerHTML = `
+                <div class="stat-tile">
+                    <span class="k">FLOOR</span>
+                    <span class="v">${floor}</span>
+                </div>
+                <div class="stat-tile">
+                    <span class="k">TOTAL XP</span>
+                    <span class="v">${xp}</span>
+                </div>
+                <div class="stat-tile">
+                    <span class="k">CLEARED</span>
+                    <span class="v">${dungeonsCleared}</span>
+                </div>
+            `;
         }
         this.gameOver?.classList.add('active');
     }

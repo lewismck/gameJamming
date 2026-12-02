@@ -1,6 +1,6 @@
 // Game event catalogue. Rules return arrays of these; the Timeline animates them.
 export const EV = Object.freeze({
-    LOG: 'LOG', // { text }
+    LOG: 'LOG', // { text, icon }
     PHASE_CHANGED: 'PHASE_CHANGED', // { phase }
     PLAYER_MOVED: 'PLAYER_MOVED', // { from, to }
     ENEMY_MOVED: 'ENEMY_MOVED', // { id, path }
@@ -22,4 +22,4 @@ export const EV = Object.freeze({
 });
 
 export const ev = (type, payload = {}) => ({ type, ...payload });
-export const log = (text) => ev(EV.LOG, { text });
+export const log = (text, icon = null) => ev(EV.LOG, { text, icon });

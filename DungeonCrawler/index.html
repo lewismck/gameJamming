@@ -13,9 +13,10 @@
     <div id="game-container">
         <header>
             <h1>Dungeon Descender</h1>
-            <div class="hud-meta">
-                <span id="turn-display" aria-live="polite">Turn: Player</span>
-                <span id="depth-display">Depth: 1 · XP: 0</span>
+            <div class="hud-badges" id="hud-badges">
+                <span id="depth-badge" class="stat-pill depth">FL 1</span>
+                <span id="xp-badge" class="stat-pill">XP 0</span>
+                <span id="turn-display" class="phase-pill" data-phase="player" aria-live="polite">YOUR TURN</span>
             </div>
         </header>
 
@@ -24,56 +25,72 @@
             <div id="board-tooltip" class="hidden" role="status"></div>
         </div>
 
-        <div id="ui-controls">
-            <div id="health-display" class="health-container" aria-live="polite"></div>
-
-            <div id="action-tabs">
-                <button type="button" class="tab-btn active" data-mode="move">Move</button>
-                <button type="button" class="tab-btn" data-mode="attack">Attack</button>
+        <section id="ui-controls" class="px-box" aria-label="Player controls">
+            <div class="status-strip">
+                <div id="portrait-slot" class="portrait-slot" aria-hidden="true">
+                    <canvas id="portrait-canvas" width="16" height="16"></canvas>
+                </div>
+                <div class="vitals-col">
+                    <div class="vital-row">
+                        <div id="health-display" class="pips-row" aria-live="polite"></div>
+                        <span id="health-number" class="vital-num">HP 3/5</span>
+                    </div>
+                    <div class="vital-row">
+                        <div id="ap-display" class="pips-row" aria-live="polite"></div>
+                        <span id="moves-left" class="vital-num">AP 3/3</span>
+                    </div>
+                </div>
             </div>
 
-            <div id="moves-left">Moves: 3</div>
-
-            <div id="action-buttons">
-                <button type="button" id="move-btn" disabled>Move</button>
-                <button type="button" id="attack-btn" class="hidden" disabled>Sword</button>
-                <button type="button" id="fireball-btn" class="hidden" disabled>Fireball</button>
+            <div id="action-buttons" class="deck-row">
+                <button type="button" id="move-btn" class="px-btn primary-move selected-slot" data-slot="move">Move</button>
+                <button type="button" id="attack-btn" class="px-btn primary-sword" data-slot="sword">Sword</button>
+                <button type="button" id="fireball-btn" class="px-btn primary-fire" data-slot="fireball">Fire x1</button>
             </div>
 
-            <div id="bottom-controls">
-                <button type="button" id="game-log-btn">Log</button>
-                <button type="button" id="end-turn-btn">End Turn</button>
+            <div id="bottom-controls" class="deck-row">
+                <button type="button" id="game-log-btn" class="px-btn">Log</button>
+                <button type="button" id="end-turn-btn" class="px-btn primary-end">End Turn</button>
             </div>
-        </div>
+        </section>
     </div>
 
     <div id="main-menu-overlay" class="overlay active">
-        <div class="menu-box">
+        <div class="menu-box px-box">
+            <canvas id="menu-vignette" width="96" height="36" aria-hidden="true"></canvas>
             <h2>Dungeon Descender</h2>
             <p>A simple, turn based dungeon crawler.<br>Kill enemies, avoid traps, reach the exit.</p>
-            <button type="button" id="start-game-btn">Start Game</button>
+            <button type="button" id="start-game-btn" class="px-btn primary-go">Start Game</button>
         </div>
     </div>
 
     <div id="game-log-overlay" class="overlay">
-        <div id="game-log-container">
-            <button type="button" id="close-log-btn" aria-label="Close Log">&times;</button>
-            <h2>Game Log</h2>
+        <div id="game-log-container" class="px-box">
+            <div class="log-header">
+                <h2>Game Log</h2>
+                <button type="button" id="close-log-btn" class="px-btn" aria-label="Close Log">&times;</button>
+            </div>
             <div id="game-log-content"></div>
         </div>
     </div>
 
     <div id="level-complete-overlay" class="overlay">
-        <h2>Dungeon Cleared</h2>
+        <div class="menu-box px-box">
+            <h2>Dungeon Cleared</h2>
+            <div id="level-clear-rewards" class="stats-grid"></div>
+        </div>
     </div>
 
     <div id="game-over-overlay" class="overlay">
-        <h2>GAME OVER</h2>
-        <div id="game-over-stats"></div>
-        <div class="overlay-buttons">
-            <button type="button" id="view-go-log-btn">View Log</button>
-            <button type="button" id="main-menu-btn">Main Menu</button>
-            <button type="button" id="descend-again-btn">Descend Again?</button>
+        <div class="menu-box px-box">
+            <canvas id="gameover-skull" width="16" height="16" aria-hidden="true"></canvas>
+            <h2>GAME OVER</h2>
+            <div id="game-over-stats" class="stats-grid"></div>
+            <div class="overlay-buttons">
+                <button type="button" id="view-go-log-btn" class="px-btn">View Log</button>
+                <button type="button" id="main-menu-btn" class="px-btn">Main Menu</button>
+                <button type="button" id="descend-again-btn" class="px-btn primary-go">Descend Again?</button>
+            </div>
         </div>
     </div>
 

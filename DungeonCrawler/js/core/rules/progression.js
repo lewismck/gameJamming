@@ -75,5 +75,5 @@ export function nextDungeon(state) {
 
     const levelRng = createRng(deriveSeed(state.seed, state.dungeonsCleared));
     populateDungeon(state, levelRng);
-    return [log('⬇️ You descend deeper into the dungeon...')];
+    return [log('You descend deeper into the dungeon...', 'stairs')];
 }

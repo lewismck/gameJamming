@@ -12,16 +12,16 @@ export function killMessage(state, source, victimName) {
     switch (source) {
         case 'sword':
         case 'fireball':
-            return `💀 You killed ${victimName}`;
+            return `You killed ${victimName}`;
         case 'spikes':
-            return `✸ Spikes killed ${victimName}`;
+            return `Spikes killed ${victimName}`;
         case 'fire':
-            return `🔥 Fire pit killed ${victimName}`;
+            return `Fire pit killed ${victimName}`;
         case 'spellcaster':
-            return `💥 Spellcaster's beam killed ${victimName}`;
+            return `Spellcaster's beam killed ${victimName}`;
         default: {
             const n = sourceName(state, source);
-            return n ? `💥 ${n} killed ${victimName}` : `💀 ${victimName} died`;
+            return n ? `${n} killed ${victimName}` : `${victimName} died`;
         }
     }
 }
@@ -38,7 +38,12 @@ export function applyDamage(state, target, amount, source) {
         const p = state.player;
         if (p.dead) return events;
         const dealt = p.damage(amount);
-        events.push(log(source === 'fire' ? 'You are engulfed by flames!' : `You take ${amount} damage`));
+        events.push(
+            log(
+                source === 'fire' ? 'You are engulfed by flames!' : `You take ${amount} damage`,
+                source === 'fire' ? 'fire' : 'warning',
+            ),
+        );
         events.push(ev(EV.DAMAGE, { targetId: PLAYER_ID, amount, dealt, source, x: p.x, y: p.y }));
         return events;
     }
@@ -46,13 +51,18 @@ export function applyDamage(state, target, amount, source) {
     const enemy = target;
     if (enemy.hp <= 0) return events;
     enemy.hp -= amount;
-    events.push(log(source === 'fire' ? `${enemy.name} is burned` : `${enemy.name} takes ${amount} damage`));
+    events.push(
+        log(
+            source === 'fire' ? `${enemy.name} is burned` : `${enemy.name} takes ${amount} damage`,
+            source === 'fire' ? 'fire' : 'sword',
+        ),
+    );
     events.push(ev(EV.DAMAGE, { targetId: enemy.id, amount, dealt: amount, source, x: enemy.x, y: enemy.y }));
 
     if (enemy.hp <= 0) {
         state.enemies = state.enemies.filter((e) => e !== enemy);
         state.player.xp += enemy.xp;
-        events.push(log(killMessage(state, source, enemy.name)));
+        events.push(log(killMessage(state, source, enemy.name), 'skull'));
         events.push(
             ev(EV.KILLED, { targetId: enemy.id, name: enemy.name, by: source, x: enemy.x, y: enemy.y, xp: enemy.xp }),
         );

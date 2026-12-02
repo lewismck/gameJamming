@@ -80,7 +80,7 @@ export function runEnvironment(state) {
     // 5. Death check
     if (state.player.dead && !state.over) {
         state.over = true;
-        events.push(log('☠️ You died!'));
+        events.push(log('You died!', 'skull'));
         events.push(
             ev(EV.PLAYER_DIED, {
                 xp: state.player.xp,

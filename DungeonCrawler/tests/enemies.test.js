@@ -81,7 +81,8 @@ describe('enemy behaviours', () => {
         expect(state.player.xp).toBe(15);
 
         const killLog = events.find((e) => e.type === EV.LOG && e.text.includes('killed'));
-        expect(killLog.text).toBe("💥 Spellcaster's beam killed Gremlin");
+        expect(killLog.text).toBe("Spellcaster's beam killed Gremlin");
+        expect(killLog.icon).toBe('skull');
         const dmgEv = events.find((e) => e.type === EV.DAMAGE);
         expect(dmgEv).toMatchObject({ targetId: gremlin.id, amount: 2, x: 3, y: 3 });
     });

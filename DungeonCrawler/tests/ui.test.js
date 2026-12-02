@@ -1,0 +1,119 @@
+import { describe, it, expect, vi } from 'vitest';
+import fs from 'node:fs';
+import path from 'node:path';
+import { BALANCE } from '../js/config/balance.js';
+import { PHASE } from '../js/core/GameState.js';
+import { newRun } from '../js/core/rules/progression.js';
+import { Hud } from '../js/ui/hud.js';
+import { Tooltip } from '../js/ui/tooltip.js';
+import { GameLogView } from '../js/ui/gameLogView.js';
+import { Overlays } from '../js/ui/overlays.js';
+
+function walkJs(dir) {
+    const out = [];
+    for (const entry of fs.readdirSync(dir, { withFileTypes: true })) {
+        const full = path.join(dir, entry.name);
+        if (entry.isDirectory()) out.push(...walkJs(full));
+        else if (entry.name.endsWith('.js')) out.push(full);
+    }
+    return out;
+}
+
+function loadIndexDom() {
+    const html = fs.readFileSync(path.resolve(import.meta.dirname, '../index.html'), 'utf8');
+    document.documentElement.innerHTML = html;
+    return document;
+}
+
+describe('UI & zero-emoji checks', () => {
+    it('contains zero Unicode emojis across js/, css/, and index.html', () => {
+        const root = path.resolve(import.meta.dirname, '..');
+        const files = [
+            path.join(root, 'index.html'),
+            path.join(root, 'css/ui.css'),
+            ...walkJs(path.join(root, 'js')),
+        ];
+        for (const f of files) {
+            const content = fs.readFileSync(f, 'utf8');
+            const matches = content.match(/\p{Extended_Pictographic}/gu) || [];
+            expect(matches, `Unexpected emoji in ${f}: ${matches.join(',')}`).toEqual([]);
+        }
+    });
+
+    it('renders L2 hotbar, pixel vitals, phase herald, and End Turn pulse cleanly', () => {
+        const doc = loadIndexDom();
+        const hud = new Hud(doc);
+        const onSelectSlot = vi.fn();
+        hud.bind({ onSelectSlot, onEndTurn: vi.fn(), onOpenLog: vi.fn() });
+
+        const state = newRun({ seed: 42, balance: BALANCE });
+        state.player.hp = 3;
+        state.player.fireballCharges = 0;
+
+        hud.render({
+            state,
+            mode: 'move',
+            weapon: 'sword',
+            canAct: true,
+            hasMoveTarget: true,
+            hasAttackTarget: false,
+        });
+
+        expect(doc.getElementById('depth-badge').textContent).toContain('FL 1');
+        expect(doc.getElementById('turn-display').textContent).toContain('YOUR TURN');
+        expect(doc.getElementById('health-display').querySelectorAll('svg')).toHaveLength(5);
+        expect(doc.getElementById('ap-display').querySelectorAll('svg')).toHaveLength(3);
+        expect(doc.getElementById('move-btn').classList.contains('selected-slot')).toBe(true);
+        expect(doc.getElementById('move-btn').classList.contains('ready-confirm')).toBe(true);
+        expect(doc.getElementById('fireball-btn').disabled).toBe(true);
+
+        doc.getElementById('attack-btn').click();
+        expect(onSelectSlot).toHaveBeenCalledWith('sword');
+
+        // 0 AP highlights End Turn
+        state.player.actions = 0;
+        state.phase = PHASE.ENEMY;
+        hud.render({
+            state,
+            mode: 'move',
+            weapon: 'sword',
+            canAct: true,
+            hasMoveTarget: false,
+            hasAttackTarget: false,
+        });
+        expect(doc.getElementById('turn-display').textContent).toContain('ENEMIES!');
+        expect(doc.getElementById('end-turn-btn').classList.contains('end-turn-btn-highlight')).toBe(true);
+    });
+
+    it('renders pixel SVG icons in Tooltip, GameLogView, and Overlays without altering titles', () => {
+        const doc = loadIndexDom();
+        expect(doc.querySelector('h1').textContent).toBe('Dungeon Descender');
+        expect(doc.querySelector('#game-log-overlay h2').textContent).toBe('Game Log');
+
+        const wrap = doc.getElementById('board-wrap');
+        const canvas = doc.getElementById('board');
+        const tip = new Tooltip(wrap, canvas, () => ({
+            cols: 9,
+            rows: 11,
+            tilePx: 16,
+            framePx: 8,
+            logicalW: 160,
+            logicalH: 192,
+        }), doc);
+        tip.showMovePreview(2, 3, { cost: 2, damage: 1 });
+        expect(doc.getElementById('board-tooltip').textContent).toContain('2 steps');
+        expect(doc.getElementById('board-tooltip').textContent).toContain('+1 dmg');
+        expect(doc.getElementById('board-tooltip').querySelectorAll('svg')).toHaveLength(2);
+
+        const logView = new GameLogView(doc);
+        logView.append('You killed Gremlin', 'skull');
+        const entries = doc.querySelectorAll('#game-log-content .log-entry');
+        expect(entries).toHaveLength(1);
+        expect(entries[0].querySelector('svg')).not.toBeNull();
+        expect(entries[0].textContent).toContain('You killed Gremlin');
+
+        const overlays = new Overlays(doc);
+        overlays.showGameOver({ xp: 240, dungeonsCleared: 2 });
+        expect(doc.getElementById('game-over-stats').textContent).toContain('240');
+    });
+});

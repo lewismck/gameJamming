@@ -101,7 +101,7 @@ export function applyMove(state, path) {
 
         if (state.player.dead) {
             state.over = true;
-            events.push(log('☠️ You died!'));
+            events.push(log('You died!', 'skull'));
             events.push(
                 ev(EV.PLAYER_DIED, {
                     xp: state.player.xp,

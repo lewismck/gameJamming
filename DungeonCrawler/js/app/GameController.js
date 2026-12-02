@@ -32,6 +32,7 @@ export class GameController {
         overlays,
         tooltip,
         logView,
+        portraitView = null,
         runOptions = {},
     }) {
         this.timeline = timeline;
@@ -40,6 +41,7 @@ export class GameController {
         this.overlays = overlays;
         this.tooltip = tooltip;
         this.logView = logView;
+        this.portraitView = portraitView;
         this.runOptions = runOptions;
 
         this.ctrlState = CTRL_STATE.MENU;
@@ -67,6 +69,7 @@ export class GameController {
     init() {
         this.renderer.syncFromState(this.state);
         this.renderer.startLoop();
+        this.portraitView?.startLoop?.();
         this._refreshTargetsAndRender();
         this.overlays.setMenuVisible(true);
     }
@@ -74,7 +77,7 @@ export class GameController {
     startGame() {
         if (this.ctrlState !== CTRL_STATE.MENU) return;
         this.overlays.setMenuVisible(false);
-        this.logView.append('You descend into the dungeon...');
+        this.logView.append('You descend into the dungeon...', 'stairs');
         this._enterPlayerInput();
     }
 
@@ -104,13 +107,42 @@ export class GameController {
             this._refreshTargetsAndRender();
             this.overlays.setMenuVisible(true);
         } else {
-            this.logView.append('You descend into the dungeon...');
+            this.logView.append('You descend into the dungeon...', 'stairs');
             this._enterPlayerInput();
         }
     }
 
     toggleGameLog(show) {
         this.overlays.setLogVisible(show);
+    }
+
+    selectActionSlot(slot) {
+        if (this.ctrlState !== CTRL_STATE.PLAYER_INPUT) return;
+
+        if (slot === 'move') {
+            if (this.mode !== 'move') {
+                this.switchMode('move');
+                return;
+            }
+            if (this.selectedMove) {
+                this.confirmMove();
+            }
+            return;
+        }
+
+        if (slot === 'sword' || slot === 'fireball') {
+            if (slot === 'fireball' && this.state.player.fireballCharges <= 0) return;
+            if (this.mode !== 'attack') {
+                this.mode = 'attack';
+                this.weapon = slot;
+                this.selectedMove = null;
+                this.selectedAttackTarget = null;
+                this.tooltip.hide();
+                this._refreshTargetsAndRender();
+                return;
+            }
+            this.handleWeaponClick(slot);
+        }
     }
 
     switchMode(nextMode) {
@@ -227,11 +259,11 @@ export class GameController {
     async endTurn() {
         if (this.ctrlState !== CTRL_STATE.PLAYER_INPUT) return;
         this._beginResolving();
-        this.logView.append('You end your turn');
+        this.logView.append('You end your turn', 'hourglass');
 
         // 1. Environment Phase
         this.state.phase = PHASE.ENVIRONMENT;
-        this.logView.append("It is now the environment's turn");
+        this.logView.append("It is now the environment's turn", 'warning');
         this._renderHudOnly();
 
         const envEvents = runEnvironment(this.state);
@@ -245,7 +277,7 @@ export class GameController {
 
         // 2. Enemy Phase (one enemy at a time for visual clarity, bug B7)
         this.state.phase = PHASE.ENEMY;
-        this.logView.append("It is now the enemy's turn");
+        this.logView.append("It is now the enemy's turn", 'skull');
         this._renderHudOnly();
 
         const enemyQueue = [...this.state.enemies];
@@ -279,14 +311,17 @@ export class GameController {
 
     async _handleLevelClear() {
         this.ctrlState = CTRL_STATE.LEVEL_CLEAR;
-        this.overlays.setLevelClearVisible(true);
+        this.overlays.setLevelClearVisible(true, {
+            xpAward: BALANCE.progression.levelXp,
+            fireballAward: BALANCE.progression.fireballOnDescend,
+        });
         this.renderer.fx.transition?.fadeOut?.(TIMINGS.levelFadeInMs);
 
         if (!(await this.timeline.wait(TIMINGS.levelFadeInMs))) return;
 
         const evs = nextDungeon(this.state);
         for (const e of evs) {
-            if (e.type === EV.LOG) this.logView.append(e.text);
+            if (e.type === EV.LOG) this.logView.append(e.text, e.icon);
         }
         this.renderer.syncFromState(this.state);
         this._refreshTargetsAndRender();
@@ -304,6 +339,7 @@ export class GameController {
         this.overlays.showGameOver({
             xp: this.state.player.xp,
             dungeonsCleared: this.state.dungeonsCleared,
+            floor: this.state.dungeonsCleared + 1,
         });
     }
 
@@ -356,6 +392,7 @@ export class GameController {
 
     _renderHudOnly() {
         const canAct = this.ctrlState === CTRL_STATE.PLAYER_INPUT;
+        this.portraitView?.setLowHp(this.state.player.hp <= 1);
         this.hud.render({
             state: this.state,
             mode: this.mode,
@@ -369,7 +406,7 @@ export class GameController {
     _buildEventHandlers() {
         return {
             [EV.LOG]: (e) => {
-                this.logView.append(e.text);
+                this.logView.append(e.text, e.icon);
             },
             [EV.PLAYER_MOVED]: async (e, ctx) => {
                 this.renderer.tweenPlayerStep(e.from, e.to, TIMINGS.stepMs);
@@ -434,6 +471,7 @@ export class GameController {
                 this.renderer.fx.floatingText?.spawnTile(e.x, e.y, `-${e.amount}`, PALETTE.ember);
                 if (e.targetId === 'player') {
                     this.hud.flashHealth();
+                    this.portraitView?.triggerHurt();
                     this.renderer.triggerShake(2, 180);
                 }
                 this._renderHudOnly();
@@ -442,6 +480,7 @@ export class GameController {
                 this.renderer.removeVisualEnemy(e.targetId);
                 this.renderer.fx.particles?.burst(e.x, e.y, 'skull');
                 this.renderer.fx.floatingText?.spawnTile(e.x, e.y, `+${e.xp} XP`, PALETTE.gold);
+                this.portraitView?.triggerGrin();
                 this._renderHudOnly();
             },
             [EV.CHEST_OPENED]: (e) => {
@@ -452,6 +491,7 @@ export class GameController {
                 } else {
                     this.renderer.fx.floatingText?.spawnTile(e.x, e.y, '+1 FIRE', PALETTE.fire);
                 }
+                this.portraitView?.triggerGrin();
                 this._renderHudOnly();
             },
             [EV.NOTICE]: (e) => {

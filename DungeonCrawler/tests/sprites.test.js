@@ -1,6 +1,7 @@
 import { describe, it, expect } from 'vitest';
 import { PALETTE } from '../js/config/palette.js';
 import { PLAYER_IDLE, PLAYER_STEP } from '../js/render/art/sprites/player.js';
+import { HELM_PORTRAIT } from '../js/render/art/sprites/portrait.js';
 import {
     SLIME_SPRITE,
     SPELLCASTER_SPRITE,
@@ -32,6 +33,7 @@ import {
 const ALL_SPRITES = {
     PLAYER_IDLE,
     PLAYER_STEP,
+    HELM_PORTRAIT,
     SLIME_SPRITE,
     SPELLCASTER_SPRITE,
     GREMLIN_SPRITE,

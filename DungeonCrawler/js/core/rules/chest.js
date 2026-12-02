@@ -20,15 +20,15 @@ export function openChest(state, x, y) {
         if (overflow > 0) {
             const overflowXp = state.balance.progression.overflowHealthXp;
             state.player.xp += overflowXp;
-            events.push(log(`❤️ Chest held a potion, but HP is full (+${overflowXp} XP)`));
+            events.push(log(`Chest held a potion, but HP is full (+${overflowXp} XP)`, 'heartFull'));
             events.push(ev(EV.CHEST_OPENED, { x, y, content, overflowXp }));
         } else {
-            events.push(log('❤️ You opened a chest and found a health potion!'));
+            events.push(log('You opened a chest and found a health potion!', 'heartFull'));
             events.push(ev(EV.CHEST_OPENED, { x, y, content, overflowXp: 0 }));
         }
     } else if (content === 'fireball') {
         state.player.fireballCharges += 1;
-        events.push(log('☄️ You opened a chest and found a fireball spell!'));
+        events.push(log('You opened a chest and found a fireball spell!', 'fire'));
         events.push(ev(EV.CHEST_OPENED, { x, y, content, overflowXp: 0 }));
     }
 

@@ -10,7 +10,7 @@ export function runEnemy(state, enemy, rng = state.rng) {
     const events = act(enemy, state, rng);
     if (state.player.dead && !state.over) {
         state.over = true;
-        events.push(log('☠️ You died!'));
+        events.push(log('You died!', 'skull'));
         events.push(
             ev(EV.PLAYER_DIED, {
                 xp: state.player.xp,

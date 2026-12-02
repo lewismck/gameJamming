@@ -1,12 +1,13 @@
 import { tileToClient } from '../render/layout.js';
 import { TIMINGS } from '../config/timings.js';
+import { ICONS } from './icons.js';
 
 export class Tooltip {
-    constructor(boardWrap, canvas, getLayout) {
+    constructor(boardWrap, canvas, getLayout, doc = document) {
         this.boardWrap = boardWrap;
         this.canvas = canvas;
         this.getLayout = getLayout;
-        this.el = document.getElementById('board-tooltip');
+        this.el = doc.getElementById('board-tooltip');
         this._timer = null;
     }
 
@@ -28,7 +29,7 @@ export class Tooltip {
         const relX = pos.centerX - wrapRect.left;
         const relY = pos.top - wrapRect.top;
         this.el.style.left = `${Math.round(relX)}px`;
-        this.el.style.top = `${Math.round(Math.max(8, relY - 6))}px`;
+        this.el.style.top = `${Math.round(Math.max(12, relY - 8))}px`;
         this.el.classList.remove('hidden');
     }
 
@@ -37,16 +38,12 @@ export class Tooltip {
         if (!this.el || !preview) return;
         this.el.classList.remove('info-tooltip');
 
-        const moveSpan = document.createElement('span');
-        moveSpan.textContent = `${preview.cost} movement`;
-        this.el.appendChild(moveSpan);
-
+        const stepLabel = preview.cost === 1 ? '1 step' : `${preview.cost} steps`;
+        let html = `${ICONS.boot}<span>${stepLabel}</span>`;
         if (preview.damage > 0) {
-            const dmgSpan = document.createElement('span');
-            dmgSpan.className = 'damage-tooltip';
-            dmgSpan.textContent = ` +${preview.damage} dmg`;
-            this.el.appendChild(dmgSpan);
+            html += `${ICONS.warning}<span class="damage-tooltip">+${preview.damage} dmg</span>`;
         }
+        this.el.innerHTML = html;
 
         this._positionAtTile(tx, ty);
     }

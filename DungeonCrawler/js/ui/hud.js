@@ -1,36 +1,49 @@
 import { PHASE } from '../core/GameState.js';
+import { ICONS } from './icons.js';
 
-const PHASE_LABELS = {
-    [PHASE.PLAYER]: 'Turn: Player',
-    [PHASE.ENVIRONMENT]: 'Turn: Environment',
-    [PHASE.ENEMY]: 'Turn: Enemy',
+const PHASE_META = {
+    [PHASE.PLAYER]: { label: 'YOUR TURN', icon: 'stairs' },
+    [PHASE.ENVIRONMENT]: { label: 'TRAPS!', icon: 'warning' },
+    [PHASE.ENEMY]: { label: 'ENEMIES!', icon: 'skull' },
 };
 
 export class Hud {
     constructor(doc = document) {
+        this.doc = doc;
+        this.depthBadge = doc.getElementById('depth-badge');
+        this.xpBadge = doc.getElementById('xp-badge');
         this.turnDisplay = doc.getElementById('turn-display');
-        this.depthDisplay = doc.getElementById('depth-display');
+
         this.healthDisplay = doc.getElementById('health-display');
+        this.healthNumber = doc.getElementById('health-number');
+        this.apDisplay = doc.getElementById('ap-display');
         this.movesDisplay = doc.getElementById('moves-left');
+        this.portraitSlot = doc.getElementById('portrait-slot');
+
         this.moveBtn = doc.getElementById('move-btn');
         this.attackBtn = doc.getElementById('attack-btn');
         this.fireballBtn = doc.getElementById('fireball-btn');
         this.endTurnBtn = doc.getElementById('end-turn-btn');
         this.gameLogBtn = doc.getElementById('game-log-btn');
-        this.tabBtns = Array.from(doc.querySelectorAll('.tab-btn'));
-        this.doc = doc;
         this._flashTimer = null;
     }
 
     bind(handlers) {
-        this.moveBtn?.addEventListener('click', handlers.onConfirmMove);
-        this.attackBtn?.addEventListener('click', () => handlers.onWeaponClick('sword'));
-        this.fireballBtn?.addEventListener('click', () => handlers.onWeaponClick('fireball'));
+        const selectSlot = (slot) => {
+            if (handlers.onSelectSlot) {
+                handlers.onSelectSlot(slot);
+            } else if (slot === 'move') {
+                handlers.onConfirmMove?.();
+            } else {
+                handlers.onWeaponClick?.(slot);
+            }
+        };
+
+        this.moveBtn?.addEventListener('click', () => selectSlot('move'));
+        this.attackBtn?.addEventListener('click', () => selectSlot('sword'));
+        this.fireballBtn?.addEventListener('click', () => selectSlot('fireball'));
         this.endTurnBtn?.addEventListener('click', handlers.onEndTurn);
         this.gameLogBtn?.addEventListener('click', handlers.onOpenLog);
-        for (const btn of this.tabBtns) {
-            btn.addEventListener('click', () => handlers.onSwitchMode(btn.dataset.mode));
-        }
     }
 
     render({
@@ -41,59 +54,78 @@ export class Hud {
         hasMoveTarget,
         hasAttackTarget,
     }) {
-        if (this.turnDisplay) {
-            this.turnDisplay.textContent = PHASE_LABELS[state.phase] || 'Turn: Player';
+        // 1. Top RPG badges & Phase Herald
+        if (this.depthBadge) {
+            this.depthBadge.innerHTML = `${ICONS.stairs}<span>FL ${state.dungeonsCleared + 1}</span>`;
         }
-        if (this.depthDisplay) {
-            this.depthDisplay.textContent = `Depth: ${state.dungeonsCleared + 1} · XP: ${state.player.xp}`;
+        if (this.xpBadge) {
+            this.xpBadge.innerHTML = `${ICONS.star}<span>XP ${state.player.xp}</span>`;
+        }
+        if (this.turnDisplay) {
+            const meta = PHASE_META[state.phase] || PHASE_META[PHASE.PLAYER];
+            this.turnDisplay.dataset.phase = state.phase;
+            this.turnDisplay.innerHTML = `${ICONS[meta.icon]}<span>${meta.label}</span>`;
+        }
+
+        // 2. Vitals (Ruby heart pips & Cobalt AP gems)
+        if (this.healthDisplay) {
+            let html = '';
+            for (let i = 0; i < state.player.maxHp; i++) {
+                html += i < state.player.hp ? ICONS.heartFull : ICONS.heartEmpty;
+            }
+            this.healthDisplay.innerHTML = html;
+        }
+        if (this.healthNumber) {
+            this.healthNumber.textContent = `HP ${state.player.hp}/${state.player.maxHp}`;
+        }
+
+        if (this.apDisplay) {
+            let html = '';
+            for (let i = 0; i < state.player.maxActions; i++) {
+                html += i < state.player.actions ? ICONS.apFull : ICONS.apEmpty;
+            }
+            this.apDisplay.innerHTML = html;
         }
         if (this.movesDisplay) {
-            this.movesDisplay.textContent = `Moves: ${state.player.actions}`;
+            this.movesDisplay.textContent = `AP ${state.player.actions}/${state.player.maxActions}`;
         }
 
-        // Health pips (filled up to hp, empty outlines up to maxHp)
-        if (this.healthDisplay) {
-            this.healthDisplay.innerHTML = '';
-            for (let i = 0; i < state.player.maxHp; i++) {
-                const pip = this.doc.createElement('div');
-                pip.className = i < state.player.hp ? 'health-pip' : 'health-pip empty-pip';
-                this.healthDisplay.appendChild(pip);
-            }
-            const num = this.doc.createElement('span');
-            num.className = 'health-number';
-            num.textContent = `${state.player.hp}/${state.player.maxHp}`;
-            this.healthDisplay.appendChild(num);
-        }
-
-        // Mode tabs
-        for (const btn of this.tabBtns) {
-            const active = btn.dataset.mode === mode;
-            btn.classList.toggle('active', active);
-            btn.disabled = !canAct;
-        }
-
-        // Action buttons
+        // 3. L2 1-Row RPG Hotbar: [Move] [Sword] [Fire xN]
+        const canSpendAp = canAct && state.player.hasActions();
         const isMove = mode === 'move';
-        this.moveBtn?.classList.toggle('hidden', !isMove);
-        this.attackBtn?.classList.toggle('hidden', isMove);
-        this.fireballBtn?.classList.toggle('hidden', isMove);
+        const isSword = mode === 'attack' && weapon === 'sword';
+        const isFire = mode === 'attack' && weapon === 'fireball';
 
         if (this.moveBtn) {
-            this.moveBtn.disabled = !canAct || !hasMoveTarget;
-        }
-        if (this.attackBtn) {
-            this.attackBtn.classList.toggle('active-weapon', !isMove && weapon === 'sword');
-            this.attackBtn.disabled = !canAct || (weapon === 'sword' && !hasAttackTarget);
-        }
-        if (this.fireballBtn) {
-            this.fireballBtn.textContent = `Fireball ×${state.player.fireballCharges}`;
-            this.fireballBtn.classList.toggle('active-weapon', !isMove && weapon === 'fireball');
-            this.fireballBtn.disabled =
-                !canAct ||
-                (weapon === 'fireball' && (!hasAttackTarget || state.player.fireballCharges <= 0));
+            this.moveBtn.innerHTML = `${ICONS.boot}<span>${isMove && hasMoveTarget ? 'Step!' : 'Move'}</span>`;
+            this.moveBtn.disabled = !canSpendAp;
+            this.moveBtn.classList.toggle('selected-slot', isMove && canSpendAp);
+            this.moveBtn.classList.toggle('ready-confirm', isMove && hasMoveTarget && canSpendAp);
         }
 
+        if (this.attackBtn) {
+            this.attackBtn.innerHTML = `${ICONS.sword}<span>${isSword && hasAttackTarget ? 'Strike!' : 'Sword'}</span>`;
+            this.attackBtn.disabled = !canSpendAp;
+            this.attackBtn.classList.toggle('selected-slot', isSword && canSpendAp);
+            this.attackBtn.classList.toggle('ready-confirm', isSword && hasAttackTarget && canSpendAp);
+        }
+
+        if (this.fireballBtn) {
+            const hasCharges = state.player.fireballCharges > 0;
+            this.fireballBtn.innerHTML = `${ICONS.fire}<span>${
+                isFire && hasAttackTarget ? 'Cast!' : `Fire x${state.player.fireballCharges}`
+            }</span>`;
+            this.fireballBtn.disabled = !canSpendAp || !hasCharges;
+            this.fireballBtn.classList.toggle('selected-slot', isFire && canSpendAp && hasCharges);
+            this.fireballBtn.classList.toggle('ready-confirm', isFire && hasAttackTarget && canSpendAp && hasCharges);
+        }
+
+        // 4. Bottom row: Log + End Turn
+        if (this.gameLogBtn) {
+            this.gameLogBtn.innerHTML = `${ICONS.scroll}<span>Log</span>`;
+        }
         if (this.endTurnBtn) {
+            this.endTurnBtn.innerHTML = `${ICONS.hourglass}<span>End Turn</span>`;
             this.endTurnBtn.disabled = !canAct;
             this.endTurnBtn.classList.toggle(
                 'end-turn-btn-highlight',
@@ -103,13 +135,14 @@ export class Hud {
     }
 
     flashHealth() {
-        if (!this.healthDisplay) return;
-        this.healthDisplay.classList.remove('damage-flash');
-        void this.healthDisplay.offsetWidth;
-        this.healthDisplay.classList.add('damage-flash');
+        const target = this.portraitSlot || this.healthDisplay;
+        if (!target) return;
+        target.classList.remove('damage-flash');
+        void target.offsetWidth;
+        target.classList.add('damage-flash');
         clearTimeout(this._flashTimer);
         this._flashTimer = setTimeout(() => {
-            this.healthDisplay.classList.remove('damage-flash');
+            target.classList.remove('damage-flash');
         }, 400);
     }
 }

@@ -70,7 +70,7 @@ export function resolveSword(state, target, rng = state.rng) {
     if (damage > 0 && enemy) {
         events.push(...applyDamage(state, enemy, damage, 'sword'));
     } else {
-        events.push(log(`⚔️ You swung (d20: ${roll}) and missed!`));
+        events.push(log(`You swung (d20: ${roll}) and missed!`, 'sword'));
     }
     return events;
 }
@@ -106,7 +106,7 @@ export function resolveFireball(state, target) {
     if (enemy) {
         events.push(...applyDamage(state, enemy, state.balance.fireball.damage, 'fireball'));
     } else {
-        events.push(log('☄️ You hurled a fireball into empty air'));
+        events.push(log('You hurled a fireball into empty air', 'fire'));
     }
 
     return events;

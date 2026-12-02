@@ -14,6 +14,7 @@ import { Hud } from './ui/hud.js';
 import { Overlays } from './ui/overlays.js';
 import { Tooltip } from './ui/tooltip.js';
 import { GameLogView } from './ui/gameLogView.js';
+import { PortraitView } from './ui/portraitView.js';
 
 window.addEventListener('DOMContentLoaded', () => {
     const flags = parseDebugFlags();
@@ -43,6 +44,7 @@ window.addEventListener('DOMContentLoaded', () => {
     const overlays = new Overlays();
     const tooltip = new Tooltip(boardWrap, boardCanvas, () => renderer.layout);
     const logView = new GameLogView();
+    const portraitView = new PortraitView();
 
     const controller = new GameController({
         timeline,
@@ -51,6 +53,7 @@ window.addEventListener('DOMContentLoaded', () => {
         overlays,
         tooltip,
         logView,
+        portraitView,
         runOptions: {
             forcedSeed: flags.forcedSeed,
             startDepth: flags.startDepth,
@@ -59,6 +62,7 @@ window.addEventListener('DOMContentLoaded', () => {
     });
 
     hud.bind({
+        onSelectSlot: (slot) => controller.selectActionSlot(slot),
         onConfirmMove: () => controller.confirmMove(),
         onWeaponClick: (w) => controller.handleWeaponClick(w),
         onEndTurn: () => controller.endTurn(),
