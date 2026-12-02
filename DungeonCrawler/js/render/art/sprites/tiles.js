@@ -419,6 +419,55 @@ export const FIRE_COALS = {
     ],
 };
 
+export const FIRE_EMBERS = {
+    palette: {
+        k: 'ink',
+        h: 'shadow',
+        d: 'stoneDark',
+        n: 'brown',
+        r: 'ember',
+    },
+    fps: 2,
+    frames: [
+        [
+            'dddddddddddddddd',
+            'dkkkkkkkkkkkkkkd',
+            'dkhhhhhhhhhhhhkd',
+            'dkhhnnhhhhrrhhkd',
+            'dkhhhhnnhhhhhhkd',
+            'dkhrrhhhhnhhhhkd',
+            'dkhhhhhhhnnhhhkd',
+            'dkhhnhhhrrhnhhkd',
+            'dkhhhhnnhhhhhhkd',
+            'dkhhrrhhhnnhhhkd',
+            'dkhhhhhhnhhhhhkd',
+            'dkhnhhhhrnhhhhkd',
+            'dkhhhhnnhhhhhhkd',
+            'dkhhhhhhhhhhhhkd',
+            'dkkkkkkkkkkkkkkd',
+            'dddddddddddddddd',
+        ],
+        [
+            'dddddddddddddddd',
+            'dkkkkkkkkkkkkkkd',
+            'dkhhhhhhhhhhhhkd',
+            'dkhhnnrhhhnhhhkd',
+            'dkhhhhnnhhhrhhkd',
+            'dkhnhhhhhnhhhhkd',
+            'dkhhhhhhhnrhhhkd',
+            'dkhhnhhhrnhnhhkd',
+            'dkhhhhnnhhhhhhkd',
+            'dkhhnnhhhrnhhhkd',
+            'dkhhhhhhnhhhhhkd',
+            'dkhrhhhnhnhhhhkd',
+            'dkhhhhnnhhhhhhkd',
+            'dkhhhhhhhhhhhhkd',
+            'dkkkkkkkkkkkkkkd',
+            'dddddddddddddddd',
+        ],
+    ],
+};
+
 export const FIRE_FLARE = {
     palette: {
         r: 'ember',

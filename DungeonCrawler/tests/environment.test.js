@@ -70,4 +70,24 @@ describe('environment rules', () => {
         expect(events.some((e) => e.type === EV.PLAYER_DIED)).toBe(true);
         expect(events.some((e) => e.type === EV.LOG && e.text.includes('Fire pit killed Slime'))).toBe(true);
     });
+
+    it('pulsing fire pits alternate safe embers (even turns) and deadly flames (odd turns)', () => {
+        const state = makeEnvState();
+        state.grid.set(1, 1, TILE.FIRE_PIT);
+        state.grid.get(1, 1).pulsing = true;
+        state.player.x = 1;
+        state.player.y = 1;
+
+        // Turn 0: dormant embers -> no flare, no damage
+        state.turnNumber = 0;
+        const calmEvents = runEnvironment(state);
+        expect(state.player.hp).toBe(3);
+        expect(calmEvents.some((e) => e.type === EV.FIRE_FLARE)).toBe(false);
+
+        // Turn 1: active eruption -> flare + deadly
+        state.turnNumber = 1;
+        const hotEvents = runEnvironment(state);
+        expect(state.player.dead).toBe(true);
+        expect(hotEvents.some((e) => e.type === EV.FIRE_FLARE)).toBe(true);
+    });
 });

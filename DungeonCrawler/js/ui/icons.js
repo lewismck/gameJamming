@@ -63,6 +63,16 @@ export const ICONS = Object.freeze({
         <rect x="5" y="7" width="1" height="3" fill="#f4b41b"/>
         <rect x="2" y="9" width="2" height="2" fill="#b86f32"/>`,
     ),
+    shield: pxSvg(
+        13,
+        `<rect x="2" y="1" width="8" height="2" fill="#c7cfdd"/>
+        <rect x="2" y="3" width="8" height="4" fill="#b86f32"/>
+        <rect x="3" y="7" width="6" height="2" fill="#6b4a32"/>
+        <rect x="4" y="9" width="4" height="2" fill="#7b8aa6"/>
+        <rect x="5" y="4" width="2" height="2" fill="#f4b41b"/>
+        <rect x="2" y="3" width="1" height="4" fill="#c7cfdd"/>
+        <rect x="9" y="3" width="1" height="4" fill="#c7cfdd"/>`,
+    ),
     fire: pxSvg(
         13,
         `<rect x="5" y="1" width="2" height="2" fill="#e6482e"/>

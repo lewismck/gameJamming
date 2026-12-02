@@ -4,10 +4,20 @@ import { TILE } from '../grid/tiles.js';
 import { applyDamage } from './damage.js';
 
 /**
- * Run the Environment phase in exact original order:
+ * Return true if a Fire Pit tile is currently blazing and deadly.
+ * Single pits (pulsing === false) are always active; pulsing rows alternate on odd turns.
+ */
+export function isFireTileActive(tile, turnNumber = 0) {
+    if (!tile || tile.type !== TILE.FIRE_PIT) return false;
+    if (!tile.pulsing) return true;
+    return turnNumber % 2 === 1;
+}
+
+/**
+ * Run the Environment phase in exact order:
  * 1. Decay slime trails
  * 2. Spike walls hit orthogonal neighbours (player + enemies)
- * 3. Fire pits burn occupants (player + enemies)
+ * 3. Active fire pits burn occupants (player + enemies)
  * 4. Standing on active slime damages the player
  */
 export function runEnvironment(state) {
@@ -52,22 +62,27 @@ export function runEnvironment(state) {
         }
     }
 
-    // 3. Fire pits
-    const firePits = state.grid.tilesOfType(TILE.FIRE_PIT);
-    if (firePits.length > 0) {
+    // 3. Fire pits (only active / blazing pits flare and burn)
+    const activeFirePits = state.grid
+        .tilesOfType(TILE.FIRE_PIT)
+        .filter((pit) => isFireTileActive(pit, state.turnNumber));
+    if (activeFirePits.length > 0) {
         events.push(
             ev(EV.FIRE_FLARE, {
-                tiles: firePits.map((t) => ({ x: t.x, y: t.y })),
+                tiles: activeFirePits.map((t) => ({ x: t.x, y: t.y })),
             }),
         );
     }
-    for (const pit of firePits) {
+    for (const pit of activeFirePits) {
         if (state.player.x === pit.x && state.player.y === pit.y) {
             events.push(...applyDamage(state, state.player, state.balance.hazards.fireDamage, 'fire'));
         }
         const enemy = state.enemyAt(pit.x, pit.y);
         if (enemy) {
-            events.push(...applyDamage(state, enemy, state.balance.hazards.fireDamage, 'fire'));
+            const dmg = enemy.isBoss
+                ? state.balance.hazards.bossFireDamage
+                : state.balance.hazards.fireDamage;
+            events.push(...applyDamage(state, enemy, dmg, 'fire'));
         }
     }
 

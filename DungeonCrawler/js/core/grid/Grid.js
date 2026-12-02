@@ -18,7 +18,7 @@ export class Grid {
         for (let y = 0; y < rows; y++) {
             const row = [];
             for (let x = 0; x < cols; x++) {
-                row.push({ x, y, type: TILE.FLOOR, slimeTurns: 0, chest: null });
+                row.push({ x, y, type: TILE.FLOOR, slimeTurns: 0, chest: null, pulsing: false });
             }
             this.tiles.push(row);
         }
@@ -37,6 +37,7 @@ export class Grid {
         if (t) {
             t.type = type;
             if (type !== TILE.CHEST) t.chest = null;
+            if (type !== TILE.FIRE_PIT) t.pulsing = false;
         }
     }
 

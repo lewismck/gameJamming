@@ -43,6 +43,11 @@ export class Tooltip {
         if (preview.damage > 0) {
             html += `${ICONS.warning}<span class="damage-tooltip">+${preview.damage} dmg</span>`;
         }
+        if (preview.fatalFire) {
+            html += `${ICONS.warning}<span class="damage-tooltip">FATAL!</span>`;
+        } else if (preview.spikeDanger) {
+            html += `${ICONS.warning}<span class="damage-tooltip">SPIKES!</span>`;
+        }
         this.el.innerHTML = html;
 
         this._positionAtTile(tx, ty);

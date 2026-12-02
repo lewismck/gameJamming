@@ -12,6 +12,7 @@ import {
     START_STAIRS,
     EXIT_STAIRS,
     FIRE_COALS,
+    FIRE_EMBERS,
     FIRE_FLARE,
     SLIME_PUDDLE,
 } from './render/art/sprites/tiles.js';
@@ -55,6 +56,7 @@ const GALLERY_ITEMS = [
     ['startStairs', START_STAIRS],
     ['exitStairs', EXIT_STAIRS],
     ['fireCoals', FIRE_COALS],
+    ['fireEmbers', FIRE_EMBERS],
     ['fireFlare', FIRE_FLARE],
     ['slimePuddle', SLIME_PUDDLE],
     ['d20', D20_SPRITE],

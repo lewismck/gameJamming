@@ -9,6 +9,7 @@ import { TransitionEffect } from '../js/render/fx/transition.js';
 import { Grid } from '../js/core/grid/Grid.js';
 import { TILE } from '../js/core/grid/tiles.js';
 import { drawExitFlourish } from '../js/render/art/tileArt.js';
+import { drawTelegraphs } from '../js/render/fx/telegraphs.js';
 
 function fakeCtx() {
     return {
@@ -74,7 +75,7 @@ describe('debug flags & FX smoke tests', () => {
         haz.updateAndDraw(ctx, 200);
 
         const dice = new DiceOverlay();
-        dice.active = { roll: 17, damage: 4, phase: 'result' };
+        dice.active = { roll: 19, damage: 4, crit: true, phase: 'result' };
         dice.updateAndDraw(ctx, 200);
 
         const tr = new TransitionEffect();
@@ -84,5 +85,11 @@ describe('debug flags & FX smoke tests', () => {
         const grid = new Grid(9, 11);
         grid.set(4, 0, TILE.EXIT);
         drawExitFlourish(ctx, grid, 500);
+
+        const enemies = new Map([
+            [1, { id: 1, type: 'spellcaster', x: 4, y: 2, hp: 2, aim: { dx: 0, dy: 1 } }],
+            [2, { id: 2, type: 'gremlin', x: 3, y: 9, hp: 2, aim: null }],
+        ]);
+        drawTelegraphs(ctx, grid, { x: 4, y: 10 }, enemies, 300);
     });
 });

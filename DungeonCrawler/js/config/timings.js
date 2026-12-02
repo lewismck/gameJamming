@@ -8,6 +8,8 @@ export const TIMINGS = {
     fireballTravelMs: 300,
     beamMs: 350,
     meleeMs: 220,
+    bashMs: 180,
+    knockbackMs: 130,
     hazardMs: 450,
     levelFadeInMs: 750,
     levelFadeOutMs: 400,

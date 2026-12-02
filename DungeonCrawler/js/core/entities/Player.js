@@ -12,6 +12,7 @@ export class Player {
         this.fireballCharges = fireballCharges;
         this.xp = xp;
         this.god = god;
+        this.bashUsed = false;
     }
 
     get dead() {
@@ -24,6 +25,7 @@ export class Player {
 
     resetActions() {
         this.actions = this.maxActions;
+        this.bashUsed = false;
     }
 
     /** @returns {number} damage actually applied */

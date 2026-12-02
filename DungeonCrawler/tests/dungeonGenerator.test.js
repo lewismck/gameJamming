@@ -30,15 +30,22 @@ describe('dungeonGenerator', () => {
             }
 
             const firePits = grid.tilesOfType(TILE.FIRE_PIT);
-            expect(firePits.length).toBeGreaterThanOrEqual(1);
-            if (firePits.length >= BALANCE.grid.cols - 1) fireRows++;
+            expect(firePits.length).toBeGreaterThanOrEqual(2);
+            const pulsing = firePits.filter((t) => t.pulsing);
+            if (pulsing.length > 0) {
+                fireRows++;
+                for (const p of pulsing) {
+                    expect(p.y).toBeGreaterThanOrEqual(2);
+                    expect(p.y).toBeLessThanOrEqual(BALANCE.grid.rows - 3);
+                }
+            }
         }
 
-        // Sanity-check probability distributions (~50% chest, ~50% fire row)
-        expect(chests).toBeGreaterThan(180);
-        expect(chests).toBeLessThan(320);
-        expect(fireRows).toBeGreaterThan(180);
-        expect(fireRows).toBeLessThan(320);
+        // Sanity-check probability distributions (~85% chest, ~40% pulsing fire row)
+        expect(chests).toBeGreaterThan(375);
+        expect(chests).toBeLessThan(475);
+        expect(fireRows).toBeGreaterThan(140);
+        expect(fireRows).toBeLessThan(260);
     });
 
     it('is deterministic for a given seed', () => {

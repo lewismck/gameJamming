@@ -350,10 +350,24 @@ button {
     color: #ffffff;
 }
 
+.px-btn.primary-bash {
+    background-color: var(--bronze);
+    border-color: var(--bone);
+    color: #ffffff;
+}
+
 .px-btn.primary-fire {
     background-color: var(--fire);
     border-color: var(--gold);
     color: var(--ink);
+}
+
+#action-buttons .px-btn {
+    font-size: 0.52rem;
+    padding: 8px 4px;
+    gap: 3px;
+    min-width: 0;
+    white-space: nowrap;
 }
 
 .px-btn.primary-end {

@@ -8,8 +8,10 @@ import { tileLabel } from '../core/grid/tiles.js';
 import { getMoveTargets, previewMove, applyMove } from '../core/rules/movement.js';
 import {
     getSwordTargets,
+    getBashTargets,
     getFireballTargets,
     resolveSword,
+    resolveBash,
     resolveFireball,
 } from '../core/rules/combat.js';
 import { runEnvironment } from '../core/rules/environment.js';
@@ -130,8 +132,9 @@ export class GameController {
             return;
         }
 
-        if (slot === 'sword' || slot === 'fireball') {
+        if (slot === 'sword' || slot === 'bash' || slot === 'fireball') {
             if (slot === 'fireball' && this.state.player.fireballCharges <= 0) return;
+            if (slot === 'bash' && this.state.player.bashUsed) return;
             if (this.mode !== 'attack') {
                 this.mode = 'attack';
                 this.weapon = slot;
@@ -243,7 +246,9 @@ export class GameController {
         const events =
             this.weapon === 'sword'
                 ? resolveSword(this.state, target)
-                : resolveFireball(this.state, target);
+                : this.weapon === 'bash'
+                    ? resolveBash(this.state, target)
+                    : resolveFireball(this.state, target);
 
         const completed = await this.timeline.play(events);
         if (!completed) return;
@@ -251,6 +256,13 @@ export class GameController {
         if (this.state.over) {
             this._handleGameOver();
             return;
+        }
+        if (
+            (this.weapon === 'bash' && this.state.player.bashUsed) ||
+            (this.weapon === 'fireball' && this.state.player.fireballCharges <= 0)
+        ) {
+            this.mode = 'move';
+            this.weapon = 'sword';
         }
         this.renderer.syncFromState(this.state);
         this._enterPlayerInput();
@@ -302,7 +314,8 @@ export class GameController {
 
         if (!(await this.timeline.wait(TIMINGS.phaseMs))) return;
 
-        // 3. Back to Player
+        // 3. Back to Player (advance turn counter for pulsing floor hazards)
+        this.state.turnNumber += 1;
         this.state.phase = PHASE.PLAYER;
         this.state.player.resetActions();
         this.renderer.syncFromState(this.state);
@@ -370,7 +383,9 @@ export class GameController {
                 this.validAttackTargets =
                     this.weapon === 'sword'
                         ? getSwordTargets(this.state)
-                        : getFireballTargets(this.state);
+                        : this.weapon === 'bash'
+                            ? getBashTargets(this.state)
+                            : getFireballTargets(this.state);
             }
         } else {
             this.validMoveTargets = [];
@@ -436,14 +451,33 @@ export class GameController {
             [EV.SWORD_SWING]: (e) => {
                 this.renderer.fx.particles?.burst(e.to.x, e.to.y, 'slash');
             },
+            [EV.BASH]: async (e, ctx) => {
+                this.renderer.fx.projectiles?.spawnMelee(e.from, e.to, TIMINGS.bashMs);
+                this.renderer.fx.particles?.burst(e.to.x, e.to.y, 'hit');
+                this.renderer.triggerShake(1.5, 120);
+                this._renderHudOnly();
+                await ctx.wait(TIMINGS.bashMs);
+            },
+            [EV.ENEMY_KNOCKED]: async (e, ctx) => {
+                this.renderer.tweenEnemyStep(e.id, e.from, e.to, TIMINGS.knockbackMs);
+                await ctx.wait(TIMINGS.knockbackMs);
+                if (!ctx.isCancelled()) this.renderer.stopEnemyTween(e.id, e.to);
+            },
+            [EV.TELEGRAPH_CHANGED]: () => {
+                this.renderer.syncTelegraphs(this.state);
+            },
             [EV.ATTACK_ROLL]: async (e, ctx) => {
                 if (this.renderer.fx.dice) {
-                    await this.renderer.fx.dice.playRoll(e.roll, e.damage, ctx);
+                    await this.renderer.fx.dice.playRoll(e.roll, e.damage, ctx, { crit: !!e.crit });
                 } else {
                     await ctx.wait(TIMINGS.diceSpinMs + TIMINGS.diceHoldMs);
                 }
-                if (!ctx.isCancelled() && e.damage === 0) {
-                    this.renderer.fx.floatingText?.spawnTile(e.x, e.y, 'MISS', PALETTE.steel);
+                if (!ctx.isCancelled()) {
+                    if (e.damage === 0) {
+                        this.renderer.fx.floatingText?.spawnTile(e.x, e.y, 'MISS', PALETTE.steel);
+                    } else if (e.crit) {
+                        this.renderer.fx.particles?.burst(e.x, e.y, 'hit');
+                    }
                 }
             },
             [EV.FIREBALL]: async (e, ctx) => {
@@ -495,7 +529,13 @@ export class GameController {
                 this._renderHudOnly();
             },
             [EV.NOTICE]: (e) => {
-                this.renderer.fx.floatingText?.spawnTile(e.x, e.y, e.text, PALETTE.steel);
+                const color =
+                    e.text.includes('SLAM') || e.text.includes('CRIT')
+                        ? PALETTE.gold
+                        : e.text.includes('DISRUPT') || e.text.includes('SEALED')
+                            ? PALETTE.ember
+                            : PALETTE.steel;
+                this.renderer.fx.floatingText?.spawnTile(e.x, e.y, e.text, color);
             },
         };
     }

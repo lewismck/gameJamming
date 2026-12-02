@@ -1,4 +1,5 @@
 import { TILE } from '../../core/grid/tiles.js';
+import { isFireTileActive } from '../../core/rules/environment.js';
 import { FRAME_PX, TILE_PX, LOGICAL_W, LOGICAL_H } from '../layout.js';
 import { makeOffscreenCanvas } from '../spriteCache.js';
 
@@ -32,7 +33,7 @@ export class LightingLayer {
         this.pixels = this.imageData ? new Uint32Array(this.imageData.data.buffer) : null;
     }
 
-    draw(targetCtx, { grid, player, enemies, projectiles, timeMs }) {
+    draw(targetCtx, { grid, player, enemies, projectiles, timeMs, turnNumber = 0 }) {
         if (!this.pixels || !this.imageData) return;
 
         const flicker = Math.sin(timeMs / 130) * 1.4 + Math.sin(timeMs / 79) * 0.9;
@@ -48,10 +49,11 @@ export class LightingLayer {
             for (let x = 0; x < grid.cols; x++) {
                 const t = grid.get(x, y);
                 if (t.type === TILE.FIRE_PIT) {
+                    const active = isFireTileActive(t, turnNumber);
                     lights.push({
                         px: FRAME_PX + x * TILE_PX + 8,
                         py: FRAME_PX + y * TILE_PX + 8,
-                        r: 25 + flicker * 0.6,
+                        r: (active ? 25 : 14) + flicker * (active ? 0.6 : 0.3),
                     });
                 } else if (t.type === TILE.EXIT) {
                     lights.push({

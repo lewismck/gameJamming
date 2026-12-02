@@ -13,8 +13,8 @@ export class DiceOverlay {
         this.active = null; // { roll, damage, phase: 'spin' | 'result' }
     }
 
-    async playRoll(roll, damage, ctx) {
-        this.active = { roll, damage, phase: 'spin' };
+    async playRoll(roll, damage, ctx, { crit = false } = {}) {
+        this.active = { roll, damage, crit, phase: 'spin' };
         const okSpin = await ctx.wait(TIMINGS.diceSpinMs);
         if (!okSpin) {
             this.active = null;
@@ -56,14 +56,16 @@ export class DiceOverlay {
                 color: PALETTE.ink,
                 shadow: null,
             });
-            const label =
-                this.active.damage === 0 ? 'MISS' : `${this.active.damage} DMG`;
-            const col =
-                this.active.damage === 0
+            const label = this.active.crit
+                ? 'CRIT +AP'
+                : this.active.damage === 0
+                    ? 'MISS'
+                    : `${this.active.damage} DMG`;
+            const col = this.active.crit || this.active.damage === 4
+                ? PALETTE.gold
+                : this.active.damage === 0
                     ? PALETTE.steel
-                    : this.active.damage === 4
-                        ? PALETTE.gold
-                        : PALETTE.ember;
+                    : PALETTE.ember;
             drawPixelText(ctx, label, cx, by + 31, { color: col, shadow: PALETTE.ink });
         } else {
             drawPixelText(ctx, 'ROLL...', cx, by + 31, { color: PALETTE.bone });

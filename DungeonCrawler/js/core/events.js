@@ -6,11 +6,15 @@ export const EV = Object.freeze({
     ENEMY_MOVED: 'ENEMY_MOVED', // { id, path }
     DAMAGE: 'DAMAGE', // { targetId, amount, source, x, y }
     KILLED: 'KILLED', // { targetId, name, by, x, y, xp }
-    ATTACK_ROLL: 'ATTACK_ROLL', // { roll, damage, x, y }
+    ATTACK_ROLL: 'ATTACK_ROLL', // { roll, damage, crit, x, y }
+    CRIT: 'CRIT', // { roll, x, y }
     SWORD_SWING: 'SWORD_SWING', // { from, to }
+    BASH: 'BASH', // { from, to }
+    ENEMY_KNOCKED: 'ENEMY_KNOCKED', // { id, from, to }
     FIREBALL: 'FIREBALL', // { from, to }
     BEAM: 'BEAM', // { from, to, sourceId }
     MELEE: 'MELEE', // { from, to, sourceId }
+    TELEGRAPH_CHANGED: 'TELEGRAPH_CHANGED', // {}
     SPIKES: 'SPIKES', // { tiles }
     FIRE_FLARE: 'FIRE_FLARE', // { tiles }
     SLIME_TRAIL: 'SLIME_TRAIL', // { tiles }

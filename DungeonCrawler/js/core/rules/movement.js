@@ -1,9 +1,11 @@
 import { EV, ev, log } from '../events.js';
 import { PHASE } from '../GameState.js';
+import { DIRS4 } from '../grid/Grid.js';
 import { TILE } from '../grid/tiles.js';
 import { reachable, findPath } from '../grid/pathfinding.js';
 import { applyDamage } from './damage.js';
 import { openChest } from './chest.js';
+import { isFireTileActive } from './environment.js';
 
 /**
  * Valid move destinations: reachable within remaining actions, excluding tiles
@@ -47,12 +49,18 @@ export function previewMove(state, to) {
         }
     }
 
-    return { to: { x: to.x, y: to.y }, path, cost: path.length, damage };
+    const destTile = state.grid.get(to.x, to.y);
+    const fatalFire = isFireTileActive(destTile, state.turnNumber);
+    const spikeDanger = state.grid
+        .neighbors(to.x, to.y, DIRS4)
+        .some((n) => state.grid.get(n.x, n.y)?.type === TILE.SPIKE_WALL);
+
+    return { to: { x: to.x, y: to.y }, path, cost: path.length, damage, fatalFire, spikeDanger };
 }
 
 /**
  * Apply a player move along a validated path, one step at a time.
- * Stops early on death or reaching the exit. Chests open only when landing on them.
+ * Auto-opens chests walked over; stops early on death or reaching the exit.
  */
 export function applyMove(state, path) {
     if (state.over || state.phase !== PHASE.PLAYER || !path || path.length === 0) {
@@ -111,13 +119,15 @@ export function applyMove(state, path) {
             return events;
         }
 
+        if (tile && tile.type === TILE.CHEST) {
+            events.push(...openChest(state, step.x, step.y));
+        }
+
         if (tile && tile.type === TILE.EXIT) {
             events.push(ev(EV.EXIT_REACHED, { x: step.x, y: step.y }));
             return events;
         }
     }
 
-    // Chest opens only if the player ends their move on it
-    events.push(...openChest(state, state.player.x, state.player.y));
     return events;
 }

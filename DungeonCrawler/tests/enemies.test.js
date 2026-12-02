@@ -30,28 +30,37 @@ describe('enemy behaviours', () => {
         expect(events.some((e) => e.type === EV.SLIME_TRAIL)).toBe(true);
     });
 
-    it('spellcaster shoots if aligned with clear LOS, blocked by walls', () => {
+    it('spellcaster telegraphs beam when aligned (blocked by walls) and fires next turn', () => {
         const state = makeState();
         const caster = createEnemy(1, 'spellcaster', 3, 0, BALANCE);
         state.enemies.push(caster);
 
-        // Blocked by wall -> moves instead of shooting
+        // Blocked by wall -> moves instead of locking aim
         state.grid.set(3, 3, TILE.WALL);
         runEnemy(state, caster);
         expect(state.player.hp).toBe(5);
+        expect(caster.aim).toBeNull();
         expect(caster.y).toBeGreaterThan(0);
 
-        // Clear wall and align -> shoots without moving
+        // Clear wall and align -> locks aim on Turn 1 without damaging yet
         state.grid.set(3, 3, TILE.FLOOR);
         caster.x = 3;
         caster.y = 1;
-        const events = runEnemy(state, caster);
+        const chargeEvents = runEnemy(state, caster);
         expect(caster.y).toBe(1);
+        expect(caster.aim).toEqual({ dx: 0, dy: 1 });
+        expect(state.player.hp).toBe(5);
+        expect(chargeEvents.some((e) => e.type === EV.TELEGRAPH_CHANGED)).toBe(true);
+        expect(chargeEvents.some((e) => e.type === EV.BEAM)).toBe(false);
+
+        // Turn 2 -> fires along locked aim line and clears aim
+        const fireEvents = runEnemy(state, caster);
+        expect(caster.aim).toBeNull();
         expect(state.player.hp).toBe(3);
-        expect(events.some((e) => e.type === EV.BEAM)).toBe(true);
+        expect(fireEvents.some((e) => e.type === EV.BEAM)).toBe(true);
     });
 
-    it('spellcaster moves and then shoots if alignment is achieved after moving', () => {
+    it('spellcaster moves and then locks telegraph if aligned after moving', () => {
         const state = makeState();
         state.player.x = 5;
         state.player.y = 3;
@@ -64,9 +73,10 @@ describe('enemy behaviours', () => {
         const events = runEnemy(state, caster);
         expect(caster.x).toBe(4);
         expect(caster.y).toBe(3);
+        expect(caster.aim).toEqual({ dx: 1, dy: 0 });
         expect(events.some((e) => e.type === EV.ENEMY_MOVED)).toBe(true);
-        expect(events.some((e) => e.type === EV.BEAM)).toBe(true);
-        expect(state.player.hp).toBe(3);
+        expect(events.some((e) => e.type === EV.TELEGRAPH_CHANGED)).toBe(true);
+        expect(state.player.hp).toBe(5);
     });
 
     it('logs friendly fire kill cleanly (B1) and tags actual victim (B2)', () => {
@@ -75,6 +85,12 @@ describe('enemy behaviours', () => {
         const gremlin = createEnemy(2, 'gremlin', 3, 3, BALANCE); // 2 hp, in LOS
         state.enemies.push(caster, gremlin);
 
+        // Turn 1: caster locks aim down column 3; gremlin advances to (3,5)
+        runAllEnemies(state);
+        expect(caster.aim).toEqual({ dx: 0, dy: 1 });
+        expect(state.player.hp).toBe(5);
+
+        // Turn 2: caster fires down column 3, hitting Gremlin (friendly fire!)
         const events = runAllEnemies(state);
         expect(state.enemies).toEqual([caster]);
         expect(state.player.hp).toBe(5);
@@ -84,7 +100,7 @@ describe('enemy behaviours', () => {
         expect(killLog.text).toBe("Spellcaster's beam killed Gremlin");
         expect(killLog.icon).toBe('skull');
         const dmgEv = events.find((e) => e.type === EV.DAMAGE);
-        expect(dmgEv).toMatchObject({ targetId: gremlin.id, amount: 2, x: 3, y: 3 });
+        expect(dmgEv).toMatchObject({ targetId: gremlin.id, amount: 2, x: 3, y: 5 });
     });
 
     it('gremlin attacks immediately if adjacent, otherwise chases up to 3 steps', () => {

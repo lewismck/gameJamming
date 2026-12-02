@@ -43,21 +43,34 @@ describe('movement rules', () => {
         expect(events.some((e) => e.type === EV.PLAYER_DIED)).toBe(true);
     });
 
-    it('opens chest only if player ends their move on it', () => {
+    it('auto-opens chest when walking over or landing on it', () => {
         const state = makeState({ px: 0, py: 0, hp: 2, actions: 3 });
         state.grid.set(1, 0, TILE.CHEST);
         state.grid.get(1, 0).chest = 'health';
 
-        // Passing over (1,0) to (2,0) should NOT open the chest
+        // Passing over (1,0) to (2,0) auto-opens the chest smoothly
         const passEvents = applyMove(state, [{ x: 1, y: 0 }, { x: 2, y: 0 }]);
-        expect(state.grid.get(1, 0).type).toBe(TILE.CHEST);
-        expect(passEvents.some((e) => e.type === EV.CHEST_OPENED)).toBe(false);
-
-        // Ending on (1,0) SHOULD open the chest
-        const landEvents = applyMove(state, [{ x: 1, y: 0 }]);
         expect(state.grid.get(1, 0).type).toBe(TILE.FLOOR);
         expect(state.player.hp).toBe(3);
-        expect(landEvents.some((e) => e.type === EV.CHEST_OPENED)).toBe(true);
+        expect(passEvents.some((e) => e.type === EV.CHEST_OPENED)).toBe(true);
+    });
+
+    it('flags fatalFire (active pit only) and spikeDanger in move previews', () => {
+        const state = makeState({ px: 0, py: 2, hp: 4, actions: 3 });
+        state.grid.set(1, 2, TILE.FIRE_PIT);
+        state.grid.get(1, 2).pulsing = true;
+        state.grid.set(2, 1, TILE.SPIKE_WALL);
+
+        // Turn 0: pulsing fire pit is dormant (safe!), spike neighbour is flagged
+        const safeFirePreview = previewMove(state, { x: 1, y: 2 });
+        expect(safeFirePreview.fatalFire).toBe(false);
+        const spikePreview = previewMove(state, { x: 2, y: 2 });
+        expect(spikePreview.spikeDanger).toBe(true);
+
+        // Turn 1: pulsing fire pit is blazing (fatal!)
+        state.turnNumber = 1;
+        const hotFirePreview = previewMove(state, { x: 1, y: 2 });
+        expect(hotFirePreview.fatalFire).toBe(true);
     });
 
     it('emits EXIT_REACHED when stepping onto exit', () => {

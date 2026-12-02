@@ -1,5 +1,6 @@
 import { PALETTE } from '../../config/palette.js';
 import { TILE } from '../../core/grid/tiles.js';
+import { isFireTileActive } from '../../core/rules/environment.js';
 import { FRAME_PX, TILE_PX, LOGICAL_W, LOGICAL_H } from '../layout.js';
 import { getSpriteFrame } from '../spriteCache.js';
 import {
@@ -11,6 +12,7 @@ import {
     START_STAIRS,
     EXIT_STAIRS,
     FIRE_COALS,
+    FIRE_EMBERS,
     SLIME_PUDDLE,
 } from './sprites/tiles.js';
 
@@ -98,8 +100,8 @@ export function bakeFloorLayer(ctx, grid, seed) {
     }
 }
 
-/** Draw animated tiles (spike traps, chests, exit stairwell, fire coals, slime puddles). */
-export function drawAnimatedTiles(ctx, grid, slimeMap, timeMs, chestSet = null) {
+/** Draw animated tiles (spike traps, chests, exit stairwell, fire coals/embers, slime puddles). */
+export function drawAnimatedTiles(ctx, grid, slimeMap, timeMs, chestSet = null, turnNumber = 0) {
     for (let y = 0; y < grid.rows; y++) {
         for (let x = 0; x < grid.cols; x++) {
             const tile = grid.get(x, y);
@@ -119,8 +121,11 @@ export function drawAnimatedTiles(ctx, grid, slimeMap, timeMs, chestSet = null) 
                 const sp = getSpriteFrame('exitStairs', EXIT_STAIRS, frame);
                 ctx.drawImage(sp.canvas, px, py);
             } else if (tile.type === TILE.FIRE_PIT) {
-                const frame = Math.floor((timeMs / 1000) * FIRE_COALS.fps) + x + y;
-                const sp = getSpriteFrame('fireCoals', FIRE_COALS, frame);
+                const active = isFireTileActive(tile, turnNumber);
+                const def = active ? FIRE_COALS : FIRE_EMBERS;
+                const key = active ? 'fireCoals' : 'fireEmbers';
+                const frame = Math.floor((timeMs / 1000) * def.fps) + x + y;
+                const sp = getSpriteFrame(key, def, frame);
                 ctx.drawImage(sp.canvas, px, py);
             }
 

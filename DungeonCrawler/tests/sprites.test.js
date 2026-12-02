@@ -16,6 +16,7 @@ import {
     START_STAIRS,
     EXIT_STAIRS,
     FIRE_COALS,
+    FIRE_EMBERS,
     FIRE_FLARE,
     SLIME_PUDDLE,
 } from '../js/render/art/sprites/tiles.js';
@@ -45,6 +46,7 @@ const ALL_SPRITES = {
     START_STAIRS,
     EXIT_STAIRS,
     FIRE_COALS,
+    FIRE_EMBERS,
     FIRE_FLARE,
     SLIME_PUDDLE,
     D20_SPRITE,

@@ -22,6 +22,7 @@ export class Hud {
 
         this.moveBtn = doc.getElementById('move-btn');
         this.attackBtn = doc.getElementById('attack-btn');
+        this.bashBtn = doc.getElementById('bash-btn');
         this.fireballBtn = doc.getElementById('fireball-btn');
         this.endTurnBtn = doc.getElementById('end-turn-btn');
         this.gameLogBtn = doc.getElementById('game-log-btn');
@@ -41,6 +42,7 @@ export class Hud {
 
         this.moveBtn?.addEventListener('click', () => selectSlot('move'));
         this.attackBtn?.addEventListener('click', () => selectSlot('sword'));
+        this.bashBtn?.addEventListener('click', () => selectSlot('bash'));
         this.fireballBtn?.addEventListener('click', () => selectSlot('fireball'));
         this.endTurnBtn?.addEventListener('click', handlers.onEndTurn);
         this.gameLogBtn?.addEventListener('click', handlers.onOpenLog);
@@ -90,10 +92,11 @@ export class Hud {
             this.movesDisplay.textContent = `AP ${state.player.actions}/${state.player.maxActions}`;
         }
 
-        // 3. L2 1-Row RPG Hotbar: [Move] [Sword] [Fire xN]
+        // 3. L2 1-Row RPG Hotbar: [Move] [Sword] [Bash] [Fire xN]
         const canSpendAp = canAct && state.player.hasActions();
         const isMove = mode === 'move';
         const isSword = mode === 'attack' && weapon === 'sword';
+        const isBash = mode === 'attack' && weapon === 'bash';
         const isFire = mode === 'attack' && weapon === 'fireball';
 
         if (this.moveBtn) {
@@ -108,6 +111,15 @@ export class Hud {
             this.attackBtn.disabled = !canSpendAp;
             this.attackBtn.classList.toggle('selected-slot', isSword && canSpendAp);
             this.attackBtn.classList.toggle('ready-confirm', isSword && hasAttackTarget && canSpendAp);
+        }
+
+        if (this.bashBtn) {
+            const bashReady = !state.player.bashUsed;
+            const bashLabel = !bashReady ? 'Used' : isBash && hasAttackTarget ? 'Shove!' : 'Bash';
+            this.bashBtn.innerHTML = `${ICONS.shield}<span>${bashLabel}</span>`;
+            this.bashBtn.disabled = !canSpendAp || !bashReady;
+            this.bashBtn.classList.toggle('selected-slot', isBash && canSpendAp && bashReady);
+            this.bashBtn.classList.toggle('ready-confirm', isBash && hasAttackTarget && canSpendAp && bashReady);
         }
 
         if (this.fireballBtn) {

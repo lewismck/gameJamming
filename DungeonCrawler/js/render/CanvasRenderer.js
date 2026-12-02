@@ -7,6 +7,7 @@ import { createTileTween, sampleTileTween } from './tween.js';
 import { bakeFloorLayer, drawAnimatedTiles, drawExitFlourish } from './art/tileArt.js';
 import { drawPlayerEntity, drawEnemyEntity } from './art/entityArt.js';
 import { drawHighlights } from './fx/highlights.js';
+import { drawTelegraphs } from './fx/telegraphs.js';
 import { drawPixelText } from './pixelFont.js';
 
 /**
@@ -29,6 +30,7 @@ export class CanvasRenderer {
         this.layout = computeBoardLayout(320, 384, 1);
         this.grid = null;
         this.seed = 0;
+        this.turnNumber = 0;
         this.floorDirty = true;
 
         this.visualPlayer = { x: 0, y: 0, moving: false, hitFlashUntil: 0, tween: null };
@@ -113,6 +115,7 @@ export class CanvasRenderer {
     syncFromState(state) {
         this.grid = state.grid;
         this.seed = state.seed ^ state.dungeonsCleared;
+        this.turnNumber = state.turnNumber ?? 0;
         this.floorDirty = true;
 
         this.visualPlayer = {
@@ -132,6 +135,11 @@ export class CanvasRenderer {
                 name: e.name,
                 x: e.x,
                 y: e.y,
+                hp: e.hp,
+                maxHp: e.maxHp,
+                isBoss: !!e.isBoss,
+                aim: e.aim ? { ...e.aim } : null,
+                bossTelegraph: e.bossTelegraph ? { ...e.bossTelegraph } : null,
                 hitFlashUntil: 0,
                 tween: null,
             });
@@ -147,6 +155,16 @@ export class CanvasRenderer {
                 this.visualChests.add(`${tile.x},${tile.y}`);
             }
         });
+    }
+
+    syncTelegraphs(state) {
+        this.turnNumber = state.turnNumber ?? 0;
+        for (const e of state.enemies) {
+            const ve = this.visualEnemies.get(e.id);
+            if (!ve) continue;
+            ve.aim = e.aim ? { ...e.aim } : null;
+            ve.bossTelegraph = e.bossTelegraph ? { ...e.bossTelegraph } : null;
+        }
     }
 
     setHighlights(next) {
@@ -275,11 +293,12 @@ export class CanvasRenderer {
         // 1. Baked dungeon floor + walls
         g.drawImage(this.floorLayer, 0, 0);
 
-        // 2. Animated floor tiles (spike traps, chests, exit glow, fire coals, slime puddles)
-        drawAnimatedTiles(g, this.grid, this.visualSlime, now, this.visualChests);
+        // 2. Animated floor tiles (spike traps, chests, exit glow, fire coals/embers, slime puddles)
+        drawAnimatedTiles(g, this.grid, this.visualSlime, now, this.visualChests, this.turnNumber);
 
-        // 3. Move / attack / selection highlights
+        // 3. Move / attack / selection highlights & enemy telegraphs
         drawHighlights(g, this.highlights, now);
+        drawTelegraphs(g, this.grid, this.visualPlayer, this.visualEnemies, now);
 
         // 4. Entities (y-sorted so southern sprites naturally overlap northern ones)
         const entities = [
@@ -306,6 +325,7 @@ export class CanvasRenderer {
                 enemies: this.visualEnemies,
                 projectiles: this.fx.projectiles,
                 timeMs: now,
+                turnNumber: this.turnNumber,
             });
         }
 

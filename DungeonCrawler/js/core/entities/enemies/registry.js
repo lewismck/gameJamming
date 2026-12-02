@@ -26,5 +26,7 @@ export function createEnemy(id, type, x, y, balance) {
         xp: stats.xp,
         beamDamage: stats.beamDamage ?? 0,
         meleeDamage: stats.meleeDamage ?? 0,
+        aim: null,
+        isBoss: !!stats.isBoss,
     };
 }

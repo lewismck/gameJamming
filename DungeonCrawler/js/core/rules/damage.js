@@ -12,7 +12,10 @@ export function killMessage(state, source, victimName) {
     switch (source) {
         case 'sword':
         case 'fireball':
+        case 'bash':
             return `You killed ${victimName}`;
+        case 'slam':
+            return `You slammed ${victimName} into oblivion`;
         case 'spikes':
             return `Spikes killed ${victimName}`;
         case 'fire':
@@ -53,7 +56,11 @@ export function applyDamage(state, target, amount, source) {
     enemy.hp -= amount;
     events.push(
         log(
-            source === 'fire' ? `${enemy.name} is burned` : `${enemy.name} takes ${amount} damage`,
+            source === 'fire'
+                ? `${enemy.name} is burned`
+                : source === 'slam'
+                    ? `${enemy.name} slams for ${amount} damage`
+                    : `${enemy.name} takes ${amount} damage`,
             source === 'fire' ? 'fire' : 'sword',
         ),
     );

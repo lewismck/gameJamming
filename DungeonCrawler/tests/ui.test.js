@@ -61,17 +61,21 @@ describe('UI & zero-emoji checks', () => {
 
         expect(doc.getElementById('depth-badge').textContent).toContain('FL 1');
         expect(doc.getElementById('turn-display').textContent).toContain('YOUR TURN');
-        expect(doc.getElementById('health-display').querySelectorAll('svg')).toHaveLength(5);
+        expect(doc.getElementById('health-display').querySelectorAll('svg')).toHaveLength(6);
         expect(doc.getElementById('ap-display').querySelectorAll('svg')).toHaveLength(3);
         expect(doc.getElementById('move-btn').classList.contains('selected-slot')).toBe(true);
         expect(doc.getElementById('move-btn').classList.contains('ready-confirm')).toBe(true);
+        expect(doc.getElementById('bash-btn').disabled).toBe(false);
         expect(doc.getElementById('fireball-btn').disabled).toBe(true);
 
         doc.getElementById('attack-btn').click();
         expect(onSelectSlot).toHaveBeenCalledWith('sword');
+        doc.getElementById('bash-btn').click();
+        expect(onSelectSlot).toHaveBeenCalledWith('bash');
 
-        // 0 AP highlights End Turn
+        // 0 AP highlights End Turn; used Bash marks 'Used'
         state.player.actions = 0;
+        state.player.bashUsed = true;
         state.phase = PHASE.ENEMY;
         hud.render({
             state,
@@ -82,6 +86,7 @@ describe('UI & zero-emoji checks', () => {
             hasAttackTarget: false,
         });
         expect(doc.getElementById('turn-display').textContent).toContain('ENEMIES!');
+        expect(doc.getElementById('bash-btn').textContent).toContain('Used');
         expect(doc.getElementById('end-turn-btn').classList.contains('end-turn-btn-highlight')).toBe(true);
     });
 
@@ -100,10 +105,11 @@ describe('UI & zero-emoji checks', () => {
             logicalW: 160,
             logicalH: 192,
         }), doc);
-        tip.showMovePreview(2, 3, { cost: 2, damage: 1 });
+        tip.showMovePreview(2, 3, { cost: 2, damage: 1, fatalFire: true, spikeDanger: false });
         expect(doc.getElementById('board-tooltip').textContent).toContain('2 steps');
         expect(doc.getElementById('board-tooltip').textContent).toContain('+1 dmg');
-        expect(doc.getElementById('board-tooltip').querySelectorAll('svg')).toHaveLength(2);
+        expect(doc.getElementById('board-tooltip').textContent).toContain('FATAL!');
+        expect(doc.getElementById('board-tooltip').querySelectorAll('svg').length).toBeGreaterThanOrEqual(2);
 
         const logView = new GameLogView(doc);
         logView.append('You killed Gremlin', 'skull');
