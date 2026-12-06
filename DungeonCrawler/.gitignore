@@ -1,3 +1,7 @@
 node_modules/
 dist/
 .DS_Store
+*.log
+DEPLOYMENT.md
+deploy.sh
+.env.deploy
