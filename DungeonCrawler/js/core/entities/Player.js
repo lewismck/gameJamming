@@ -1,7 +1,17 @@
 export const PLAYER_ID = 'player';
 
 export class Player {
-    constructor({ x, y, hp, maxHp, actions, fireballCharges, xp = 0, god = false }) {
+    constructor({
+        x,
+        y,
+        hp,
+        maxHp,
+        actions,
+        fireballCharges,
+        xp = 0,
+        god = false,
+        nextLevelXp = 75,
+    }) {
         this.id = PLAYER_ID;
         this.x = x;
         this.y = y;
@@ -15,7 +25,7 @@ export class Player {
         this.bashUsed = false;
         this.relics = [];
         this.level = 1;
-        this.nextLevelXp = 80;
+        this.nextLevelXp = nextLevelXp;
         this.killCount = 0;
     }
 

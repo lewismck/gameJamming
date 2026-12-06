@@ -119,6 +119,12 @@ header h1 {
     color: var(--gold);
 }
 
+.stat-pill.xp-flash {
+    border-color: var(--gold);
+    background: #4a3514;
+    color: #ffffff;
+}
+
 .phase-pill {
     margin-inline-start: auto;
     border-color: var(--move-blue);
@@ -296,22 +302,51 @@ canvas#board {
 
 .relic-shelf {
     display: flex;
-    align-items: center;
-    flex-wrap: wrap;
+    flex-direction: column;
+    align-items: stretch;
     gap: 4px;
     padding: 4px 6px;
     background: var(--ink);
     border: 2px solid var(--stone-dark);
 }
 
+.relic-pips-row {
+    display: flex;
+    align-items: center;
+    flex-wrap: wrap;
+    gap: 4px;
+}
+
 .relic-pip {
     display: inline-flex;
     align-items: center;
     justify-content: center;
-    width: 20px;
-    height: 20px;
+    width: 22px;
+    height: 22px;
+    padding: 0;
     background: var(--shadow);
     border: 1px solid var(--gold);
+    box-shadow: none;
+}
+
+.relic-pip.active {
+    border-color: #ffffff;
+    background: var(--stone-dark);
+}
+
+.relic-inspect {
+    font-family: ui-monospace, 'SFMono-Regular', Menlo, monospace;
+    font-size: 0.72rem;
+    line-height: 1.4;
+    color: var(--bone);
+    padding: 4px 6px;
+    background: var(--shadow);
+    border-left: 2px solid var(--gold);
+    text-align: left;
+}
+
+.relic-inspect strong {
+    color: var(--gold);
 }
 
 .deck-row {
@@ -562,19 +597,45 @@ button {
 .relic-card-body {
     display: flex;
     flex-direction: column;
-    gap: 4px;
+    gap: 5px;
     min-width: 0;
 }
 
 .relic-card-name {
-    font-size: 0.6rem;
+    font-size: 0.66rem;
     color: var(--gold);
 }
 
 .relic-card-desc {
-    font-size: 0.5rem;
-    line-height: 1.5;
+    font-family: ui-monospace, 'SFMono-Regular', Menlo, monospace;
+    font-size: 0.78rem;
+    line-height: 1.45;
     color: var(--bone);
+}
+
+#relic-pick-overlay {
+    transition: opacity 0.48s ease-out;
+}
+
+#relic-pick-overlay .menu-box {
+    transform: translateY(10px) scale(0.97);
+    transition: transform 0.45s cubic-bezier(0.22, 1, 0.36, 1);
+}
+
+#relic-pick-overlay.active .menu-box {
+    transform: translateY(0) scale(1);
+}
+
+#relic-pick-overlay.guarding .relic-card {
+    pointer-events: none;
+}
+
+@media (prefers-reduced-motion: reduce) {
+    #relic-pick-overlay,
+    #relic-pick-overlay .menu-box {
+        transition-duration: 0.01s;
+        transform: none;
+    }
 }
 
 .doors-grid {

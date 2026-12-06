@@ -53,9 +53,9 @@ export const BALANCE = {
     },
 
     enemies: {
-        slime: { name: 'Slime', hp: 3, move: 2, xp: 10 },
-        spellcaster: { name: 'Spellcaster', hp: 2, move: 2, xp: 15, beamDamage: 2 },
-        gremlin: { name: 'Gremlin', hp: 2, move: 3, xp: 15, meleeDamage: 1 },
+        slime: { name: 'Slime', hp: 3, move: 2, xp: 15 },
+        spellcaster: { name: 'Spellcaster', hp: 2, move: 2, xp: 20, beamDamage: 2 },
+        gremlin: { name: 'Gremlin', hp: 2, move: 3, xp: 20, meleeDamage: 1 },
         archLich: { name: 'Arch-Lich', hp: 10, move: 2, xp: 150, beamDamage: 2, isBoss: true },
     },
 
@@ -72,7 +72,9 @@ export const BALANCE = {
     },
 
     progression: {
-        levelXp: 100,
+        levelXp: 0,
+        levelBaseXp: 75,
+        levelStepXp: 25,
         fireballOnDescend: 1,
         overflowHealthXp: 5, // health chest at full HP (bug B8)
     },

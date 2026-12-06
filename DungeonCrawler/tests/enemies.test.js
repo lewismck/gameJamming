@@ -94,7 +94,7 @@ describe('enemy behaviours', () => {
         const events = runAllEnemies(state);
         expect(state.enemies).toEqual([caster]);
         expect(state.player.hp).toBe(5);
-        expect(state.player.xp).toBe(15);
+        expect(state.player.xp).toBe(20);
 
         const killLog = events.find((e) => e.type === EV.LOG && e.text.includes('killed'));
         expect(killLog.text).toBe("Spellcaster's beam killed Gremlin");

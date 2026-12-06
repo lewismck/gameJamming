@@ -73,9 +73,10 @@ describe('UI & zero-emoji checks', () => {
         doc.getElementById('bash-btn').click();
         expect(onSelectSlot).toHaveBeenCalledWith('bash');
 
-        // 0 AP highlights End Turn; used Bash marks 'Used'
+        // 0 AP highlights End Turn; used Bash marks 'Used'; Relic Shelf supports tap-to-inspect
         state.player.actions = 0;
         state.player.bashUsed = true;
+        state.player.relics = ['luckyDie'];
         state.phase = PHASE.ENEMY;
         hud.render({
             state,
@@ -88,6 +89,24 @@ describe('UI & zero-emoji checks', () => {
         expect(doc.getElementById('turn-display').textContent).toContain('ENEMIES!');
         expect(doc.getElementById('bash-btn').textContent).toContain('Used');
         expect(doc.getElementById('end-turn-btn').classList.contains('end-turn-btn-highlight')).toBe(true);
+        expect(doc.getElementById('relic-shelf').classList.contains('hidden')).toBe(false);
+
+        doc.querySelector('#relic-shelf .relic-pip').click();
+        expect(doc.querySelector('#relic-shelf .relic-inspect').textContent).toContain('Roll with advantage!');
+        doc.querySelector('#relic-shelf .relic-pip').click();
+        expect(doc.querySelector('#relic-shelf .relic-inspect')).toBeNull();
+
+        // Swift Greaves Turn 1 displays 4 AP pips when actions exceed maxActions
+        state.player.actions = 4;
+        hud.render({
+            state,
+            mode: 'move',
+            weapon: 'sword',
+            canAct: true,
+            hasMoveTarget: false,
+            hasAttackTarget: false,
+        });
+        expect(doc.getElementById('ap-display').querySelectorAll('svg')).toHaveLength(4);
     });
 
     it('renders pixel SVG icons in Tooltip, GameLogView, and Overlays without altering titles', () => {
@@ -123,14 +142,26 @@ describe('UI & zero-emoji checks', () => {
         expect(doc.getElementById('menu-best-stats').classList.contains('hidden')).toBe(false);
         expect(doc.getElementById('menu-best-stats').textContent).toContain('350');
 
+        overlays.setLevelClearVisible(true, { xpAward: 0, fireballAward: 1 });
+        expect(doc.getElementById('level-clear-rewards').textContent).toContain('+1');
+        expect(doc.getElementById('level-clear-rewards').textContent).not.toContain('XP BONUS');
+
+        vi.useFakeTimers();
         const onPickRelic = vi.fn();
         overlays.showRelicChoices(
-            [{ id: 'luckyDie', name: 'Lucky Die', desc: 'Roll twice', icon: 'die' }],
+            [{ id: 'luckyDie', name: 'Lucky Die', desc: 'Roll with advantage!', icon: 'die' }],
             onPickRelic,
+            { guardMs: 320 },
         );
         expect(doc.getElementById('relic-pick-overlay').classList.contains('active')).toBe(true);
+        expect(doc.getElementById('relic-pick-overlay').classList.contains('guarding')).toBe(true);
+        doc.querySelector('#relic-choices .relic-card').click();
+        expect(onPickRelic).not.toHaveBeenCalled();
+        vi.advanceTimersByTime(350);
+        expect(doc.getElementById('relic-pick-overlay').classList.contains('guarding')).toBe(false);
         doc.querySelector('#relic-choices .relic-card').click();
         expect(onPickRelic).toHaveBeenCalledWith('luckyDie');
+        vi.useRealTimers();
 
         const onPickPath = vi.fn();
         overlays.showPathFork(

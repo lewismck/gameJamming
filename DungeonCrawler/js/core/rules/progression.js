@@ -165,6 +165,7 @@ export function newRun({ seed = randomSeed(), balance = BALANCE, startDepth = 0,
         fireballCharges: balance.player.fireballCharges,
         xp: 0,
         god,
+        nextLevelXp: balance.progression.levelBaseXp ?? 75,
     });
 
     const levelRng = createRng(deriveSeed(state.seed, state.dungeonsCleared));

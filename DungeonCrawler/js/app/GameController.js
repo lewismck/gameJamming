@@ -464,7 +464,9 @@ export class GameController {
                 this.validAttackTargets = [];
                 this._syncHighlights();
                 this._renderHudOnly();
-                this.overlays.showRelicChoices(choices, (id) => this._pickRelic(id));
+                this.overlays.showRelicChoices(choices, (id) => this._pickRelic(id), {
+                    guardMs: TIMINGS.relicCardGuardMs,
+                });
                 return;
             }
             this.state.pendingRelicPicks = 0;
@@ -663,10 +665,13 @@ export class GameController {
                 this.portraitView?.triggerGrin();
                 this._renderHudOnly();
             },
-            [EV.LEVEL_UP]: (e) => {
-                this.renderer.fx.floatingText?.spawnTile(e.x, e.y, `LV ${e.level}!`, PALETTE.gold);
+            [EV.LEVEL_UP]: async (e, ctx) => {
+                this.renderer.fx.particles?.burst(e.x, e.y, 'gold');
+                this.renderer.fx.floatingText?.spawnTile(e.x, e.y, 'LEVEL UP!', PALETTE.gold);
                 this.portraitView?.triggerGrin();
+                this.hud.flashXp?.();
                 this._renderHudOnly();
+                await ctx.wait(TIMINGS.levelUpBeatMs);
             },
             [EV.NOTICE]: (e) => {
                 const color =

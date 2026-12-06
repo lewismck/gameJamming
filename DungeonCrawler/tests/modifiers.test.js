@@ -9,7 +9,7 @@ import { newRun, nextDungeon } from '../js/core/rules/progression.js';
 import { ROOM_MODIFIERS, getModifier, rollDescentChoices } from '../js/core/modifiers.js';
 
 describe('room modifiers & branching descent', () => {
-    it('defines 6 distinct modifiers and skips Hearth when player is at full HP', () => {
+    it('defines 6 distinct modifiers and skips healing rooms when player is at full HP', () => {
         expect(ROOM_MODIFIERS).toHaveLength(6);
         const state = newRun({ seed: 10, balance: BALANCE });
         state.player.hp = state.player.maxHp;
@@ -18,16 +18,17 @@ describe('room modifiers & branching descent', () => {
             const pair = rollDescentChoices(createRng(seed), state);
             expect(pair).toHaveLength(2);
             expect(pair[0].id).not.toBe(pair[1].id);
-            expect(pair.some((m) => m.id === 'hearth')).toBe(false);
+            expect(pair.some((m) => m.id === 'hearth' || m.id === 'shrine')).toBe(false);
         }
 
-        // Damaged player can see Hearth Alcove
+        // Damaged player can see Hearth Alcove & Cursed Shrine
         state.player.hp = 2;
         const allSeen = new Set();
         for (let seed = 1; seed <= 50; seed++) {
             for (const m of rollDescentChoices(createRng(seed), state)) allSeen.add(m.id);
         }
         expect(allSeen.has('hearth')).toBe(true);
+        expect(allSeen.has('shrine')).toBe(true);
     });
 
     it('applies Vault, Warren, Shrine, Foundry, Hearth, and Gallery modifiers faithfully', () => {
@@ -45,21 +46,23 @@ describe('room modifiers & branching descent', () => {
         expect(sWarren.player.fireballCharges).toBe(baseFb + 1 + BALANCE.progression.fireballOnDescend);
         expect(sWarren.enemies.every((e) => e.type === 'slime')).toBe(true);
 
-        // Shrine: queues bonus relic pick + 1 extra enemy
+        // Shrine: full heal + 2 extra enemies (level-up remains the sole relic trigger)
         const sShrine = newRun({ seed: 10, balance: BALANCE });
+        sShrine.player.hp = 2;
         nextDungeon(sShrine, 'shrine');
-        expect(sShrine.pendingRelicPicks).toBeGreaterThanOrEqual(2); // 100 XP level-up + shrine bonus
-        expect(sShrine.enemies).toHaveLength(BALANCE.spawn.floorCounts[1] + 1);
+        expect(sShrine.player.hp).toBe(sShrine.player.maxHp);
+        expect(sShrine.pendingRelicPicks).toBe(0);
+        expect(sShrine.enemies).toHaveLength(BALANCE.spawn.floorCounts[1] + 2);
 
         // Foundry: extra lava + 2x kill XP
         const sFoundry = newRun({ seed: 10, balance: BALANCE });
         nextDungeon(sFoundry, 'foundry');
         expect(sFoundry.grid.tilesOfType(TILE.FIRE_PIT).length).toBeGreaterThanOrEqual(5);
-        const target = createEnemy(99, 'slime', 4, 4, BALANCE); // 10 base xp -> 20 with foundry
+        const target = createEnemy(99, 'slime', 4, 4, BALANCE); // 15 base xp -> 30 with foundry
         const xpBefore = sFoundry.player.xp;
         sFoundry.enemies.push(target);
         applyDamage(sFoundry, target, 10, 'sword');
-        expect(sFoundry.player.xp - xpBefore).toBe(20);
+        expect(sFoundry.player.xp - xpBefore).toBe(30);
 
         // Hearth: heals +2 HP and light patrol (-1 enemy)
         const sHearth = newRun({ seed: 10, balance: BALANCE });

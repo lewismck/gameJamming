@@ -13,6 +13,8 @@ export const TIMINGS = {
     hazardMs: 450,
     levelFadeInMs: 750,
     levelFadeOutMs: 400,
+    levelUpBeatMs: 650,
+    relicCardGuardMs: 320,
     tooltipMs: 600,
     floatTextMs: 900,
     hitFlashMs: 160,

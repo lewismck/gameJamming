@@ -8,6 +8,7 @@ const PRESETS = {
     slash: { count: 8, colors: [PALETTE.steel, PALETTE.white, PALETTE.gold], speed: 34, life: 240, size: 1 },
     skull: { count: 12, colors: [PALETTE.bone, PALETTE.stoneLight, PALETTE.blood], speed: 24, life: 420, size: 2, skull: true },
     ember: { count: 4, colors: [PALETTE.fire, PALETTE.gold, PALETTE.ember], speed: 14, life: 380, size: 1 },
+    gold: { count: 16, colors: [PALETTE.gold, PALETTE.white, PALETTE.fire], speed: 34, life: 520, size: 2 },
 };
 
 export class ParticleSystem {

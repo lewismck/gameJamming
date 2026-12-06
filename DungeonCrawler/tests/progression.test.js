@@ -16,7 +16,7 @@ describe('progression and chest rules', () => {
         expect(a.enemies.length).toBeLessThanOrEqual(7);
     });
 
-    it('carries over HP, XP, +100 XP, +1 fireball charge on descend', () => {
+    it('carries over HP and XP without free descent XP, and grants +1 fireball charge', () => {
         const state = newRun({ seed: 100, balance: BALANCE });
         state.player.hp = 2;
         state.player.xp = 40;
@@ -25,7 +25,7 @@ describe('progression and chest rules', () => {
         nextDungeon(state);
         expect(state.dungeonsCleared).toBe(1);
         expect(state.player.hp).toBe(2);
-        expect(state.player.xp).toBe(140);
+        expect(state.player.xp).toBe(40);
         expect(state.player.fireballCharges).toBe(3);
         expect(state.player.actions).toBe(BALANCE.player.actions);
     });

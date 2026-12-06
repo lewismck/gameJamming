@@ -33,6 +33,8 @@ export class Overlays {
         this.endlessBtn = doc.getElementById('endless-btn');
         this.victoryNewRunBtn = doc.getElementById('victory-new-run-btn');
         this.victoryMenuBtn = doc.getElementById('victory-menu-btn');
+        this._relicGuardTimer = null;
+        this._relicReady = true;
     }
 
     bind(handlers) {
@@ -81,24 +83,35 @@ export class Overlays {
             this.levelClearTitle.textContent = rewards?.title || 'Dungeon Cleared';
         }
         if (show && this.levelClearRewards) {
-            const xpAward = rewards?.xpAward ?? 100;
+            const xpAward = rewards?.xpAward ?? 0;
             const fbAward = rewards?.fireballAward ?? 1;
-            this.levelClearRewards.innerHTML = `
-                <div class="stat-tile">
-                    <span class="k">XP BONUS</span>
-                    <span class="v">${ICONS.star} +${xpAward}</span>
-                </div>
+            const tiles = [];
+            if (xpAward > 0) {
+                tiles.push(`
+                    <div class="stat-tile">
+                        <span class="k">XP BONUS</span>
+                        <span class="v">${ICONS.star} +${xpAward}</span>
+                    </div>
+                `);
+            }
+            tiles.push(`
                 <div class="stat-tile">
                     <span class="k">SPELL</span>
                     <span class="v">${ICONS.fire} +${fbAward}</span>
                 </div>
-            `;
+            `);
+            this.levelClearRewards.innerHTML = tiles.join('');
         }
         this.levelClear?.classList.toggle('active', show);
     }
 
-    showRelicChoices(relics, onPick) {
+    showRelicChoices(relics, onPick, { guardMs = 0 } = {}) {
         if (!this.relicPick || !this.relicChoices) return;
+        clearTimeout(this._relicGuardTimer);
+        this._relicGuardTimer = null;
+        this._relicReady = guardMs <= 0;
+        this.relicPick.classList.toggle('guarding', guardMs > 0);
+
         this.relicChoices.innerHTML = '';
         for (const relic of relics) {
             const btn = this.doc.createElement('button');
@@ -112,13 +125,28 @@ export class Overlays {
                     <span class="relic-card-desc">${relic.desc}</span>
                 </span>
             `;
-            btn.addEventListener('click', () => onPick?.(relic.id));
+            btn.addEventListener('click', () => {
+                if (!this._relicReady) return;
+                onPick?.(relic.id);
+            });
             this.relicChoices.appendChild(btn);
         }
         this.relicPick.classList.add('active');
+
+        if (guardMs > 0) {
+            this._relicGuardTimer = setTimeout(() => {
+                this._relicReady = true;
+                this.relicPick?.classList.remove('guarding');
+                this._relicGuardTimer = null;
+            }, guardMs);
+        }
     }
 
     hideRelicChoices() {
+        clearTimeout(this._relicGuardTimer);
+        this._relicGuardTimer = null;
+        this._relicReady = true;
+        this.relicPick?.classList.remove('guarding');
         this.relicPick?.classList.remove('active');
     }
 

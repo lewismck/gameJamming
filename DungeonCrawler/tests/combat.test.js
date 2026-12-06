@@ -54,7 +54,7 @@ describe('combat rules', () => {
         const events = resolveSword(state, { x: 3, y: 2 }, nonCritRng);
         expect(state.player.actions).toBe(2);
         expect(state.enemies).toHaveLength(0);
-        expect(state.player.xp).toBe(10);
+        expect(state.player.xp).toBe(15);
         expect(events.find((e) => e.type === EV.ATTACK_ROLL)).toMatchObject({
             roll: 15,
             damage: 3,

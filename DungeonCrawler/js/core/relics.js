@@ -4,55 +4,55 @@ export const RELICS = Object.freeze([
     {
         id: 'heavyPommel',
         name: 'Heavy Pommel',
-        desc: 'Sword hits knock back 1 tile (+1 wall-slam dmg)',
+        desc: 'Sword hits push enemies back 1 tile. Wall slams deal +1 extra damage.',
         icon: 'pommel',
     },
     {
         id: 'blastRune',
         name: 'Blast Rune',
-        desc: 'Fireball splashes 1 dmg to orthogonal neighbours',
+        desc: 'Fireball explodes in a + shape, dealing 1 splash damage to nearby foes.',
         icon: 'rune',
     },
     {
         id: 'luckyDie',
         name: 'Lucky Die',
-        desc: 'Sword d20 rolls twice with advantage',
+        desc: 'Roll with advantage! Rolls the Sword d20 twice and keeps the higher roll.',
         icon: 'die',
     },
     {
         id: 'swiftGreaves',
         name: 'Swift Greaves',
-        desc: '+1 AP on Turn 1 of every floor',
+        desc: 'Start every new floor with 1 extra Action Point (4 AP on Turn 1).',
         icon: 'greaves',
     },
     {
         id: 'vampiricEdge',
         name: 'Vampiric Edge',
-        desc: 'Restore +1 HP every 4 enemy kills',
+        desc: 'Heal 1 HP after every 4 enemies you defeat.',
         icon: 'fang',
     },
     {
         id: 'slimeBoots',
         name: 'Slime-Proof Boots',
-        desc: 'Immune to Slime Trail damage',
+        desc: 'Walk and stand on green Slime puddles without taking damage.',
         icon: 'slimeBoot',
     },
     {
         id: 'spikedBuckler',
         name: 'Spiked Buckler',
-        desc: 'Adjacent melee attackers take 1 thorn dmg',
+        desc: 'Enemies that hit you in melee (like Gremlins) take 1 damage back.',
         icon: 'buckler',
     },
     {
         id: 'cinderSiphon',
         name: 'Cinder Siphon',
-        desc: 'Fireball or Fire Pit kills grant +1 Fireball',
+        desc: 'Killing a foe with Fireball or a Fire Pit restores +1 Fireball charge.',
         icon: 'cinder',
     },
     {
         id: 'keenBlade',
         name: 'Keen Blade',
-        desc: 'Sword crits trigger on 17-20 (+1 AP)',
+        desc: 'Sword rolls of 17-20 now count as Critical Hits (refunds +1 AP).',
         icon: 'blade',
     },
 ]);
@@ -96,9 +96,11 @@ export function grantRelic(state, relicId) {
 export function checkLevelUp(state) {
     const events = [];
     const p = state.player;
+    const base = state.balance?.progression?.levelBaseXp ?? 75;
+    const step = state.balance?.progression?.levelStepXp ?? 25;
     while (p.xp >= p.nextLevelXp) {
         p.level += 1;
-        const nextStep = 80 + (p.level - 1) * 20;
+        const nextStep = base + (p.level - 1) * step;
         p.nextLevelXp += nextStep;
 
         if (p.relics.length + state.pendingRelicPicks < RELICS.length) {

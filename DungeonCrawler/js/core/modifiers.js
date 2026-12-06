@@ -39,17 +39,25 @@ export const ROOM_MODIFIERS = Object.freeze([
         name: 'Cursed Shrine',
         shortName: 'SHRINE',
         icon: 'shrine',
-        rewardTag: 'BONUS RELIC',
-        riskTag: '+1 ENEMY',
+        rewardTag: 'FULL HEAL',
+        riskTag: '+2 ENEMIES',
         accent: 'arcane',
         template: 'pillars',
         genOverrides: null,
-        enemyDelta: 1,
+        enemyDelta: 2,
         enemyWeights: null,
         xpMultiplier: 1,
         onEnter(state) {
-            state.pendingRelicPicks += 1;
-            return [log('The Cursed Shrine whispers a boon of power!', 'shrine')];
+            const missing = Math.max(0, state.player.maxHp - state.player.hp);
+            state.player.heal(missing);
+            return [
+                log(
+                    missing > 0
+                        ? `The Cursed Shrine restores you to full health (+${missing} HP)!`
+                        : 'The Cursed Shrine hums, though HP is already full',
+                    'shrine',
+                ),
+            ];
         },
     },
     {
@@ -119,13 +127,13 @@ export function getModifier(id) {
 }
 
 /**
- * Roll 2 distinct next-floor room options, filtering out non-applicable rooms
- * (e.g. Hearth Alcove when already at full HP).
+ * Roll 2 distinct next-floor room options, filtering out healing rooms
+ * (Hearth Alcove and Cursed Shrine) when the player is already at full HP.
  */
 export function rollDescentChoices(rng, state = null) {
     const atFullHp = state?.player && state.player.hp >= state.player.maxHp;
     const pool = ROOM_MODIFIERS.filter((m) => {
-        if (m.id === 'hearth' && atFullHp) return false;
+        if ((m.id === 'hearth' || m.id === 'shrine') && atFullHp) return false;
         return true;
     });
     const candidates = pool.length >= 2 ? [...pool] : [...ROOM_MODIFIERS];

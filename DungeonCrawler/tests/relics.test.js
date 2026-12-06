@@ -7,7 +7,7 @@ import { GameState } from '../js/core/GameState.js';
 import { Player } from '../js/core/entities/Player.js';
 import { createEnemy } from '../js/core/entities/enemies/registry.js';
 import { createRng } from '../js/core/rng.js';
-import { RELICS, rollRelicChoices, grantRelic, checkLevelUp } from '../js/core/relics.js';
+import { RELICS, getRelic, rollRelicChoices, grantRelic, checkLevelUp } from '../js/core/relics.js';
 import { resolveSword, resolveFireball } from '../js/core/rules/combat.js';
 import { applyDamage } from '../js/core/rules/damage.js';
 import { previewMove, applyMove } from '../js/core/rules/movement.js';
@@ -41,10 +41,10 @@ describe('relics & level-up progression', () => {
         expect(picks).toHaveLength(3);
         expect(picks.some((r) => r.id === 'luckyDie' || r.id === 'keenBlade')).toBe(false);
 
-        state.player.xp = 80;
+        state.player.xp = 75;
         const lvEvents = checkLevelUp(state);
         expect(state.player.level).toBe(2);
-        expect(state.player.nextLevelXp).toBe(180);
+        expect(state.player.nextLevelXp).toBe(175);
         expect(state.pendingRelicPicks).toBe(1);
         expect(lvEvents.some((e) => e.type === EV.LEVEL_UP)).toBe(true);
 
@@ -53,12 +53,22 @@ describe('relics & level-up progression', () => {
         expect(state.pendingRelicPicks).toBe(0);
         expect(gEvents.some((e) => e.type === EV.RELIC_GAINED)).toBe(true);
 
-        // Next threshold requires +120 (total 300) after crossing 180
-        state.player.xp = 180;
+        // Next threshold requires +125 (total 300) after crossing 175
+        state.player.xp = 175;
         checkLevelUp(state);
         expect(state.player.level).toBe(3);
         expect(state.player.nextLevelXp).toBe(300);
+
+        state.player.xp = 300;
+        checkLevelUp(state);
+        expect(state.player.level).toBe(4);
+        expect(state.player.nextLevelXp).toBe(450);
+
         expect(RELICS).toHaveLength(9);
+        expect(getRelic('luckyDie').desc.startsWith('Roll with advantage!')).toBe(true);
+        for (const r of RELICS) {
+            expect(r.desc.length).toBeGreaterThan(20);
+        }
     });
 
     it('heavyPommel knocks back on sword hits with +1 bonus wall slam', () => {

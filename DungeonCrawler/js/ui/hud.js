@@ -29,6 +29,17 @@ export class Hud {
         this.endTurnBtn = doc.getElementById('end-turn-btn');
         this.gameLogBtn = doc.getElementById('game-log-btn');
         this._flashTimer = null;
+        this._xpFlashTimer = null;
+        this._selectedRelicId = null;
+        this._lastRelics = [];
+
+        this.relicShelf?.addEventListener('click', (e) => {
+            const btn = e.target?.closest?.('[data-relic-id]');
+            if (!btn) return;
+            const id = btn.dataset.relicId;
+            this._selectedRelicId = this._selectedRelicId === id ? null : id;
+            this._renderRelicShelf(this._lastRelics);
+        });
     }
 
     bind(handlers) {
@@ -64,22 +75,15 @@ export class Hud {
             this.depthBadge.innerHTML = `${ICONS.stairs}<span>FL ${state.dungeonsCleared + 1}${modTag}</span>`;
         }
         if (this.xpBadge) {
-            const nextXp = state.player.nextLevelXp ?? 80;
+            const nextXp = state.player.nextLevelXp ?? 75;
             this.xpBadge.innerHTML = `${ICONS.star}<span>XP ${state.player.xp}/${nextXp}</span>`;
         }
-        if (this.relicShelf) {
-            const owned = state.player.relics || [];
-            this.relicShelf.classList.toggle('hidden', owned.length === 0);
-            this.relicShelf.innerHTML = owned
-                .map((id) => {
-                    const relic = getRelic(id);
-                    if (!relic) return '';
-                    return `<span class="relic-pip" title="${relic.name}: ${relic.desc}">${
-                        ICONS[relic.icon] || ICONS.star
-                    }</span>`;
-                })
-                .join('');
+        const owned = state.player.relics || [];
+        this._lastRelics = [...owned];
+        if (this._selectedRelicId && !owned.includes(this._selectedRelicId)) {
+            this._selectedRelicId = null;
         }
+        this._renderRelicShelf(owned);
         if (this.turnDisplay) {
             const meta = PHASE_META[state.phase] || PHASE_META[PHASE.PLAYER];
             this.turnDisplay.dataset.phase = state.phase;
@@ -99,8 +103,9 @@ export class Hud {
         }
 
         if (this.apDisplay) {
+            const apSlots = Math.max(state.player.maxActions, state.player.actions);
             let html = '';
-            for (let i = 0; i < state.player.maxActions; i++) {
+            for (let i = 0; i < apSlots; i++) {
                 html += i < state.player.actions ? ICONS.apFull : ICONS.apEmpty;
             }
             this.apDisplay.innerHTML = html;
@@ -161,6 +166,42 @@ export class Hud {
                 canAct && !state.player.hasActions(),
             );
         }
+    }
+
+    _renderRelicShelf(owned) {
+        if (!this.relicShelf) return;
+        this.relicShelf.classList.toggle('hidden', owned.length === 0);
+        if (owned.length === 0) {
+            this.relicShelf.innerHTML = '';
+            return;
+        }
+        const pipsHtml = owned
+            .map((id) => {
+                const relic = getRelic(id);
+                if (!relic) return '';
+                const active = this._selectedRelicId === relic.id;
+                const label = `${relic.name}: ${relic.desc}`;
+                return `<button type="button" class="relic-pip${active ? ' active' : ''}" data-relic-id="${relic.id}" title="${label}" aria-label="${label}" aria-pressed="${active}">${
+                    ICONS[relic.icon] || ICONS.star
+                }</button>`;
+            })
+            .join('');
+        const selected = this._selectedRelicId ? getRelic(this._selectedRelicId) : null;
+        const inspectHtml = selected
+            ? `<div class="relic-inspect"><strong>${selected.name}:</strong> ${selected.desc}</div>`
+            : '';
+        this.relicShelf.innerHTML = `<div class="relic-pips-row">${pipsHtml}</div>${inspectHtml}`;
+    }
+
+    flashXp() {
+        if (!this.xpBadge) return;
+        this.xpBadge.classList.remove('xp-flash');
+        void this.xpBadge.offsetWidth;
+        this.xpBadge.classList.add('xp-flash');
+        clearTimeout(this._xpFlashTimer);
+        this._xpFlashTimer = setTimeout(() => {
+            this.xpBadge.classList.remove('xp-flash');
+        }, 650);
     }
 
     flashHealth() {

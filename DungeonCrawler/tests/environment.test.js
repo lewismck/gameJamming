@@ -66,7 +66,7 @@ describe('environment rules', () => {
         expect(state.player.dead).toBe(true);
         expect(state.over).toBe(true);
         expect(state.enemies).toHaveLength(0);
-        expect(state.player.xp).toBe(10); // enemy killed by fire pit awards XP
+        expect(state.player.xp).toBe(15); // enemy killed by fire pit awards XP
         expect(events.some((e) => e.type === EV.PLAYER_DIED)).toBe(true);
         expect(events.some((e) => e.type === EV.LOG && e.text.includes('Fire pit killed Slime'))).toBe(true);
     });
