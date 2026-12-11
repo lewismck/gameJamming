@@ -1,0 +1,10 @@
+.DS_Store
+*.log
+node_modules/
+dist/
+
+# Environment & local deployment files
+.env
+.env.*
+deploy.sh
+DEPLOYMENT.md
